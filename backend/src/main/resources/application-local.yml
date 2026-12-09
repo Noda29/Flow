@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:flow}
+    username: ${DB_USER:flow}
+    password: ${DB_PASSWORD:flow}
+
+logging:
+  level:
+    app.flow: DEBUG
+    org.flywaydb: INFO
+    org.hibernate.SQL: DEBUG

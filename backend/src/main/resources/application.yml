@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: flow-backend
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
