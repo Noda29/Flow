@@ -9,6 +9,9 @@ public interface CourseOfferingRepository {
 
     <C extends CourseOffering> C save(C course);
 
+    /** Flushes at once: a teacher change cascades to lessons and may break the teacher EXCLUDE constraint. */
+    <C extends CourseOffering> C saveAndFlush(C course);
+
     Optional<CourseOffering> findById(Long id);
 
     /** Courses ordered by group code, then subject name. */
