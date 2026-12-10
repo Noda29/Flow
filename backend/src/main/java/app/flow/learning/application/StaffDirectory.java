@@ -42,7 +42,7 @@ public class StaffDirectory {
                 .collect(Collectors.toMap(UserView::id, UserView::fullName, (a, b) -> a));
     }
 
-    static <T> Set<Long> teacherIds(Collection<T> items, Function<T, Long> teacherId) {
+    public static <T> Set<Long> teacherIds(Collection<T> items, Function<T, Long> teacherId) {
         return items.stream().map(teacherId).collect(Collectors.toSet());
     }
 }

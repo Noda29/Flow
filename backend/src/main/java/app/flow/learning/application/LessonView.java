@@ -21,7 +21,7 @@ public record LessonView(
         Long teacherId,
         String teacherName) {
 
-    static LessonView of(Lesson lesson, String teacherName) {
+    public static LessonView of(Lesson lesson, String teacherName) {
         return new LessonView(
                 lesson.getId(),
                 lesson.type(),

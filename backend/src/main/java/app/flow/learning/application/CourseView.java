@@ -12,7 +12,7 @@ public record CourseView(
         Long teacherId,
         String teacherName) {
 
-    static CourseView of(CourseOffering course, String teacherName) {
+    public static CourseView of(CourseOffering course, String teacherName) {
         return new CourseView(
                 course.getId(),
                 course.getGroup().getId(),

@@ -2,6 +2,7 @@ package app.flow.shared.api;
 
 import app.flow.shared.error.AuthenticationFailedException;
 import app.flow.shared.error.ConflictException;
+import app.flow.shared.error.ForbiddenException;
 import app.flow.shared.error.NotFoundException;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -46,6 +47,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail handleAccessDenied(AccessDeniedException ex) {
         return problem(HttpStatus.FORBIDDEN, "Доступ запрещён", "Недостаточно прав для этого действия");
+    }
+
+    /** Business-level access rule (e.g. a student asking for another group's schedule). */
+    @ExceptionHandler(ForbiddenException.class)
+    ProblemDetail handleForbidden(ForbiddenException ex) {
+        return problem(HttpStatus.FORBIDDEN, "Доступ запрещён", ex.getMessage());
     }
 
     @ExceptionHandler(NotFoundException.class)

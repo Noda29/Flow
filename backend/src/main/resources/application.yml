@@ -9,6 +9,8 @@ spring:
     enabled: true
 
 flow:
+  # Local time zone of the college: day/week boundaries and date grouping use it.
+  timezone: Asia/Bishkek
   security:
     jwt:
       # Required, at least 32 bytes. Never commit a real value.
