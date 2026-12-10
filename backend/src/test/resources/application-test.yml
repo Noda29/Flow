@@ -1,0 +1,5 @@
+# Profile for *IT tests (activated by @IntegrationTest). Test-only secret, not used anywhere else.
+flow:
+  security:
+    jwt:
+      secret: test-only-secret-key-with-at-least-32-bytes!!

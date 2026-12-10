@@ -3,7 +3,7 @@ package app.flow.identity.infra;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import app.flow.TestcontainersConfiguration;
+import app.flow.IntegrationTest;
 import app.flow.identity.domain.Admin;
 import app.flow.identity.domain.Curator;
 import app.flow.identity.domain.Student;
@@ -17,8 +17,6 @@ import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Repository mapping against real PostgreSQL: inheritance round-trip, case-insensitive email, and the CHECK
  * constraints / trigger from V2. Each test runs in a transaction that is rolled back afterwards.
  */
-@SpringBootTest
-@Import(TestcontainersConfiguration.class)
+@IntegrationTest
 @Transactional
 class UserRepositoryIT {
 
