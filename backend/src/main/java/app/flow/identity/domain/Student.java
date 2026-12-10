@@ -31,6 +31,11 @@ public class Student extends User {
         return Role.STUDENT;
     }
 
+    @Override
+    public Long studyGroupId() {
+        return groupId;
+    }
+
     public void transferTo(Long newGroupId) {
         this.groupId = requireGroup(newGroupId);
     }
