@@ -1,0 +1,41 @@
+package app.flow.learning.infra;
+
+import app.flow.learning.domain.Lesson;
+import app.flow.learning.domain.LessonRepository;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Period queries use the same half-open overlap rule as the database: {@code startsAt < to AND endsAt > from}.
+ * Course, subject, group and room are fetched in the same query, because every schedule card shows them.
+ */
+interface JpaLessonRepository extends JpaRepository<Lesson, Long>, LessonRepository {
+
+    @Override
+    default List<Lesson> findForGroupsInPeriod(Collection<Long> groupIds, Instant from, Instant to) {
+        return groupIds.isEmpty() ? List.of() : queryForGroupsInPeriod(groupIds, from, to);
+    }
+
+    @Query("""
+            select l from Lesson l
+            join fetch l.course c join fetch c.subject join fetch c.group join fetch l.room
+            where l.groupId in :groupIds and l.startsAt < :to and l.endsAt > :from
+            order by l.startsAt, l.id
+            """)
+    List<Lesson> queryForGroupsInPeriod(
+            @Param("groupIds") Collection<Long> groupIds, @Param("from") Instant from, @Param("to") Instant to);
+
+    @Override
+    @Query("""
+            select l from Lesson l
+            join fetch l.course c join fetch c.subject join fetch c.group join fetch l.room
+            where l.teacherId = :teacherId and l.startsAt < :to and l.endsAt > :from
+            order by l.startsAt, l.id
+            """)
+    List<Lesson> findForTeacherInPeriod(
+            @Param("teacherId") Long teacherId, @Param("from") Instant from, @Param("to") Instant to);
+}
