@@ -4,7 +4,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * A student always belongs to exactly one study group (enforced by {@code chk_users_student_group}).
@@ -41,6 +40,9 @@ public class Student extends User {
     }
 
     private static Long requireGroup(Long groupId) {
-        return Objects.requireNonNull(groupId, "student must belong to a group");
+        if (groupId == null) {
+            throw new IllegalArgumentException("groupId: student must belong to a group");
+        }
+        return groupId;
     }
 }

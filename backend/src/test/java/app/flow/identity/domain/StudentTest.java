@@ -26,7 +26,7 @@ class StudentTest extends UserContractTest<Student> {
     @Test
     void should_rejectCreation_when_groupIsNull() {
         assertThatThrownBy(() -> new Student("ivan@flow.kg", HASH, "Иван Петров", null, NOW))
-                .isInstanceOf(NullPointerException.class)
+                .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("group");
     }
 
@@ -43,7 +43,7 @@ class StudentTest extends UserContractTest<Student> {
     void should_keepOldGroup_when_transferTargetIsNull() {
         Student student = valid();
 
-        assertThatThrownBy(() -> student.transferTo(null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> student.transferTo(null)).isInstanceOf(IllegalArgumentException.class);
         assertThat(student.getGroupId()).isEqualTo(7L);
     }
 }

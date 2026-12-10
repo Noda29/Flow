@@ -17,4 +17,6 @@ public interface UserRepository {
 
     /** Case-insensitive check, mirrors the {@code ux_users_email_lower} unique index. */
     boolean existsByEmail(String email);
+
+    long count();
 }
