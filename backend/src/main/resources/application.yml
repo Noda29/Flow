@@ -7,3 +7,17 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+
+flow:
+  security:
+    jwt:
+      # Required, at least 32 bytes. Never commit a real value.
+      secret: ${JWT_SECRET}
+      issuer: flow
+      ttl: 8h
+      remember-me-ttl: 14d
+  bootstrap:
+    admin:
+      # Optional. Creates the first ADMIN on startup while the users table is empty.
+      email: ${FLOW_ADMIN_EMAIL:}
+      password: ${FLOW_ADMIN_PASSWORD:}

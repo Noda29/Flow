@@ -1,0 +1,22 @@
+package app.flow.identity.domain;
+
+import java.util.Optional;
+
+/**
+ * Domain port for storing users. The application layer depends on this interface only; the implementation lives in
+ * {@code identity.infra} (Spring Data JPA), so the domain stays free of Spring.
+ */
+public interface UserRepository {
+
+    <U extends User> U save(U user);
+
+    Optional<User> findById(Long id);
+
+    /** Case-insensitive lookup by login email. */
+    Optional<User> findByEmail(String email);
+
+    /** Case-insensitive check, mirrors the {@code ux_users_email_lower} unique index. */
+    boolean existsByEmail(String email);
+
+    long count();
+}

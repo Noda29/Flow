@@ -1,0 +1,25 @@
+package app.flow.identity.infra;
+
+import app.flow.identity.domain.User;
+import app.flow.identity.domain.UserRepository;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Spring Data implementation of the {@link UserRepository} port. Spring generates the class at runtime;
+ * {@code save} and {@code findById} come from {@link JpaRepository}.
+ *
+ * <p>Email queries use {@code lower(email)} so PostgreSQL can serve them from the {@code ux_users_email_lower} index.
+ */
+interface JpaUserRepository extends JpaRepository<User, Long>, UserRepository {
+
+    @Override
+    @Query("select u from User u where lower(u.email) = lower(:email)")
+    Optional<User> findByEmail(@Param("email") String email);
+
+    @Override
+    @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
+    boolean existsByEmail(@Param("email") String email);
+}
