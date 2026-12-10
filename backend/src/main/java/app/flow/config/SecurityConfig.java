@@ -32,7 +32,8 @@ public class SecurityConfig {
     public static final String ROLE_CLAIM = "role";
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemDetailsSecurityHandler problemHandler)
+            throws Exception {
         http
                 // No cookies or server sessions: the token travels in a header, so CSRF does not apply.
                 .csrf(AbstractHttpConfigurer::disable)
@@ -48,8 +49,12 @@ public class SecurityConfig {
                         // SPA static files and the error page.
                         .anyRequest()
                         .permitAll())
-                .oauth2ResourceServer(
-                        oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                // 401/403 rendered as ProblemDetail, both for requests without a token and with a bad one.
+                .exceptionHandling(
+                        ex -> ex.authenticationEntryPoint(problemHandler).accessDeniedHandler(problemHandler))
+                .oauth2ResourceServer(oauth2 -> oauth2.authenticationEntryPoint(problemHandler)
+                        .accessDeniedHandler(problemHandler)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
     }
 

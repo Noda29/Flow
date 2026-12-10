@@ -1,6 +1,9 @@
 package app.flow.config;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.flow.IntegrationTest;
@@ -10,6 +13,7 @@ import java.time.Instant;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -39,8 +43,21 @@ class SecurityConfigIT {
     }
 
     @Test
-    void should_return401_when_apiCalledWithoutToken() throws Exception {
-        mvc.perform(get(UNKNOWN_API)).andExpect(status().isUnauthorized());
+    void should_return401Problem_when_apiCalledWithoutToken() throws Exception {
+        mvc.perform(get(UNKNOWN_API))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.title").value("Требуется вход"));
+    }
+
+    @Test
+    void should_return401Problem_when_tokenIsGarbage() throws Exception {
+        mvc.perform(get(UNKNOWN_API).header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(401));
     }
 
     @Test
@@ -80,7 +97,10 @@ class SecurityConfigIT {
         String token = token("TEACHER", properties.issuer(), Instant.now());
 
         mvc.perform(get(UNKNOWN_ADMIN_API).header("Authorization", bearer(token)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.title").value("Доступ запрещён"));
     }
 
     @Test
