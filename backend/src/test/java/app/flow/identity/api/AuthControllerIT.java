@@ -87,6 +87,16 @@ class AuthControllerIT {
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
     }
 
+    @Test
+    void should_login_when_rememberMeOmitted() throws Exception {
+        mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                        {"email": "teacher@flow.kg", "password": "%s"}
+                        """.formatted(PASSWORD)))
+                .andExpect(status().isOk());
+    }
+
     private static org.springframework.test.web.servlet.RequestBuilder login(
             String email, String password, boolean rememberMe) {
         String json = """
