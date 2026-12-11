@@ -12,6 +12,7 @@ import app.flow.IntegrationTest;
 import app.flow.TestTokens;
 import app.flow.config.JwtProperties;
 import app.flow.identity.domain.Curator;
+import app.flow.identity.domain.Student;
 import app.flow.identity.domain.Teacher;
 import app.flow.identity.domain.UserRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -39,6 +40,7 @@ class AdminLearningApiIT {
     private long teacher1;
     private long teacher2;
     private long curator;
+    private long groupA;
     private long room209;
     private long room107;
     private long typographyA;
@@ -62,7 +64,7 @@ class AdminLearningApiIT {
         curator = users.save(new Curator("c@flow.kg", "$2a$10$x", "Куратор", null, now))
                 .getId();
 
-        long groupA = createId("/api/admin/groups", "{\"code\": \"d-23-2\"}");
+        groupA = createId("/api/admin/groups", "{\"code\": \"d-23-2\"}");
         long groupB = createId("/api/admin/groups", "{\"code\": \"D-23-1\"}");
         long typography = createId("/api/admin/subjects", "{\"name\": \"Типографика\"}");
         long english = createId("/api/admin/subjects", "{\"name\": \"Английский язык\"}");
@@ -153,6 +155,114 @@ class AdminLearningApiIT {
     @Test
     void should_return409_when_groupCodeExistsInAnotherCase() throws Exception {
         admin(post("/api/admin/groups"), "{\"code\": \"D-23-2\"}").andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_renameGroup_when_codeFree() throws Exception {
+        admin(put("/api/admin/groups/" + groupA), "{\"code\": \"d-23-9\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("D-23-9"));
+    }
+
+    @Test
+    void should_return409_when_groupRenamedToTakenCode() throws Exception {
+        admin(put("/api/admin/groups/" + groupA), "{\"code\": \"d-23-1\"}").andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_deleteGroup_when_groupEmpty() throws Exception {
+        long group = createId("/api/admin/groups", "{\"code\": \"D-24-9\"}");
+
+        mvc.perform(delete("/api/admin/groups/" + group).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/groups/" + group).header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void should_return409WithReason_when_deletingGroupWithStudents() throws Exception {
+        long group = createId("/api/admin/groups", "{\"code\": \"D-24-8\"}");
+        users.save(new Student("s@flow.kg", "$2a$10$x", "Студент", group, Instant.now()));
+
+        mvc.perform(delete("/api/admin/groups/" + group).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("студенты")));
+    }
+
+    @Test
+    void should_return409WithReason_when_deletingGroupWithCourses() throws Exception {
+        mvc.perform(delete("/api/admin/groups/" + groupA).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("курсы")));
+    }
+
+    @Test
+    void should_renameSubject_when_nameFree() throws Exception {
+        long subject = createId("/api/admin/subjects", "{\"name\": \"Истори дизайна\"}");
+
+        admin(put("/api/admin/subjects/" + subject), "{\"name\": \"История дизайна\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("История дизайна"));
+        admin(put("/api/admin/subjects/" + subject), "{\"name\": \"Типографика\"}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_deleteSubjectOnlyWhenUnused_when_deleting() throws Exception {
+        long unused = createId("/api/admin/subjects", "{\"name\": \"Черчение\"}");
+        long used = ((Number) JsonPath.read(
+                        mvc.perform(get("/api/admin/courses").header("Authorization", adminToken()))
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString(),
+                        "$.items[0].subjectId"))
+                .longValue();
+
+        mvc.perform(delete("/api/admin/subjects/" + used).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("курсах")));
+        mvc.perform(delete("/api/admin/subjects/" + unused).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void should_replaceRoomFields_when_updated() throws Exception {
+        admin(put("/api/admin/rooms/" + room209), "{\"code\": \"210\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("210"))
+                .andExpect(jsonPath("$.capacity").doesNotExist());
+        admin(put("/api/admin/rooms/" + room209), "{\"code\": \"107\", \"capacity\": 20}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_deleteRoomOnlyWithoutLessons_when_deleting() throws Exception {
+        admin(post("/api/admin/lessons"), lesson(typographyA, room209, "LECTURE", "10:00", "11:30"))
+                .andExpect(status().isCreated());
+
+        mvc.perform(delete("/api/admin/rooms/" + room209).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("занятия")));
+        mvc.perform(delete("/api/admin/rooms/" + room107).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/rooms/" + room107).header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void should_deleteCourseOnlyWithoutLessons_when_deleting() throws Exception {
+        long lesson = createId("/api/admin/lessons", lesson(typographyA, room209, "LECTURE", "10:00", "11:30"));
+
+        mvc.perform(delete("/api/admin/courses/" + typographyA).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("занятия")));
+
+        mvc.perform(delete("/api/admin/lessons/" + lesson).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/courses/" + typographyA).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/courses/" + typographyA).header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

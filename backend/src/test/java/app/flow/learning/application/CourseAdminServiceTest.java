@@ -13,6 +13,7 @@ import app.flow.identity.application.UserView;
 import app.flow.identity.domain.Role;
 import app.flow.learning.domain.CourseOffering;
 import app.flow.learning.domain.CourseOfferingRepository;
+import app.flow.learning.domain.LessonRepository;
 import app.flow.learning.domain.StudyGroup;
 import app.flow.learning.domain.StudyGroupRepository;
 import app.flow.learning.domain.Subject;
@@ -31,11 +32,12 @@ class CourseAdminServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-11T09:00:00Z");
 
     private final CourseOfferingRepository courses = mock(CourseOfferingRepository.class);
+    private final LessonRepository lessons = mock(LessonRepository.class);
     private final StudyGroupRepository groups = mock(StudyGroupRepository.class);
     private final SubjectRepository subjects = mock(SubjectRepository.class);
     private final StaffDirectory staff = mock(StaffDirectory.class);
     private final CourseAdminService service =
-            new CourseAdminService(courses, groups, subjects, staff, Clock.fixed(NOW, ZoneOffset.UTC));
+            new CourseAdminService(courses, lessons, groups, subjects, staff, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void setUp() {
@@ -77,5 +79,37 @@ class CourseAdminServiceTest {
     @Test
     void should_throwNotFound_when_groupMissing() {
         assertThatThrownBy(() -> service.create(99L, 2L, 3L)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void should_refuseDeletion_when_courseHasLessons() {
+        when(courses.findById(3L)).thenReturn(Optional.of(course()));
+        when(lessons.existsByCourseId(3L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.delete(3L))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("занятия");
+        verify(courses, never()).delete(any());
+    }
+
+    @Test
+    void should_deleteCourse_when_noLessons() {
+        CourseOffering course = course();
+        when(courses.findById(3L)).thenReturn(Optional.of(course));
+
+        service.delete(3L);
+
+        verify(courses).delete(course);
+    }
+
+    @Test
+    void should_throwNotFound_when_deletingMissingCourse() {
+        when(courses.findById(9L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.delete(9L)).isInstanceOf(NotFoundException.class);
+    }
+
+    private static CourseOffering course() {
+        return new CourseOffering(new StudyGroup("D-23-2", NOW), new Subject("UX-UI", NOW), 10L, NOW);
     }
 }

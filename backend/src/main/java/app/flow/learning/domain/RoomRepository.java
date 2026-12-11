@@ -16,4 +16,9 @@ public interface RoomRepository {
     long count();
 
     boolean existsByCode(String code);
+
+    /** Same code taken by a different room (used when editing). */
+    boolean existsByCodeAndIdNot(String code, Long id);
+
+    void delete(Room room);
 }

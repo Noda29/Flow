@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.flow.IntegrationTest;
 import app.flow.identity.domain.Curator;
+import app.flow.identity.domain.Student;
 import app.flow.identity.domain.Teacher;
 import app.flow.identity.domain.UserRepository;
 import app.flow.learning.domain.CourseOffering;
@@ -222,12 +223,55 @@ class LearningRepositoryIT {
     }
 
     @Test
+    void should_answerGroupDeletionChecks_when_groupsHaveStudentsOrCourses() {
+        StudyGroup empty = groups.save(new StudyGroup("D-99-9", NOW));
+        users.save(new Student("s@flow.kg", "$2a$10$x", "Студент", groupA.getId(), NOW));
+        flushAndClear();
+
+        assertThat(groups.existsByCodeAndIdNot("D-23-2", groupA.getId())).isFalse();
+        assertThat(groups.existsByCodeAndIdNot("D-23-2", empty.getId())).isTrue();
+        assertThat(courses.existsByGroupId(groupA.getId())).isTrue();
+        assertThat(courses.existsByGroupId(empty.getId())).isFalse();
+        assertThat(users.existsStudentInGroup(groupA.getId())).isTrue();
+        assertThat(users.existsStudentInGroup(empty.getId())).isFalse();
+
+        groups.delete(groups.findById(empty.getId()).orElseThrow());
+        flushAndClear();
+        assertThat(groups.existsById(empty.getId())).isFalse();
+    }
+
+    @Test
     void should_answerSubjectAndRoomQueries_when_theyExist() {
         assertThat(subjects.existsByName("UX-UI")).isTrue();
         // Latin sorts before Cyrillic in PostgreSQL (both in C.UTF-8 and ru_RU collations).
         assertThat(subjects.findPage(0, 10)).extracting(Subject::getName).containsExactly("UX-UI", "Типографика");
         assertThat(rooms.existsByCode("209")).isTrue();
         assertThat(rooms.findPage(0, 10)).extracting(Room::getCode).containsExactly("107", "209");
+    }
+
+    @Test
+    void should_answerCatalogDeletionChecks_when_subjectsAndRoomsUsed() {
+        Subject unused = subjects.save(new Subject("Черчение", NOW));
+        lesson(new Lecture(typographyA, room209, at(0, 10), at(0, 11), null, NOW));
+        flushAndClear();
+
+        assertThat(subjects.existsByNameAndIdNot("UX-UI", uxB.getSubject().getId()))
+                .isFalse();
+        assertThat(subjects.existsByNameAndIdNot("UX-UI", unused.getId())).isTrue();
+        assertThat(courses.existsBySubjectId(uxB.getSubject().getId())).isTrue();
+        assertThat(courses.existsBySubjectId(unused.getId())).isFalse();
+        assertThat(rooms.existsByCodeAndIdNot("209", room209.getId())).isFalse();
+        assertThat(rooms.existsByCodeAndIdNot("209", room107.getId())).isTrue();
+        assertThat(lessons.existsByRoomId(room209.getId())).isTrue();
+        assertThat(lessons.existsByRoomId(room107.getId())).isFalse();
+        assertThat(lessons.existsByCourseId(typographyA.getId())).isTrue();
+        assertThat(lessons.existsByCourseId(uxB.getId())).isFalse();
+
+        subjects.delete(subjects.findById(unused.getId()).orElseThrow());
+        rooms.delete(rooms.findById(room107.getId()).orElseThrow());
+        flushAndClear();
+        assertThat(subjects.findById(unused.getId())).isEmpty();
+        assertThat(rooms.findById(room107.getId())).isEmpty();
     }
 
     private Long lesson(Lesson lesson) {

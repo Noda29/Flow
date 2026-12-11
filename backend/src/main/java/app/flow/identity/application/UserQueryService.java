@@ -32,4 +32,9 @@ public class UserQueryService {
         }
         return users.findAllById(ids).stream().map(UserView::of).toList();
     }
+
+    @Transactional(readOnly = true)
+    public boolean hasStudentsInGroup(Long groupId) {
+        return users.existsStudentInGroup(groupId);
+    }
 }

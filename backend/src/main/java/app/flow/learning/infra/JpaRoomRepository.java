@@ -16,4 +16,7 @@ interface JpaRoomRepository extends JpaRepository<Room, Long>, RoomRepository {
 
     @Override
     boolean existsByCode(String code);
+
+    @Override
+    boolean existsByCodeAndIdNot(String code, Long id);
 }

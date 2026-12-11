@@ -40,6 +40,13 @@ public class Room {
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
     }
 
+    /** Replaces code and capacity together; both are validated before anything changes. */
+    public void update(String newCode, Integer newCapacity) {
+        String code = requireText(newCode, "code", CODE_MAX_LENGTH);
+        this.capacity = requireValidCapacity(newCapacity);
+        this.code = code;
+    }
+
     /** Pass {@code null} if the capacity is unknown. */
     public void changeCapacity(Integer newCapacity) {
         this.capacity = requireValidCapacity(newCapacity);

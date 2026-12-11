@@ -21,6 +21,12 @@ public interface CourseOfferingRepository {
 
     boolean existsByGroupAndSubject(Long groupId, Long subjectId);
 
+    boolean existsByGroupId(Long groupId);
+
+    boolean existsBySubjectId(Long subjectId);
+
+    void delete(CourseOffering course);
+
     List<CourseOffering> findByGroupIds(Collection<Long> groupIds);
 
     List<CourseOffering> findByTeacherId(Long teacherId);

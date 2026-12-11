@@ -26,6 +26,14 @@ interface JpaCourseOfferingRepository extends JpaRepository<CourseOffering, Long
     boolean existsByGroupAndSubject(@Param("groupId") Long groupId, @Param("subjectId") Long subjectId);
 
     @Override
+    @Query("select count(c) > 0 from CourseOffering c where c.group.id = :groupId")
+    boolean existsByGroupId(@Param("groupId") Long groupId);
+
+    @Override
+    @Query("select count(c) > 0 from CourseOffering c where c.subject.id = :subjectId")
+    boolean existsBySubjectId(@Param("subjectId") Long subjectId);
+
+    @Override
     default List<CourseOffering> findByGroupIds(Collection<Long> groupIds) {
         return groupIds.isEmpty() ? List.of() : queryByGroupIds(groupIds);
     }

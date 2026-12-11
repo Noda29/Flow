@@ -1,6 +1,7 @@
 package app.flow.learning.application;
 
 import app.flow.identity.domain.Role;
+import app.flow.learning.domain.CourseOfferingRepository;
 import app.flow.learning.domain.StudyGroup;
 import app.flow.learning.domain.StudyGroupRepository;
 import app.flow.shared.application.PageResult;
@@ -16,21 +17,50 @@ import org.springframework.transaction.annotation.Transactional;
 public class StudyGroupAdminService {
 
     private final StudyGroupRepository groups;
+    private final CourseOfferingRepository courses;
     private final StaffDirectory staff;
     private final Clock clock;
 
-    public StudyGroupAdminService(StudyGroupRepository groups, StaffDirectory staff, Clock clock) {
+    public StudyGroupAdminService(
+            StudyGroupRepository groups, CourseOfferingRepository courses, StaffDirectory staff, Clock clock) {
         this.groups = groups;
+        this.courses = courses;
         this.staff = staff;
         this.clock = clock;
     }
 
     @Transactional
     public GroupView create(String code) {
-        if (code != null && groups.existsByCode(code.strip().toUpperCase(Locale.ROOT))) {
+        if (code != null && groups.existsByCode(normalized(code))) {
             throw new ConflictException("Группа " + code.strip() + " уже существует");
         }
         return GroupView.of(groups.save(new StudyGroup(code, clock.instant())));
+    }
+
+    @Transactional
+    public GroupView rename(Long groupId, String code) {
+        StudyGroup group = require(groupId);
+        if (code != null && groups.existsByCodeAndIdNot(normalized(code), groupId)) {
+            throw new ConflictException("Группа " + code.strip() + " уже существует");
+        }
+        group.rename(code);
+        return GroupView.of(group);
+    }
+
+    /**
+     * Deletes an empty group. Students and courses block the deletion (the FKs are ON DELETE RESTRICT); the checks
+     * here only turn the database refusal into a readable message.
+     */
+    @Transactional
+    public void delete(Long groupId) {
+        StudyGroup group = require(groupId);
+        if (staff.hasStudentsInGroup(groupId)) {
+            throw new ConflictException("В группе " + group.getCode() + " есть студенты: сначала переведите их");
+        }
+        if (courses.existsByGroupId(groupId)) {
+            throw new ConflictException("У группы " + group.getCode() + " есть курсы: сначала удалите их");
+        }
+        groups.delete(group);
     }
 
     @Transactional
@@ -55,5 +85,10 @@ public class StudyGroupAdminService {
 
     private StudyGroup require(Long groupId) {
         return groups.findById(groupId).orElseThrow(() -> new NotFoundException("Группа " + groupId + " не найдена"));
+    }
+
+    // Same normalization as StudyGroup itself, so "d-23-2" is found as "D-23-2".
+    private static String normalized(String code) {
+        return code.strip().toUpperCase(Locale.ROOT);
     }
 }

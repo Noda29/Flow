@@ -20,6 +20,9 @@ interface JpaStudyGroupRepository extends JpaRepository<StudyGroup, Long>, Study
     boolean existsByCode(String code);
 
     @Override
+    boolean existsByCodeAndIdNot(String code, Long id);
+
+    @Override
     @Query("select g from StudyGroup g where g.curatorId = :curatorId order by g.code")
     List<StudyGroup> findByCuratorId(@Param("curatorId") Long curatorId);
 }

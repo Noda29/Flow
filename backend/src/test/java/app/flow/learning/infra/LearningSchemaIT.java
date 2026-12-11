@@ -134,14 +134,15 @@ class LearningSchemaIT {
     }
 
     @Test
-    void should_deleteLessons_when_courseDeleted() {
+    void should_rejectCourseDeletion_when_courseHasLessons() {
         insertLesson("LECTURE", typographyForA, room209, at(10, 0), at(11, 0));
 
-        jdbc.sql("delete from course_offerings where id = :id")
-                .param("id", typographyForA)
-                .update();
-
-        assertThat(countLessons()).isZero();
+        assertThatThrownBy(() -> jdbc.sql("delete from course_offerings where id = :id")
+                        .param("id", typographyForA)
+                        .update())
+                .isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("fk_lessons_course_offering");
+        // No re-count here: after an error PostgreSQL aborts the test transaction; a failed statement deletes nothing.
     }
 
     // --- Role-checked references ------------------------------------------------------------------------------------
@@ -260,10 +261,6 @@ class LearningSchemaIT {
 
     private long insertReturningId(String sql) {
         return jdbc.sql(sql).query(Long.class).single();
-    }
-
-    private long countLessons() {
-        return jdbc.sql("select count(*) from lessons").query(Long.class).single();
     }
 
     private static OffsetDateTime at(int hour, int minute) {
