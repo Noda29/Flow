@@ -116,11 +116,13 @@ class AdminUserControllerIT {
     }
 
     @Test
-    void should_return409_when_groupDoesNotExist() throws Exception {
+    void should_return404_when_groupDoesNotExist() throws Exception {
         mvc.perform(create(asRole("ADMIN"), """
                         {"email": "s@flow.kg", "password": "student-pass", "fullName": "Студент",
                          "role": "STUDENT", "groupId": 999999}
-                        """)).andExpect(status().isConflict());
+                        """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("999999")));
     }
 
     @Test

@@ -14,6 +14,7 @@ import app.flow.identity.domain.Student;
 import app.flow.identity.domain.User;
 import app.flow.identity.domain.UserRepository;
 import app.flow.shared.error.ConflictException;
+import app.flow.shared.error.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -27,14 +28,25 @@ class UserAdminServiceTest {
     private static final Instant NOW = Instant.parse("2026-12-11T09:00:00Z");
 
     private final UserRepository users = mock(UserRepository.class);
+    private final StudyGroupDirectory groups = mock(StudyGroupDirectory.class);
     private final PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
     private final UserAdminService service =
-            new UserAdminService(users, passwordEncoder, Clock.fixed(NOW, ZoneOffset.UTC));
+            new UserAdminService(users, groups, passwordEncoder, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(any())).thenReturn("$2a$10$hashed");
         when(users.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(groups.exists(7L)).thenReturn(true);
+    }
+
+    @Test
+    void should_throwNotFound_when_studentGroupDoesNotExist() {
+        assertThatThrownBy(() -> service.create(
+                        new CreateUserCommand("s@flow.kg", "password1", "Студент", Role.STUDENT, 404L, null)))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("404");
+        verify(users, never()).save(any());
     }
 
     @Test

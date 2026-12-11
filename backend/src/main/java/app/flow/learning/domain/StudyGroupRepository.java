@@ -17,6 +17,8 @@ public interface StudyGroupRepository {
 
     long count();
 
+    boolean existsById(Long id);
+
     boolean existsByCode(String code);
 
     List<StudyGroup> findByCuratorId(Long curatorId);

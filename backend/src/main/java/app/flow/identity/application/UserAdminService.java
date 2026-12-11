@@ -6,6 +6,7 @@ import app.flow.identity.domain.UserDraft;
 import app.flow.identity.domain.UserFactory;
 import app.flow.identity.domain.UserRepository;
 import app.flow.shared.error.ConflictException;
+import app.flow.shared.error.NotFoundException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.Objects;
@@ -27,12 +28,15 @@ public class UserAdminService {
     private static final Logger log = LoggerFactory.getLogger(UserAdminService.class);
 
     private final UserRepository users;
+    private final StudyGroupDirectory groups;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final UserFactory userFactory = new UserFactory();
 
-    public UserAdminService(UserRepository users, PasswordEncoder passwordEncoder, Clock clock) {
+    public UserAdminService(
+            UserRepository users, StudyGroupDirectory groups, PasswordEncoder passwordEncoder, Clock clock) {
         this.users = users;
+        this.groups = groups;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
     }
@@ -52,7 +56,12 @@ public class UserAdminService {
                 command.groupId(),
                 command.department(),
                 clock.instant());
-        User saved = users.save(userFactory.create(command.role(), draft));
+        // The factory checks role invariants first (e.g. a teacher with a group is a 400), only then the group lookup.
+        User user = userFactory.create(command.role(), draft);
+        if (command.groupId() != null && !groups.exists(command.groupId())) {
+            throw new NotFoundException("Группа " + command.groupId() + " не найдена");
+        }
+        User saved = users.save(user);
 
         log.info("User created: id={}, role={}", saved.getId(), saved.role());
         return UserView.of(saved);
