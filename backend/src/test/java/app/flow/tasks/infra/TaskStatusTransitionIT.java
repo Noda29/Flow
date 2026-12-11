@@ -5,9 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.flow.IntegrationTest;
+import app.flow.tasks.domain.TaskDraft;
+import app.flow.tasks.domain.TaskFactory;
+import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskStatus;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,12 +33,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class TaskStatusTransitionIT {
 
-    /**
-     * Which kinds a teacher reviews. Mirrors the subtypes' requiresReview() (added with the Task hierarchy) and is
-     * itself compared with the database function below.
-     */
-    private static final Map<String, Boolean> REVIEW_BY_KIND =
-            Map.of("PERSONAL", false, "TEACHER", true, "GROUP", true);
+    /** Which kinds a teacher reviews, asked from the real subtypes and compared with the database function below. */
+    private static final Map<String, Boolean> REVIEW_BY_KIND = reviewRuleOfSubtypes();
 
     private final JdbcClient jdbc;
 
@@ -191,6 +192,21 @@ class TaskStatusTransitionIT {
     private String lastHistoryEntry(long assignment) {
         List<String> all = history(assignment);
         return all.getLast();
+    }
+
+    private static Map<String, Boolean> reviewRuleOfSubtypes() {
+        Instant now = Instant.parse("2026-12-11T09:00:00Z");
+        Instant deadline = now.plusSeconds(86_400);
+        TaskFactory factory = new TaskFactory();
+        Map<TaskKind, TaskDraft> drafts = Map.of(
+                TaskKind.PERSONAL, new TaskDraft("t", null, 1L, null, null, null, null, now),
+                TaskKind.TEACHER, new TaskDraft("t", null, 2L, 3L, null, deadline, List.of(1L), now),
+                TaskKind.GROUP, new TaskDraft("t", null, 2L, 3L, null, deadline, List.of(1L, 4L), now));
+        Map<String, Boolean> rule = new HashMap<>();
+        for (TaskKind kind : TaskKind.values()) {
+            rule.put(kind.name(), factory.create(kind, drafts.get(kind)).requiresReview());
+        }
+        return Map.copyOf(rule);
     }
 
     private long id(String sql) {
