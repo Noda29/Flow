@@ -1,5 +1,6 @@
 package app.flow.identity.domain;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -19,4 +20,6 @@ public interface UserRepository {
     boolean existsByEmail(String email);
 
     long count();
+
+    List<User> findAllById(Iterable<Long> ids);
 }

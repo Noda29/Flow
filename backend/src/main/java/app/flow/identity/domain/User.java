@@ -62,6 +62,14 @@ public abstract class User {
     /** Role of this account. Each subtype answers for itself, so callers never switch on the class. */
     public abstract Role role();
 
+    /**
+     * Study group the user belongs to, or {@code null} for roles that are not members of a group. Only
+     * {@link Student} overrides it, so callers never need {@code instanceof Student}.
+     */
+    public Long studyGroupId() {
+        return null;
+    }
+
     public void rename(String newFullName) {
         this.fullName = requireText(newFullName, "fullName", FULL_NAME_MAX_LENGTH);
     }

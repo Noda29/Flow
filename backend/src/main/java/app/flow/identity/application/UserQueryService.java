@@ -2,10 +2,12 @@ package app.flow.identity.application;
 
 import app.flow.identity.domain.UserRepository;
 import app.flow.shared.error.NotFoundException;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Read-only user queries. */
+/** Read-only user queries. Public entry point of the identity module for other modules. */
 @Service
 public class UserQueryService {
 
@@ -20,5 +22,14 @@ public class UserQueryService {
         return users.findById(id)
                 .map(UserView::of)
                 .orElseThrow(() -> new NotFoundException("Пользователь " + id + " не найден"));
+    }
+
+    /** Batch lookup (one query); unknown ids are simply absent from the result. */
+    @Transactional(readOnly = true)
+    public List<UserView> findByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return users.findAllById(ids).stream().map(UserView::of).toList();
     }
 }
