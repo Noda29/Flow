@@ -34,6 +34,11 @@ public class UserQueryService {
     }
 
     @Transactional(readOnly = true)
+    public List<Long> findStudentIdsOfGroup(Long groupId) {
+        return users.findStudentIdsOfGroup(groupId);
+    }
+
+    @Transactional(readOnly = true)
     public boolean hasStudentsInGroup(Long groupId) {
         return users.existsStudentInGroup(groupId);
     }

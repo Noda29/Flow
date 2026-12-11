@@ -29,5 +29,7 @@ public interface CourseOfferingRepository {
 
     List<CourseOffering> findByGroupIds(Collection<Long> groupIds);
 
+    List<CourseOffering> findByIds(Collection<Long> ids);
+
     List<CourseOffering> findByTeacherId(Long teacherId);
 }

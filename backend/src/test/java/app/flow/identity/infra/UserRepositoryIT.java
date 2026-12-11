@@ -14,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -167,6 +168,18 @@ class UserRepositoryIT {
                         .param("id", groupId)
                         .update())
                 .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void should_returnOnlyStudentsOfGroup_when_listingStudentIds() {
+        insertUser("STUDENT", "s1@flow.kg", groupId, null);
+        insertUser("STUDENT", "s2@flow.kg", groupId, null);
+        insertUser("TEACHER", "t@flow.kg", null, "ИТ");
+
+        List<Long> ids = users.findStudentIdsOfGroup(groupId);
+
+        assertThat(ids).hasSize(2).isSorted();
+        assertThat(users.findStudentIdsOfGroup(-1L)).isEmpty();
     }
 
     @Test

@@ -25,4 +25,7 @@ public interface UserRepository {
 
     /** Whether at least one student belongs to the group (the FK users.group_id is ON DELETE RESTRICT). */
     boolean existsStudentInGroup(Long groupId);
+
+    /** Ids of all students of the group, ascending. */
+    List<Long> findStudentIdsOfGroup(Long groupId);
 }

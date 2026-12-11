@@ -31,6 +31,23 @@ jobs:
           java-version: '21'
           cache: maven
 
+      # setup-java caches only ~/.m2/repository; the Maven distribution the wrapper downloads lives in ~/.m2/wrapper.
+      - name: Cache Maven distribution
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+
+      # A one-off network error while downloading Maven must not fail the build (it happened on PR #7).
+      - name: Download Maven (with retries)
+        run: |
+          for attempt in 1 2 3; do
+            ./mvnw --batch-mode --version && exit 0
+            echo "Maven download failed (attempt $attempt of 3), retrying in 15 s"
+            sleep 15
+          done
+          exit 1
+
       # Unit tests, integration tests on Testcontainers (Docker is preinstalled on ubuntu-latest),
       # ArchUnit, Spotless check and the JaCoCo threshold.
       - name: Maven verify

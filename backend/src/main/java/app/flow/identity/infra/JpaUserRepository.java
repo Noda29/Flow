@@ -2,6 +2,7 @@ package app.flow.identity.infra;
 
 import app.flow.identity.domain.User;
 import app.flow.identity.domain.UserRepository;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -26,4 +27,8 @@ interface JpaUserRepository extends JpaRepository<User, Long>, UserRepository {
     @Override
     @Query("select count(s) > 0 from Student s where s.groupId = :groupId")
     boolean existsStudentInGroup(@Param("groupId") Long groupId);
+
+    @Override
+    @Query("select s.id from Student s where s.groupId = :groupId order by s.id")
+    List<Long> findStudentIdsOfGroup(@Param("groupId") Long groupId);
 }
