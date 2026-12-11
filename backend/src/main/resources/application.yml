@@ -11,6 +11,11 @@ spring:
 flow:
   # Local time zone of the college: day/week boundaries and date grouping use it.
   timezone: Asia/Bishkek
+  # Deadline risk model, delivered by the ML team. Without the file the rule-based scorer is used.
+  risk:
+    model-location: classpath:models/risk.onnx
+    # skl2onnx with zipmap=False names the [n, 2] probability tensor like this.
+    probability-output: output_probability
   security:
     jwt:
       # Required, at least 32 bytes. Never commit a real value.
