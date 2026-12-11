@@ -263,10 +263,6 @@ class LearningSchemaIT {
         return jdbc.sql(sql).query(Long.class).single();
     }
 
-    private long countLessons() {
-        return jdbc.sql("select count(*) from lessons").query(Long.class).single();
-    }
-
     private static OffsetDateTime at(int hour, int minute) {
         return DAY.withHour(hour).withMinute(minute);
     }
