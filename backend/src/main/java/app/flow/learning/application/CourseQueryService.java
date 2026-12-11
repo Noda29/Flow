@@ -3,11 +3,14 @@ package app.flow.learning.application;
 import app.flow.learning.domain.CourseOffering;
 import app.flow.learning.domain.CourseOfferingRepository;
 import app.flow.learning.domain.LessonRepository;
+import app.flow.learning.domain.StudyGroup;
+import app.flow.learning.domain.StudyGroupRepository;
 import app.flow.shared.error.NotFoundException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,12 +20,38 @@ public class CourseQueryService {
 
     private final CourseOfferingRepository courses;
     private final LessonRepository lessons;
+    private final StudyGroupRepository groups;
     private final StaffDirectory staff;
 
-    public CourseQueryService(CourseOfferingRepository courses, LessonRepository lessons, StaffDirectory staff) {
+    public CourseQueryService(
+            CourseOfferingRepository courses,
+            LessonRepository lessons,
+            StudyGroupRepository groups,
+            StaffDirectory staff) {
         this.courses = courses;
         this.lessons = lessons;
+        this.groups = groups;
         this.staff = staff;
+    }
+
+    /** Groups in which the teacher teaches at least one course. */
+    @Transactional(readOnly = true)
+    public Set<Long> groupIdsTaughtBy(Long teacherId) {
+        return courses.findByTeacherId(teacherId).stream()
+                .map(c -> c.getGroup().getId())
+                .collect(Collectors.toSet());
+    }
+
+    /** id -> code («D-23-2») of the given groups; unknown ids are absent. */
+    @Transactional(readOnly = true)
+    public Map<Long, String> groupCodes(Collection<Long> groupIds) {
+        return groups.findAllById(groupIds).stream().collect(Collectors.toMap(StudyGroup::getId, StudyGroup::getCode));
+    }
+
+    /** Groups the curator is responsible for. */
+    @Transactional(readOnly = true)
+    public Set<Long> groupIdsCuratedBy(Long curatorId) {
+        return groups.findByCuratorId(curatorId).stream().map(StudyGroup::getId).collect(Collectors.toSet());
     }
 
     @Transactional(readOnly = true)

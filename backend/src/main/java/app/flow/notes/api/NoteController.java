@@ -1,0 +1,93 @@
+package app.flow.notes.api;
+
+import app.flow.notes.application.NoteService;
+import app.flow.notes.application.NoteView;
+import app.flow.notes.domain.NoteSummary;
+import app.flow.shared.api.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/notes")
+@Tag(name = "Notes", description = "Личные заметки")
+class NoteController {
+
+    private final NoteService service;
+
+    NoteController(NoteService service) {
+        this.service = service;
+    }
+
+    record NoteRequest(
+            @NotBlank @Size(max = 200) String title,
+            @Size(max = 20000) String content,
+            Long courseId) {}
+
+    record NoteResponse(Long id, String title, String content, Long courseId, Instant createdAt) {
+        static NoteResponse from(NoteView v) {
+            return new NoteResponse(v.id(), v.title(), v.content(), v.courseId(), v.createdAt());
+        }
+    }
+
+    record NoteSummaryResponse(Long id, String title, String preview, Long courseId, Instant updatedAt) {
+        static NoteSummaryResponse from(NoteSummary s) {
+            return new NoteSummaryResponse(s.id(), s.title(), s.preview(), s.courseId(), s.updatedAt());
+        }
+    }
+
+    @GetMapping
+    @Operation(summary = "Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте")
+    PageResponse<NoteSummaryResponse> list(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) @Size(max = 100) String q,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return PageResponse.from(service.list(userId(jwt), q, page, size), NoteSummaryResponse::from);
+    }
+
+    @GetMapping("/{noteId}")
+    NoteResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long noteId) {
+        return NoteResponse.from(service.get(userId(jwt), noteId));
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    NoteResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody NoteRequest r) {
+        return NoteResponse.from(service.create(userId(jwt), r.title(), r.content(), r.courseId()));
+    }
+
+    @PutMapping("/{noteId}")
+    NoteResponse update(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long noteId, @Valid @RequestBody NoteRequest r) {
+        return NoteResponse.from(service.update(userId(jwt), noteId, r.title(), r.content(), r.courseId()));
+    }
+
+    @DeleteMapping("/{noteId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long noteId) {
+        service.delete(userId(jwt), noteId);
+    }
+
+    private static Long userId(Jwt jwt) {
+        return Long.valueOf(jwt.getSubject());
+    }
+}
