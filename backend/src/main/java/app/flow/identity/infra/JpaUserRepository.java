@@ -22,4 +22,8 @@ interface JpaUserRepository extends JpaRepository<User, Long>, UserRepository {
     @Override
     @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
     boolean existsByEmail(@Param("email") String email);
+
+    @Override
+    @Query("select count(s) > 0 from Student s where s.groupId = :groupId")
+    boolean existsStudentInGroup(@Param("groupId") Long groupId);
 }

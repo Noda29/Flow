@@ -21,5 +21,10 @@ public interface StudyGroupRepository {
 
     boolean existsByCode(String code);
 
+    /** Same code taken by a different group (used when renaming). */
+    boolean existsByCodeAndIdNot(String code, Long id);
+
+    void delete(StudyGroup group);
+
     List<StudyGroup> findByCuratorId(Long curatorId);
 }

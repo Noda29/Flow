@@ -3,6 +3,7 @@ package app.flow.learning.api;
 import app.flow.learning.api.LearningDtos.AssignCuratorRequest;
 import app.flow.learning.api.LearningDtos.CreateGroupRequest;
 import app.flow.learning.api.LearningDtos.GroupResponse;
+import app.flow.learning.api.LearningDtos.RenameGroupRequest;
 import app.flow.learning.application.StudyGroupAdminService;
 import app.flow.shared.api.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -46,6 +47,19 @@ class AdminGroupController {
     @Operation(summary = "Создать группу")
     GroupResponse create(@Valid @RequestBody CreateGroupRequest request) {
         return GroupResponse.from(service.create(request.code()));
+    }
+
+    @PutMapping("/{groupId}")
+    @Operation(summary = "Переименовать группу")
+    GroupResponse rename(@PathVariable Long groupId, @Valid @RequestBody RenameGroupRequest request) {
+        return GroupResponse.from(service.rename(groupId, request.code()));
+    }
+
+    @DeleteMapping("/{groupId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Удалить пустую группу (409, если в ней есть студенты или курсы)")
+    void delete(@PathVariable Long groupId) {
+        service.delete(groupId);
     }
 
     @PutMapping("/{groupId}/curator")

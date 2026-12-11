@@ -25,6 +25,8 @@ final class LearningDtos {
 
     record CreateGroupRequest(@NotBlank @Size(max = 20) String code) {}
 
+    record RenameGroupRequest(@NotBlank @Size(max = 20) String code) {}
+
     record AssignCuratorRequest(@NotNull Long curatorId) {}
 
     record CreateSubjectRequest(@NotBlank @Size(max = 150) String name) {}

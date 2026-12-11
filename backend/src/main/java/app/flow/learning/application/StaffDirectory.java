@@ -36,6 +36,10 @@ public class StaffDirectory {
         return user;
     }
 
+    public boolean hasStudentsInGroup(Long groupId) {
+        return userQueryService.hasStudentsInGroup(groupId);
+    }
+
     /** id → full name for all given users, in one query. */
     public Map<Long, String> namesOf(Collection<Long> userIds) {
         return userQueryService.findByIds(Set.copyOf(userIds)).stream()

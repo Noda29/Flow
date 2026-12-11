@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.flow.IntegrationTest;
 import app.flow.identity.domain.Curator;
+import app.flow.identity.domain.Student;
 import app.flow.identity.domain.Teacher;
 import app.flow.identity.domain.UserRepository;
 import app.flow.learning.domain.CourseOffering;
@@ -219,6 +220,24 @@ class LearningRepositoryIT {
         assertThat(groups.findByCuratorId(curator.getId()))
                 .extracting(StudyGroup::getId)
                 .containsExactly(groupA.getId());
+    }
+
+    @Test
+    void should_answerGroupDeletionChecks_when_groupsHaveStudentsOrCourses() {
+        StudyGroup empty = groups.save(new StudyGroup("D-99-9", NOW));
+        users.save(new Student("s@flow.kg", "$2a$10$x", "Студент", groupA.getId(), NOW));
+        flushAndClear();
+
+        assertThat(groups.existsByCodeAndIdNot("D-23-2", groupA.getId())).isFalse();
+        assertThat(groups.existsByCodeAndIdNot("D-23-2", empty.getId())).isTrue();
+        assertThat(courses.existsByGroupId(groupA.getId())).isTrue();
+        assertThat(courses.existsByGroupId(empty.getId())).isFalse();
+        assertThat(users.existsStudentInGroup(groupA.getId())).isTrue();
+        assertThat(users.existsStudentInGroup(empty.getId())).isFalse();
+
+        groups.delete(groups.findById(empty.getId()).orElseThrow());
+        flushAndClear();
+        assertThat(groups.existsById(empty.getId())).isFalse();
     }
 
     @Test

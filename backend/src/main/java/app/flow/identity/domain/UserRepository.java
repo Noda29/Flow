@@ -22,4 +22,7 @@ public interface UserRepository {
     long count();
 
     List<User> findAllById(Iterable<Long> ids);
+
+    /** Whether at least one student belongs to the group (the FK users.group_id is ON DELETE RESTRICT). */
+    boolean existsStudentInGroup(Long groupId);
 }

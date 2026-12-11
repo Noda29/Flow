@@ -12,6 +12,7 @@ import app.flow.IntegrationTest;
 import app.flow.TestTokens;
 import app.flow.config.JwtProperties;
 import app.flow.identity.domain.Curator;
+import app.flow.identity.domain.Student;
 import app.flow.identity.domain.Teacher;
 import app.flow.identity.domain.UserRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -39,6 +40,7 @@ class AdminLearningApiIT {
     private long teacher1;
     private long teacher2;
     private long curator;
+    private long groupA;
     private long room209;
     private long room107;
     private long typographyA;
@@ -62,7 +64,7 @@ class AdminLearningApiIT {
         curator = users.save(new Curator("c@flow.kg", "$2a$10$x", "Куратор", null, now))
                 .getId();
 
-        long groupA = createId("/api/admin/groups", "{\"code\": \"d-23-2\"}");
+        groupA = createId("/api/admin/groups", "{\"code\": \"d-23-2\"}");
         long groupB = createId("/api/admin/groups", "{\"code\": \"D-23-1\"}");
         long typography = createId("/api/admin/subjects", "{\"name\": \"Типографика\"}");
         long english = createId("/api/admin/subjects", "{\"name\": \"Английский язык\"}");
@@ -153,6 +155,45 @@ class AdminLearningApiIT {
     @Test
     void should_return409_when_groupCodeExistsInAnotherCase() throws Exception {
         admin(post("/api/admin/groups"), "{\"code\": \"D-23-2\"}").andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_renameGroup_when_codeFree() throws Exception {
+        admin(put("/api/admin/groups/" + groupA), "{\"code\": \"d-23-9\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("D-23-9"));
+    }
+
+    @Test
+    void should_return409_when_groupRenamedToTakenCode() throws Exception {
+        admin(put("/api/admin/groups/" + groupA), "{\"code\": \"d-23-1\"}").andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_deleteGroup_when_groupEmpty() throws Exception {
+        long group = createId("/api/admin/groups", "{\"code\": \"D-24-9\"}");
+
+        mvc.perform(delete("/api/admin/groups/" + group).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/groups/" + group).header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void should_return409WithReason_when_deletingGroupWithStudents() throws Exception {
+        long group = createId("/api/admin/groups", "{\"code\": \"D-24-8\"}");
+        users.save(new Student("s@flow.kg", "$2a$10$x", "Студент", group, Instant.now()));
+
+        mvc.perform(delete("/api/admin/groups/" + group).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("студенты")));
+    }
+
+    @Test
+    void should_return409WithReason_when_deletingGroupWithCourses() throws Exception {
+        mvc.perform(delete("/api/admin/groups/" + groupA).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("курсы")));
     }
 
     @Test
