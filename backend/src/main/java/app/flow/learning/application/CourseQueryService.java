@@ -42,6 +42,12 @@ public class CourseQueryService {
                 .collect(Collectors.toSet());
     }
 
+    /** id -> code («D-23-2») of the given groups; unknown ids are absent. */
+    @Transactional(readOnly = true)
+    public Map<Long, String> groupCodes(Collection<Long> groupIds) {
+        return groups.findAllById(groupIds).stream().collect(Collectors.toMap(StudyGroup::getId, StudyGroup::getCode));
+    }
+
     /** Groups the curator is responsible for. */
     @Transactional(readOnly = true)
     public Set<Long> groupIdsCuratedBy(Long curatorId) {

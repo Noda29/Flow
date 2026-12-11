@@ -44,7 +44,8 @@ class ModuleBoundariesIT {
                     "app.flow.assistant..",
                     "app.flow.notification..",
                     "app.flow.calendar..",
-                    "app.flow.notes..")
+                    "app.flow.notes..",
+                    "app.flow.community..")
             .because("shared is the bottom layer every module may use, so it must not know about any of them");
 
     @ArchTest
@@ -79,6 +80,9 @@ class ModuleBoundariesIT {
 
     @ArchTest
     static final ArchRule notes_is_used_only_through_application = onlyThroughApplication("notes");
+
+    @ArchTest
+    static final ArchRule community_is_used_only_through_application = onlyThroughApplication("community");
 
     private static ArchRule onlyThroughApplication(String module) {
         String root = "app.flow." + module + "..";
