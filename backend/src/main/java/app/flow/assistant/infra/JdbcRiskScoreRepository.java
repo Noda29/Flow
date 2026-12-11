@@ -9,7 +9,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -48,6 +50,19 @@ class JdbcRiskScoreRepository implements RiskScoreRepository {
         jdbc.sql("DELETE FROM task_risk_scores WHERE assignment_id = :id")
                 .param("id", assignmentId)
                 .update();
+    }
+
+    @Override
+    public Map<Long, RiskLevel> levelsOfStudent(Long studentId) {
+        Map<Long, RiskLevel> levels = new HashMap<>();
+        jdbc.sql("""
+                        SELECT r.assignment_id, r.level FROM task_risk_scores r
+                        JOIN task_assignments a ON a.id = r.assignment_id
+                        WHERE a.student_id = :studentId
+                        """).param("studentId", studentId).query(rs -> {
+            levels.put(rs.getLong("assignment_id"), RiskLevel.valueOf(rs.getString("level")));
+        });
+        return levels;
     }
 
     @Override

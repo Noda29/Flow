@@ -43,6 +43,8 @@ public interface TaskRepository {
     /** All assignments of the given tasks in one query (e.g. team members shown as avatars). */
     List<TaskAssignment> findAssignmentsOfTasks(Collection<Long> taskIds);
 
+    Optional<TaskAssignment> findAssignmentById(Long assignmentId);
+
     /** Every task of a course with its assignments loaded, oldest first (used for course grades). */
     List<Task> findByCourseWithAssignments(Long courseOfferingId);
 }

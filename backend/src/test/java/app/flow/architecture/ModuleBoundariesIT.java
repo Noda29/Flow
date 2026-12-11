@@ -7,6 +7,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import app.flow.identity.domain.Role;
+import app.flow.tasks.domain.TaskStatus;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -15,8 +16,8 @@ import com.tngtech.archunit.lang.ArchRule;
 /**
  * Boundaries between the feature modules of the modular monolith. A module may use another module only through its
  * public {@code application} package (services, views, ports) or by listening to its domain events
- * ({@code domain.event}) — never its {@code infra} or repositories. The single other exception is the {@link Role}
- * enum: it is identity's published vocabulary that every module needs.
+ * ({@code domain.event}) — never its {@code infra} or repositories. The other exceptions are published vocabulary:
+ * identity's {@link Role} and tasks' {@link TaskStatus} (it is part of the {@code AssignmentStatusChanged} event).
  *
  * <p>When a new feature module appears, add a "{@code onlyThroughApplication}" rule for it below.
  */
@@ -40,7 +41,8 @@ class ModuleBoundariesIT {
                     "app.flow.learning..",
                     "app.flow.tasks..",
                     "app.flow.analytics..",
-                    "app.flow.assistant..")
+                    "app.flow.assistant..",
+                    "app.flow.notification..")
             .because("shared is the bottom layer every module may use, so it must not know about any of them");
 
     @ArchTest
@@ -67,6 +69,9 @@ class ModuleBoundariesIT {
     @ArchTest
     static final ArchRule assistant_is_used_only_through_application = onlyThroughApplication("assistant");
 
+    @ArchTest
+    static final ArchRule notification_is_used_only_through_application = onlyThroughApplication("notification");
+
     private static ArchRule onlyThroughApplication(String module) {
         String root = "app.flow." + module + "..";
         return noClasses()
@@ -76,7 +81,8 @@ class ModuleBoundariesIT {
                 .dependOnClassesThat(resideInAPackage(root)
                         .and(not(resideInAPackage("app.flow." + module + ".application..")))
                         .and(not(resideInAPackage("app.flow." + module + ".domain.event..")))
-                        .and(not(type(Role.class))))
+                        .and(not(type(Role.class)))
+                        .and(not(type(TaskStatus.class))))
                 .as("other modules use " + module + " only through " + module + ".application or its domain events")
                 .because("api, domain and infra of a module are its private details");
     }
