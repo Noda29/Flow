@@ -2,6 +2,7 @@ package app.flow.tasks.application;
 
 import app.flow.identity.application.UserView;
 import app.flow.learning.application.CourseView;
+import app.flow.shared.domain.DomainEventPublisher;
 import app.flow.shared.error.ConflictException;
 import app.flow.shared.error.ForbiddenException;
 import app.flow.shared.error.NotFoundException;
@@ -11,6 +12,9 @@ import app.flow.tasks.domain.TaskDraft;
 import app.flow.tasks.domain.TaskFactory;
 import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskRepository;
+import app.flow.tasks.domain.TaskStatus;
+import app.flow.tasks.domain.event.AssignmentStatusChanged;
+import app.flow.tasks.domain.event.TaskCreated;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.HashSet;
@@ -26,6 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Commands on tasks: creating them and moving assignments through their statuses. Decides who may do what; the
  * rules of the task itself live in the domain. Every status change is saved with {@code saveAndFlush}, so the
  * database trigger sees each transition as its own UPDATE.
+ *
+ * <p>Publishes {@link TaskCreated} and {@link AssignmentStatusChanged}; listeners in other modules (risk, later
+ * notifications) react after the commit.
  */
 @Service
 public class TaskService {
@@ -35,13 +42,20 @@ public class TaskService {
     private final TaskRepository tasks;
     private final PeopleGateway people;
     private final LearningGateway learning;
+    private final DomainEventPublisher events;
     private final Clock clock;
     private final TaskFactory factory = new TaskFactory();
 
-    public TaskService(TaskRepository tasks, PeopleGateway people, LearningGateway learning, Clock clock) {
+    public TaskService(
+            TaskRepository tasks,
+            PeopleGateway people,
+            LearningGateway learning,
+            DomainEventPublisher events,
+            Clock clock) {
         this.tasks = tasks;
         this.people = people;
         this.learning = learning;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -109,7 +123,7 @@ public class TaskService {
     public void advance(Long studentId, Long taskId) {
         Task task = require(taskId);
         TaskAssignment own = task.findAssignment(studentId).orElseThrow(() -> notFound(taskId));
-        change(task, () -> own.advanceByStudent());
+        change(task, own, own::advanceByStudent);
     }
 
     /** The author accepts a student's submitted work. */
@@ -139,17 +153,27 @@ public class TaskService {
         }
         TaskAssignment assignment = task.findAssignment(studentId)
                 .orElseThrow(() -> new NotFoundException("Студент " + studentId + " не назначен на задачу " + taskId));
-        change(task, () -> action.accept(assignment));
+        change(task, assignment, () -> action.accept(assignment));
     }
 
     // Domain state conflicts (wrong status) become 409; IllegalArgumentException stays a 400.
-    private void change(Task task, Runnable action) {
+    private void change(Task task, TaskAssignment assignment, Runnable action) {
+        TaskStatus before = assignment.getStatus();
         try {
             action.run();
         } catch (IllegalStateException ex) {
             throw new ConflictException(ex.getMessage());
         }
         tasks.saveAndFlush(task);
+        if (assignment.getStatus() != before) {
+            events.publish(new AssignmentStatusChanged(
+                    task.getId(),
+                    assignment.getId(),
+                    assignment.getStudentId(),
+                    before,
+                    assignment.getStatus(),
+                    clock.instant()));
+        }
     }
 
     private List<Long> assignees(CourseView course, List<Long> requested) {
@@ -169,6 +193,14 @@ public class TaskService {
     private Long save(Task task) {
         Task saved = tasks.save(task);
         log.info("Task created: id={}, kind={}, author={}", saved.getId(), saved.kind(), saved.getAuthorId());
+        events.publish(new TaskCreated(
+                saved.getId(),
+                saved.kind(),
+                saved.getAuthorId(),
+                saved.getAssignments().stream()
+                        .map(TaskAssignment::getStudentId)
+                        .toList(),
+                clock.instant()));
         return saved.getId();
     }
 

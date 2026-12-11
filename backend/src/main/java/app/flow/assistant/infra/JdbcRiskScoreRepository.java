@@ -1,0 +1,78 @@
+package app.flow.assistant.infra;
+
+import app.flow.assistant.domain.RiskLevel;
+import app.flow.assistant.domain.RiskScore;
+import app.flow.assistant.domain.RiskScoreRepository;
+import app.flow.assistant.domain.ScorerKind;
+import app.flow.assistant.domain.StoredRisk;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+/** {@code task_risk_scores} through plain SQL: one upsert per assignment, no entity needed. */
+@Repository
+class JdbcRiskScoreRepository implements RiskScoreRepository {
+
+    private final JdbcClient jdbc;
+
+    JdbcRiskScoreRepository(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public void save(Long assignmentId, RiskScore score, Instant scoredAt) {
+        jdbc.sql("""
+                        INSERT INTO task_risk_scores (assignment_id, probability, level, scorer, scored_at)
+                        VALUES (:assignmentId, :probability, :level, :scorer, :scoredAt)
+                        ON CONFLICT (assignment_id) DO UPDATE
+                            SET probability = excluded.probability,
+                                level       = excluded.level,
+                                scorer      = excluded.scorer,
+                                scored_at   = excluded.scored_at
+                        """)
+                .param("assignmentId", assignmentId)
+                // NUMERIC(5, 4): store with four decimals.
+                .param("probability", BigDecimal.valueOf(score.probability()).setScale(4, RoundingMode.HALF_UP))
+                .param("level", score.level().name())
+                .param("scorer", score.scorer().name())
+                .param("scoredAt", Timestamp.from(scoredAt))
+                .update();
+    }
+
+    @Override
+    public void delete(Long assignmentId) {
+        jdbc.sql("DELETE FROM task_risk_scores WHERE assignment_id = :id")
+                .param("id", assignmentId)
+                .update();
+    }
+
+    @Override
+    public List<StoredRisk> openOfStudent(Long studentId) {
+        return jdbc.sql("""
+                        SELECT r.assignment_id, t.id AS task_id, t.title, t.deadline,
+                               r.probability, r.level, r.scorer, r.scored_at
+                        FROM task_risk_scores r
+                                 JOIN task_assignments a ON a.id = r.assignment_id
+                                 JOIN tasks t ON t.id = a.task_id
+                        WHERE a.student_id = :studentId
+                          AND a.status <> 'DONE'
+                        ORDER BY r.probability DESC, t.deadline, r.assignment_id
+                        """)
+                .param("studentId", studentId)
+                .query((rs, n) -> new StoredRisk(
+                        rs.getLong("assignment_id"),
+                        rs.getLong("task_id"),
+                        rs.getString("title"),
+                        rs.getTimestamp("deadline").toInstant(),
+                        new RiskScore(
+                                rs.getBigDecimal("probability").doubleValue(),
+                                RiskLevel.valueOf(rs.getString("level")),
+                                ScorerKind.valueOf(rs.getString("scorer"))),
+                        rs.getTimestamp("scored_at").toInstant()))
+                .list();
+    }
+}

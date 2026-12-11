@@ -3,6 +3,7 @@ package app.flow.tasks.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,6 +12,8 @@ import static org.mockito.Mockito.when;
 import app.flow.identity.application.UserView;
 import app.flow.identity.domain.Role;
 import app.flow.learning.application.CourseView;
+import app.flow.shared.domain.DomainEvent;
+import app.flow.shared.domain.DomainEventPublisher;
 import app.flow.shared.error.ConflictException;
 import app.flow.shared.error.ForbiddenException;
 import app.flow.shared.error.NotFoundException;
@@ -21,6 +24,8 @@ import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskRepository;
 import app.flow.tasks.domain.TaskStatus;
 import app.flow.tasks.domain.TeacherTask;
+import app.flow.tasks.domain.event.AssignmentStatusChanged;
+import app.flow.tasks.domain.event.TaskCreated;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -48,7 +53,9 @@ class TaskServiceTest {
     private final TaskRepository tasks = mock(TaskRepository.class);
     private final PeopleGateway people = mock(PeopleGateway.class);
     private final LearningGateway learning = mock(LearningGateway.class);
-    private final TaskService service = new TaskService(tasks, people, learning, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final DomainEventPublisher events = mock(DomainEventPublisher.class);
+    private final TaskService service =
+            new TaskService(tasks, people, learning, events, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @BeforeEach
     void setUp() {
@@ -195,6 +202,53 @@ class TaskServiceTest {
 
         assertThatThrownBy(() -> service.grade(TEACHER, 1L, ANNA, new BigDecimal("11")))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // --- events ---------------------------------------------------------------------------------------------------
+
+    @Test
+    void should_publishTaskCreatedWithAssignees_when_courseTaskCreated() {
+        service.createCourseTask(TEACHER, TaskKind.TEACHER, courseTask(null, null));
+
+        assertThat(publishedEvents()).singleElement().isInstanceOfSatisfying(TaskCreated.class, e -> {
+            assertThat(e.studentIds()).containsExactly(ANNA, BORIS);
+            assertThat(e.authorId()).isEqualTo(TEACHER);
+            assertThat(e.occurredAt()).isEqualTo(NOW);
+        });
+    }
+
+    @Test
+    void should_publishStatusChange_when_studentAdvances() {
+        when(tasks.findById(1L)).thenReturn(Optional.of(teacherTask()));
+
+        service.advance(ANNA, 1L);
+
+        assertThat(publishedEvents()).singleElement().isInstanceOfSatisfying(AssignmentStatusChanged.class, e -> {
+            assertThat(e.studentId()).isEqualTo(ANNA);
+            assertThat(e.from()).isEqualTo(TaskStatus.TODO);
+            assertThat(e.to()).isEqualTo(TaskStatus.IN_PROGRESS);
+        });
+    }
+
+    @Test
+    void should_publishNothing_when_scoreChangesOrTransitionRefused() {
+        TeacherTask task = teacherTask();
+        when(tasks.findById(1L)).thenReturn(Optional.of(task));
+        assertThatThrownBy(() -> service.accept(TEACHER, 1L, ANNA)).isInstanceOf(ConflictException.class);
+        verify(events, never()).publish(any());
+
+        service.advance(ANNA, 1L);
+        service.advance(ANNA, 1L);
+        service.accept(TEACHER, 1L, ANNA);
+        service.grade(TEACHER, 1L, ANNA, BigDecimal.ONE);
+
+        assertThat(publishedEvents()).hasSize(3); // two advances and the acceptance, not the score
+    }
+
+    private List<DomainEvent> publishedEvents() {
+        ArgumentCaptor<DomainEvent> captor = ArgumentCaptor.forClass(DomainEvent.class);
+        verify(events, atLeast(0)).publish(captor.capture());
+        return captor.getAllValues();
     }
 
     private Task savedTask() {
