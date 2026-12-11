@@ -16,4 +16,9 @@ public interface SubjectRepository {
     long count();
 
     boolean existsByName(String name);
+
+    /** Same name taken by a different subject (used when renaming). */
+    boolean existsByNameAndIdNot(String name, Long id);
+
+    void delete(Subject subject);
 }

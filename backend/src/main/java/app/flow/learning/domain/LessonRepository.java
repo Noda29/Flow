@@ -21,6 +21,8 @@ public interface LessonRepository {
 
     void delete(Lesson lesson);
 
+    boolean existsByRoomId(Long roomId);
+
     List<Lesson> findForGroupsInPeriod(Collection<Long> groupIds, Instant from, Instant to);
 
     List<Lesson> findForTeacherInPeriod(Long teacherId, Instant from, Instant to);

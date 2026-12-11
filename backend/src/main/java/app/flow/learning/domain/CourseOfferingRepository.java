@@ -23,6 +23,8 @@ public interface CourseOfferingRepository {
 
     boolean existsByGroupId(Long groupId);
 
+    boolean existsBySubjectId(Long subjectId);
+
     List<CourseOffering> findByGroupIds(Collection<Long> groupIds);
 
     List<CourseOffering> findByTeacherId(Long teacherId);

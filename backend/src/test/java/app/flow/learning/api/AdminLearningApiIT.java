@@ -197,6 +197,59 @@ class AdminLearningApiIT {
     }
 
     @Test
+    void should_renameSubject_when_nameFree() throws Exception {
+        long subject = createId("/api/admin/subjects", "{\"name\": \"Истори дизайна\"}");
+
+        admin(put("/api/admin/subjects/" + subject), "{\"name\": \"История дизайна\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("История дизайна"));
+        admin(put("/api/admin/subjects/" + subject), "{\"name\": \"Типографика\"}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_deleteSubjectOnlyWhenUnused_when_deleting() throws Exception {
+        long unused = createId("/api/admin/subjects", "{\"name\": \"Черчение\"}");
+        long used = ((Number) JsonPath.read(
+                        mvc.perform(get("/api/admin/courses").header("Authorization", adminToken()))
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString(),
+                        "$.items[0].subjectId"))
+                .longValue();
+
+        mvc.perform(delete("/api/admin/subjects/" + used).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("курсах")));
+        mvc.perform(delete("/api/admin/subjects/" + unused).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void should_replaceRoomFields_when_updated() throws Exception {
+        admin(put("/api/admin/rooms/" + room209), "{\"code\": \"210\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("210"))
+                .andExpect(jsonPath("$.capacity").doesNotExist());
+        admin(put("/api/admin/rooms/" + room209), "{\"code\": \"107\", \"capacity\": 20}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void should_deleteRoomOnlyWithoutLessons_when_deleting() throws Exception {
+        admin(post("/api/admin/lessons"), lesson(typographyA, room209, "LECTURE", "10:00", "11:30"))
+                .andExpect(status().isCreated());
+
+        mvc.perform(delete("/api/admin/rooms/" + room209).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("занятия")));
+        mvc.perform(delete("/api/admin/rooms/" + room107).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/rooms/" + room107).header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void should_return400_when_courseTeacherIsNotTeacher() throws Exception {
         long subject = createId("/api/admin/subjects", "{\"name\": \"История дизайна\"}");
         long group = createId("/api/admin/groups", "{\"code\": \"D-24-1\"}");

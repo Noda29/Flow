@@ -75,5 +75,24 @@ class SubjectAndRoomTest {
             assertThatThrownBy(() -> room.changeCapacity(0)).isInstanceOf(IllegalArgumentException.class);
             assertThat(room.getCapacity()).isEqualTo(30);
         }
+
+        @Test
+        void should_replaceCodeAndCapacity_when_updated() {
+            Room room = new Room("209", 30, NOW);
+
+            room.update(" 210 ", null);
+
+            assertThat(room.getCode()).isEqualTo("210");
+            assertThat(room.getCapacity()).isNull();
+        }
+
+        @Test
+        void should_changeNothing_when_updateHasInvalidCapacity() {
+            Room room = new Room("209", 30, NOW);
+
+            assertThatThrownBy(() -> room.update("210", -1)).isInstanceOf(IllegalArgumentException.class);
+            assertThat(room.getCode()).isEqualTo("209");
+            assertThat(room.getCapacity()).isEqualTo(30);
+        }
     }
 }

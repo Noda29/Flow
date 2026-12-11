@@ -16,6 +16,10 @@ import org.springframework.data.repository.query.Param;
 interface JpaLessonRepository extends JpaRepository<Lesson, Long>, LessonRepository {
 
     @Override
+    @Query("select count(l) > 0 from Lesson l where l.room.id = :roomId")
+    boolean existsByRoomId(@Param("roomId") Long roomId);
+
+    @Override
     default List<Lesson> findForGroupsInPeriod(Collection<Long> groupIds, Instant from, Instant to) {
         return groupIds.isEmpty() ? List.of() : queryForGroupsInPeriod(groupIds, from, to);
     }

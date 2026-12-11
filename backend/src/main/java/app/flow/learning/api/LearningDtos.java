@@ -34,6 +34,11 @@ final class LearningDtos {
     record CreateRoomRequest(
             @NotBlank @Size(max = 20) String code, @Positive Integer capacity) {}
 
+    record UpdateSubjectRequest(@NotBlank @Size(max = 150) String name) {}
+
+    record UpdateRoomRequest(
+            @NotBlank @Size(max = 20) String code, @Positive Integer capacity) {}
+
     record CreateCourseRequest(
             @NotNull Long groupId,
             @NotNull Long subjectId,

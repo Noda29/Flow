@@ -16,4 +16,7 @@ interface JpaSubjectRepository extends JpaRepository<Subject, Long>, SubjectRepo
 
     @Override
     boolean existsByName(String name);
+
+    @Override
+    boolean existsByNameAndIdNot(String name, Long id);
 }

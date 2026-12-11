@@ -249,6 +249,29 @@ class LearningRepositoryIT {
         assertThat(rooms.findPage(0, 10)).extracting(Room::getCode).containsExactly("107", "209");
     }
 
+    @Test
+    void should_answerCatalogDeletionChecks_when_subjectsAndRoomsUsed() {
+        Subject unused = subjects.save(new Subject("Черчение", NOW));
+        lesson(new Lecture(typographyA, room209, at(0, 10), at(0, 11), null, NOW));
+        flushAndClear();
+
+        assertThat(subjects.existsByNameAndIdNot("UX-UI", uxB.getSubject().getId()))
+                .isFalse();
+        assertThat(subjects.existsByNameAndIdNot("UX-UI", unused.getId())).isTrue();
+        assertThat(courses.existsBySubjectId(uxB.getSubject().getId())).isTrue();
+        assertThat(courses.existsBySubjectId(unused.getId())).isFalse();
+        assertThat(rooms.existsByCodeAndIdNot("209", room209.getId())).isFalse();
+        assertThat(rooms.existsByCodeAndIdNot("209", room107.getId())).isTrue();
+        assertThat(lessons.existsByRoomId(room209.getId())).isTrue();
+        assertThat(lessons.existsByRoomId(room107.getId())).isFalse();
+
+        subjects.delete(subjects.findById(unused.getId()).orElseThrow());
+        rooms.delete(rooms.findById(room107.getId()).orElseThrow());
+        flushAndClear();
+        assertThat(subjects.findById(unused.getId())).isEmpty();
+        assertThat(rooms.findById(room107.getId())).isEmpty();
+    }
+
     private Long lesson(Lesson lesson) {
         return lessons.saveAndFlush(lesson).getId();
     }
