@@ -264,6 +264,8 @@ class LearningRepositoryIT {
         assertThat(rooms.existsByCodeAndIdNot("209", room107.getId())).isTrue();
         assertThat(lessons.existsByRoomId(room209.getId())).isTrue();
         assertThat(lessons.existsByRoomId(room107.getId())).isFalse();
+        assertThat(lessons.existsByCourseId(typographyA.getId())).isTrue();
+        assertThat(lessons.existsByCourseId(uxB.getId())).isFalse();
 
         subjects.delete(subjects.findById(unused.getId()).orElseThrow());
         rooms.delete(rooms.findById(room107.getId()).orElseThrow());

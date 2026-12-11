@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,5 +52,12 @@ class AdminCourseController {
     @Operation(summary = "Передать курс другому преподавателю (вместе со всеми занятиями)")
     CourseResponse reassign(@PathVariable Long courseId, @Valid @RequestBody ReassignTeacherRequest request) {
         return CourseResponse.from(service.reassign(courseId, request.teacherId()));
+    }
+
+    @DeleteMapping("/{courseId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Удалить курс без занятий (409, если у курса есть занятия)")
+    void delete(@PathVariable Long courseId) {
+        service.delete(courseId);
     }
 }

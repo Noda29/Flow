@@ -250,6 +250,22 @@ class AdminLearningApiIT {
     }
 
     @Test
+    void should_deleteCourseOnlyWithoutLessons_when_deleting() throws Exception {
+        long lesson = createId("/api/admin/lessons", lesson(typographyA, room209, "LECTURE", "10:00", "11:30"));
+
+        mvc.perform(delete("/api/admin/courses/" + typographyA).header("Authorization", adminToken()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("занятия")));
+
+        mvc.perform(delete("/api/admin/lessons/" + lesson).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/courses/" + typographyA).header("Authorization", adminToken()))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete("/api/admin/courses/" + typographyA).header("Authorization", adminToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void should_return400_when_courseTeacherIsNotTeacher() throws Exception {
         long subject = createId("/api/admin/subjects", "{\"name\": \"История дизайна\"}");
         long group = createId("/api/admin/groups", "{\"code\": \"D-24-1\"}");

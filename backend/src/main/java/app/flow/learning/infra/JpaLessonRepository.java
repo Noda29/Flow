@@ -20,6 +20,10 @@ interface JpaLessonRepository extends JpaRepository<Lesson, Long>, LessonReposit
     boolean existsByRoomId(@Param("roomId") Long roomId);
 
     @Override
+    @Query("select count(l) > 0 from Lesson l where l.course.id = :courseId")
+    boolean existsByCourseId(@Param("courseId") Long courseId);
+
+    @Override
     default List<Lesson> findForGroupsInPeriod(Collection<Long> groupIds, Instant from, Instant to) {
         return groupIds.isEmpty() ? List.of() : queryForGroupsInPeriod(groupIds, from, to);
     }
