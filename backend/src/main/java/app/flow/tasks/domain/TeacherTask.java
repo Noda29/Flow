@@ -3,6 +3,7 @@ package app.flow.tasks.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 
@@ -13,7 +14,7 @@ import java.util.Collection;
  */
 @Entity
 @DiscriminatorValue("TEACHER")
-public class TeacherTask extends Task {
+public class TeacherTask extends ReviewedTask {
 
     @Column(name = "lesson_id", updatable = false)
     private Long lessonId;
@@ -21,7 +22,7 @@ public class TeacherTask extends Task {
     /** For Hibernate only. */
     protected TeacherTask() {}
 
-    /** {@code lessonId} is optional: pass {@code null} for homework that does not grade a lesson. */
+    /** {@code lessonId} and {@code maxScore} are optional; {@code weight} {@code null} means 1. */
     public TeacherTask(
             String title,
             String description,
@@ -30,8 +31,10 @@ public class TeacherTask extends Task {
             Long lessonId,
             Instant deadline,
             Collection<Long> studentIds,
+            BigDecimal maxScore,
+            BigDecimal weight,
             Instant createdAt) {
-        super(title, description, teacherId, courseOfferingId, deadline, createdAt);
+        super(title, description, teacherId, courseOfferingId, deadline, maxScore, weight, createdAt);
         this.lessonId = lessonId;
         assignTo(studentIds);
     }
@@ -39,16 +42,6 @@ public class TeacherTask extends Task {
     @Override
     public TaskKind kind() {
         return TaskKind.TEACHER;
-    }
-
-    @Override
-    public boolean requiresReview() {
-        return true;
-    }
-
-    @Override
-    protected boolean belongsToCourse() {
-        return true;
     }
 
     @Override

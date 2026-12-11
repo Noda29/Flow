@@ -87,7 +87,8 @@ class TaskRepositoryIT {
     @Test
     void should_filterByKindAndStatus_when_requested() {
         tasks.save(teacherTask("От преподавателя", ux, 3, anna));
-        tasks.save(new GroupTask("Проект", null, teacher, ux, NOW.plus(Duration.ofDays(5)), List.of(anna, boris), NOW));
+        tasks.save(new GroupTask(
+                "Проект", null, teacher, ux, NOW.plus(Duration.ofDays(5)), List.of(anna, boris), null, null, NOW));
         PersonalTask done = tasks.save(personal("Сделано", anna, null));
         flushAndClear();
         finish(done.getId(), anna);
@@ -142,7 +143,15 @@ class TaskRepositoryIT {
     @Test
     void should_returnAllAssignmentsOfGivenTasks_when_askedInBatch() {
         long team = tasks.save(new GroupTask(
-                        "Проект", null, teacher, ux, NOW.plus(Duration.ofDays(5)), List.of(anna, boris), NOW))
+                        "Проект",
+                        null,
+                        teacher,
+                        ux,
+                        NOW.plus(Duration.ofDays(5)),
+                        List.of(anna, boris),
+                        null,
+                        null,
+                        NOW))
                 .getId();
         long own = tasks.save(personal("Своя", boris, null)).getId();
         flushAndClear();
@@ -209,7 +218,16 @@ class TaskRepositoryIT {
 
     private TeacherTask teacherTask(String title, long course, int days, Long... students) {
         return new TeacherTask(
-                title, null, teacher, course, null, NOW.plus(Duration.ofDays(days)), List.of(students), NOW);
+                title,
+                null,
+                teacher,
+                course,
+                null,
+                NOW.plus(Duration.ofDays(days)),
+                List.of(students),
+                null,
+                null,
+                NOW);
     }
 
     private static PersonalTask personal(String title, long student, Instant deadline) {

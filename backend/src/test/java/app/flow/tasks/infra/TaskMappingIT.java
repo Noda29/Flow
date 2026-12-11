@@ -12,6 +12,7 @@ import app.flow.tasks.domain.TaskStatus;
 import app.flow.tasks.domain.TeacherTask;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -65,10 +66,10 @@ class TaskMappingIT {
     @Test
     void should_loadEachSubtypeWithAssignments_when_savedAndReloaded() {
         long personal = persist(new PersonalTask("Своё", null, student1, null, null, NOW));
-        long teacherTask = persist(
-                new TeacherTask("Лаба", "Описание", teacher, course, lab, DEADLINE, List.of(student1, student2), NOW));
-        long groupTask =
-                persist(new GroupTask("Проект", null, teacher, course, DEADLINE, List.of(student1, student2), NOW));
+        long teacherTask = persist(new TeacherTask(
+                "Лаба", "Описание", teacher, course, lab, DEADLINE, List.of(student1, student2), null, null, NOW));
+        long groupTask = persist(
+                new GroupTask("Проект", null, teacher, course, DEADLINE, List.of(student1, student2), null, null, NOW));
         flushAndClear();
 
         assertThat(entityManager.find(Task.class, personal)).isInstanceOf(PersonalTask.class);
@@ -85,7 +86,8 @@ class TaskMappingIT {
 
     @Test
     void should_storeStatusAndHistory_when_assignmentAdvancedThroughJpa() {
-        long taskId = persist(new TeacherTask("Эссе", null, teacher, course, null, DEADLINE, List.of(student1), NOW));
+        long taskId = persist(
+                new TeacherTask("Эссе", null, teacher, course, null, DEADLINE, List.of(student1), null, null, NOW));
         flushAndClear();
 
         TaskAssignment assignment =
@@ -109,7 +111,8 @@ class TaskMappingIT {
 
     @Test
     void should_rejectAtFlush_when_twoTransitionsCollapseIntoOneUpdate() {
-        long taskId = persist(new TeacherTask("Эссе", null, teacher, course, null, DEADLINE, List.of(student1), NOW));
+        long taskId = persist(
+                new TeacherTask("Эссе", null, teacher, course, null, DEADLINE, List.of(student1), null, null, NOW));
         flushAndClear();
         TaskAssignment assignment =
                 entityManager.find(Task.class, taskId).getAssignments().getFirst();
@@ -123,9 +126,41 @@ class TaskMappingIT {
     }
 
     @Test
+    void should_storeGradingFieldsAndScore_when_savedThroughJpa() {
+        long taskId = persist(new TeacherTask(
+                "Экзамен",
+                null,
+                teacher,
+                course,
+                null,
+                DEADLINE,
+                List.of(student1),
+                new BigDecimal("40"),
+                new BigDecimal("3"),
+                NOW));
+        flushAndClear();
+        for (int step = 0; step < 3; step++) {
+            TaskAssignment a =
+                    entityManager.find(Task.class, taskId).getAssignments().getFirst();
+            if (step < 2) {
+                a.advanceByStudent();
+            } else {
+                a.accept();
+                a.grade(new BigDecimal("31.5"));
+            }
+            flushAndClear();
+        }
+
+        TeacherTask reloaded = (TeacherTask) entityManager.find(Task.class, taskId);
+        assertThat(reloaded.getMaxScore()).isEqualByComparingTo("40");
+        assertThat(reloaded.getWeight()).isEqualByComparingTo("3");
+        assertThat(reloaded.getAssignments().getFirst().getScore()).isEqualByComparingTo("31.5");
+    }
+
+    @Test
     void should_deleteAssignments_when_taskRemoved() {
-        long taskId =
-                persist(new GroupTask("Проект", null, teacher, course, DEADLINE, List.of(student1, student2), NOW));
+        long taskId = persist(
+                new GroupTask("Проект", null, teacher, course, DEADLINE, List.of(student1, student2), null, null, NOW));
         flushAndClear();
 
         entityManager.remove(entityManager.find(Task.class, taskId));

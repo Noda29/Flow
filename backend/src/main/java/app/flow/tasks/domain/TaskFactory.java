@@ -18,6 +18,8 @@ public class TaskFactory {
         creators.put(TaskKind.PERSONAL, draft -> {
             requireAbsent(draft.lessonId(), "lessonId", TaskKind.PERSONAL);
             requireAbsent(draft.studentIds(), "studentIds", TaskKind.PERSONAL);
+            requireAbsent(draft.maxScore(), "maxScore", TaskKind.PERSONAL);
+            requireAbsent(draft.weight(), "weight", TaskKind.PERSONAL);
             return new PersonalTask(
                     draft.title(),
                     draft.description(),
@@ -36,6 +38,8 @@ public class TaskFactory {
                         draft.lessonId(),
                         draft.deadline(),
                         draft.studentIds(),
+                        draft.maxScore(),
+                        draft.weight(),
                         draft.createdAt()));
         creators.put(TaskKind.GROUP, draft -> {
             requireAbsent(draft.lessonId(), "lessonId", TaskKind.GROUP);
@@ -46,6 +50,8 @@ public class TaskFactory {
                     draft.courseOfferingId(),
                     draft.deadline(),
                     draft.studentIds(),
+                    draft.maxScore(),
+                    draft.weight(),
                     draft.createdAt());
         });
     }

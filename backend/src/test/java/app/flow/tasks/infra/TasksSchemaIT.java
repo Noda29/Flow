@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import app.flow.IntegrationTest;
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -135,17 +136,76 @@ class TasksSchemaIT {
                 "fk_tasks_lesson");
     }
 
+    // --- V6: grading -----------------------------------------------------------------------------------------------
+
+    @Test
+    void should_rejectGrading_when_personalTask() {
+        long task = insertTask("PERSONAL", student, null, null, null);
+
+        assertRejected(
+                () -> jdbc.sql("update tasks set max_score = 10 where id = :id")
+                        .param("id", task)
+                        .update(),
+                "chk_tasks_grading_only_for_reviewed");
+    }
+
+    @Test
+    void should_rejectMissingWeight_when_reviewedTask() {
+        long task = insertTask("TEACHER", teacher, uxCourse, null, DEADLINE);
+
+        assertRejected(
+                () -> jdbc.sql("update tasks set weight = null where id = :id")
+                        .param("id", task)
+                        .update(),
+                "chk_tasks_grading_only_for_reviewed");
+    }
+
+    @Test
+    void should_rejectScore_when_assignmentNotDone() {
+        long task = insertTask("TEACHER", teacher, uxCourse, null, DEADLINE);
+        assign(task, student);
+
+        assertRejected(
+                () -> jdbc.sql("update task_assignments set score = 5 where task_id = :id")
+                        .param("id", task)
+                        .update(),
+                "chk_task_assignments_score_only_when_done");
+    }
+
+    @Test
+    void should_requireNExactlyForBestN_when_storingPolicy() {
+        assertRejected(
+                () -> jdbc.sql("insert into course_grading_policies (course_offering_id, method) values (:c, 'BEST_N')")
+                        .param("c", uxCourse)
+                        .update(),
+                "chk_course_grading_policies_best_n");
+    }
+
+    @Test
+    void should_deletePolicy_when_courseDeleted() {
+        jdbc.sql("insert into course_grading_policies (course_offering_id, method) values (:c, 'SIMPLE')")
+                .param("c", englishCourse)
+                .update();
+
+        jdbc.sql("delete from course_offerings where id = :c")
+                .param("c", englishCourse)
+                .update();
+
+        assertThat(count("course_grading_policies")).isZero();
+    }
+
     // --- helpers ----------------------------------------------------------------------------------------------------
 
     private long insertTask(String kind, long author, Long course, Long lesson, OffsetDateTime deadline) {
         return jdbc.sql("""
-                        insert into tasks (kind, title, author_id, course_offering_id, lesson_id, deadline)
-                        values (:kind, 'Задача', :author, :course, :lesson, :deadline) returning id""")
+                        insert into tasks (kind, title, author_id, course_offering_id, lesson_id, deadline, weight)
+                        values (:kind, 'Задача', :author, :course, :lesson, :deadline, :weight) returning id""")
                 .param("kind", kind)
                 .param("author", author)
                 .param("course", course)
                 .param("lesson", lesson)
                 .param("deadline", deadline)
+                .param("weight", kind.equals("PERSONAL") ? null : BigDecimal.ONE)
                 .query(Long.class)
                 .single();
     }

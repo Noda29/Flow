@@ -3,6 +3,7 @@ package app.flow.tasks.domain;
 import static app.flow.shared.domain.Texts.optionalText;
 import static app.flow.shared.domain.Texts.requireText;
 
+import app.flow.tasks.domain.grading.GradedWork;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorColumn;
@@ -16,6 +17,7 @@ import jakarta.persistence.InheritanceType;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -101,12 +103,21 @@ public abstract class Task {
     public abstract boolean requiresReview();
 
     /**
-     * Whether the task is set within a course and therefore must have a course and a deadline.
+     * Whether the task is set within a course (by its teacher) and therefore must have a course and a deadline.
      *
      * <p>Called from the constructor, before the subtype's own fields exist: implementations (and {@link #kind()})
      * must return constants and never read subtype state.
      */
-    protected abstract boolean belongsToCourse();
+    public abstract boolean belongsToCourse();
+
+    /** Whether accepted work receives a score. */
+    public abstract boolean isGraded();
+
+    /** Throws {@link IllegalArgumentException} unless {@code score} is a valid score for this task. */
+    abstract void requireValidScore(BigDecimal score);
+
+    /** The scored work as grading strategies see it. Only called for assignments that have a score. */
+    abstract GradedWork toGradedWork(BigDecimal score);
 
     /** Fewest students the task can be assigned to. Same constructor caveat as {@link #belongsToCourse()}. */
     protected abstract int minAssignees();

@@ -15,7 +15,7 @@ class TeacherTaskTest extends TaskContractTest<TeacherTask> {
 
     @Override
     protected TeacherTask create(String title, Long courseOfferingId, Instant deadline) {
-        return new TeacherTask(title, null, TEACHER, courseOfferingId, null, deadline, STUDENTS, NOW);
+        return new TeacherTask(title, null, TEACHER, courseOfferingId, null, deadline, STUDENTS, null, null, NOW);
     }
 
     @Override
@@ -45,7 +45,8 @@ class TeacherTaskTest extends TaskContractTest<TeacherTask> {
 
     @Test
     void should_gradeLesson_when_linkedToOne() {
-        TeacherTask lab = new TeacherTask("Лабораторная №3", null, TEACHER, COURSE, 55L, DEADLINE, STUDENTS, NOW);
+        TeacherTask lab =
+                new TeacherTask("Лабораторная №3", null, TEACHER, COURSE, 55L, DEADLINE, STUDENTS, null, null, NOW);
 
         assertThat(lab.gradesLesson()).isTrue();
         assertThat(lab.getLessonId()).isEqualTo(55L);
@@ -54,14 +55,16 @@ class TeacherTaskTest extends TaskContractTest<TeacherTask> {
 
     @Test
     void should_reject_when_noStudents() {
-        assertThatThrownBy(() -> new TeacherTask("Эссе", null, TEACHER, COURSE, null, DEADLINE, List.of(), NOW))
+        assertThatThrownBy(() ->
+                        new TeacherTask("Эссе", null, TEACHER, COURSE, null, DEADLINE, List.of(), null, null, NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at least 1");
     }
 
     @Test
     void should_reject_when_studentListedTwice() {
-        assertThatThrownBy(() -> new TeacherTask("Эссе", null, TEACHER, COURSE, null, DEADLINE, List.of(7L, 7L), NOW))
+        assertThatThrownBy(() -> new TeacherTask(
+                        "Эссе", null, TEACHER, COURSE, null, DEADLINE, List.of(7L, 7L), null, null, NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("duplicates");
     }
@@ -70,7 +73,8 @@ class TeacherTaskTest extends TaskContractTest<TeacherTask> {
     void should_reject_when_studentIdNull() {
         List<Long> withNull = Arrays.asList(7L, null);
 
-        assertThatThrownBy(() -> new TeacherTask("Эссе", null, TEACHER, COURSE, null, DEADLINE, withNull, NOW))
+        assertThatThrownBy(
+                        () -> new TeacherTask("Эссе", null, TEACHER, COURSE, null, DEADLINE, withNull, null, null, NOW))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

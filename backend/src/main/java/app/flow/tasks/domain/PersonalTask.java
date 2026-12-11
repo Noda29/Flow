@@ -1,7 +1,9 @@
 package app.flow.tasks.domain;
 
+import app.flow.tasks.domain.grading.GradedWork;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -38,8 +40,24 @@ public class PersonalTask extends Task {
     }
 
     @Override
-    protected boolean belongsToCourse() {
+    public boolean belongsToCourse() {
         return false;
+    }
+
+    @Override
+    public boolean isGraded() {
+        return false;
+    }
+
+    @Override
+    void requireValidScore(BigDecimal score) {
+        throw new IllegalArgumentException("personal tasks are not graded");
+    }
+
+    // Unreachable: requireValidScore never lets a personal assignment get a score.
+    @Override
+    GradedWork toGradedWork(BigDecimal score) {
+        throw new IllegalStateException("personal tasks are not graded");
     }
 
     @Override

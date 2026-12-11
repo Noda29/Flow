@@ -13,7 +13,7 @@ class GroupTaskTest extends TaskContractTest<GroupTask> {
 
     @Override
     protected GroupTask create(String title, Long courseOfferingId, Instant deadline) {
-        return new GroupTask(title, null, TEACHER, courseOfferingId, deadline, TEAM, NOW);
+        return new GroupTask(title, null, TEACHER, courseOfferingId, deadline, TEAM, null, null, NOW);
     }
 
     @Override
@@ -43,7 +43,7 @@ class GroupTaskTest extends TaskContractTest<GroupTask> {
 
     @Test
     void should_reject_when_teamHasOneStudent() {
-        assertThatThrownBy(() -> new GroupTask("Проект", null, TEACHER, COURSE, DEADLINE, List.of(7L), NOW))
+        assertThatThrownBy(() -> new GroupTask("Проект", null, TEACHER, COURSE, DEADLINE, List.of(7L), null, null, NOW))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at least " + GroupTask.MIN_TEAM_SIZE);
     }

@@ -9,6 +9,7 @@ import app.flow.tasks.domain.TaskDraft;
 import app.flow.tasks.domain.TaskFactory;
 import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskStatus;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -166,12 +167,13 @@ class TaskStatusTransitionIT {
     private long newTask(String kind) {
         boolean personal = kind.equals("PERSONAL");
         return jdbc.sql("""
-                        insert into tasks (kind, title, author_id, course_offering_id, deadline)
-                        values (:kind, 'Задача', :author, :course, :deadline) returning id""")
+                        insert into tasks (kind, title, author_id, course_offering_id, deadline, weight)
+                        values (:kind, 'Задача', :author, :course, :deadline, :weight) returning id""")
                 .param("kind", kind)
                 .param("author", personal ? student : teacher)
                 .param("course", personal ? null : course)
                 .param("deadline", personal ? null : OffsetDateTime.parse("2026-05-30T18:00:00+06:00"))
+                .param("weight", personal ? null : BigDecimal.ONE)
                 .query(Long.class)
                 .single();
     }
@@ -199,9 +201,9 @@ class TaskStatusTransitionIT {
         Instant deadline = now.plusSeconds(86_400);
         TaskFactory factory = new TaskFactory();
         Map<TaskKind, TaskDraft> drafts = Map.of(
-                TaskKind.PERSONAL, new TaskDraft("t", null, 1L, null, null, null, null, now),
-                TaskKind.TEACHER, new TaskDraft("t", null, 2L, 3L, null, deadline, List.of(1L), now),
-                TaskKind.GROUP, new TaskDraft("t", null, 2L, 3L, null, deadline, List.of(1L, 4L), now));
+                TaskKind.PERSONAL, new TaskDraft("t", null, 1L, null, null, null, null, null, null, now),
+                TaskKind.TEACHER, new TaskDraft("t", null, 2L, 3L, null, deadline, List.of(1L), null, null, now),
+                TaskKind.GROUP, new TaskDraft("t", null, 2L, 3L, null, deadline, List.of(1L, 4L), null, null, now));
         Map<String, Boolean> rule = new HashMap<>();
         for (TaskKind kind : TaskKind.values()) {
             rule.put(kind.name(), factory.create(kind, drafts.get(kind)).requiresReview());
