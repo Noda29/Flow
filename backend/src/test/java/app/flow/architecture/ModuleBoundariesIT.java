@@ -34,7 +34,7 @@ class ModuleBoundariesIT {
             .resideInAPackage("app.flow.shared..")
             .should()
             .dependOnClassesThat()
-            .resideInAnyPackage("app.flow.identity..", "app.flow.learning..")
+            .resideInAnyPackage("app.flow.identity..", "app.flow.learning..", "app.flow.tasks..")
             .because("shared is the bottom layer every module may use, so it must not know about any of them");
 
     @ArchTest
@@ -51,6 +51,9 @@ class ModuleBoundariesIT {
 
     @ArchTest
     static final ArchRule learning_is_used_only_through_application = onlyThroughApplication("learning");
+
+    @ArchTest
+    static final ArchRule tasks_is_used_only_through_application = onlyThroughApplication("tasks");
 
     private static ArchRule onlyThroughApplication(String module) {
         String root = "app.flow." + module + "..";
