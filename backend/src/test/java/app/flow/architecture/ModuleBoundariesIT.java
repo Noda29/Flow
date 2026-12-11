@@ -14,8 +14,9 @@ import com.tngtech.archunit.lang.ArchRule;
 
 /**
  * Boundaries between the feature modules of the modular monolith. A module may use another module only through its
- * public {@code application} package (services, views, ports) — never its {@code infra} or repositories. The single
- * exception is the {@link Role} enum: it is identity's published vocabulary that every module needs.
+ * public {@code application} package (services, views, ports) or by listening to its domain events
+ * ({@code domain.event}) — never its {@code infra} or repositories. The single other exception is the {@link Role}
+ * enum: it is identity's published vocabulary that every module needs.
  *
  * <p>When a new feature module appears, add a "{@code onlyThroughApplication}" rule for it below.
  */
@@ -74,8 +75,9 @@ class ModuleBoundariesIT {
                 .should()
                 .dependOnClassesThat(resideInAPackage(root)
                         .and(not(resideInAPackage("app.flow." + module + ".application..")))
+                        .and(not(resideInAPackage("app.flow." + module + ".domain.event..")))
                         .and(not(type(Role.class))))
-                .as("other modules use " + module + " only through " + module + ".application")
+                .as("other modules use " + module + " only through " + module + ".application or its domain events")
                 .because("api, domain and infra of a module are its private details");
     }
 }
