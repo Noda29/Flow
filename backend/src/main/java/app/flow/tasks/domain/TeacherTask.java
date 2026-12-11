@@ -53,6 +53,7 @@ public class TeacherTask extends ReviewedTask {
         return lessonId != null;
     }
 
+    @Override
     public Long getLessonId() {
         return lessonId;
     }

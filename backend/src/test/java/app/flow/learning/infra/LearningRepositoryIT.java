@@ -209,6 +209,19 @@ class LearningRepositoryIT {
     }
 
     @Test
+    void should_loadCoursesByIdsWithGroupAndSubject_when_askedInBatch() {
+        flushAndClear();
+
+        List<CourseOffering> found = courses.findByIds(List.of(uxB.getId(), typographyA.getId(), -1L));
+
+        assertThat(found).extracting(CourseOffering::getId).containsExactly(typographyA.getId(), uxB.getId());
+        PersistenceUnitUtil util = entityManager.getEntityManagerFactory().getPersistenceUnitUtil();
+        assertThat(util.isLoaded(found.getFirst(), "group")).isTrue();
+        assertThat(util.isLoaded(found.getFirst(), "subject")).isTrue();
+        assertThat(courses.findByIds(List.of())).isEmpty();
+    }
+
+    @Test
     void should_answerGroupQueries_when_groupsExist() {
         Curator curator = users.save(new Curator("c@flow.kg", "$2a$10$x", "Куратор", null, NOW));
         groupA.assignCurator(curator.getId());

@@ -46,6 +46,14 @@ interface JpaCourseOfferingRepository extends JpaRepository<CourseOffering, Long
     List<CourseOffering> queryByGroupIds(@Param("groupIds") Collection<Long> groupIds);
 
     @Override
+    default List<CourseOffering> findByIds(Collection<Long> ids) {
+        return ids.isEmpty() ? List.of() : queryByIds(ids);
+    }
+
+    @Query("select c from CourseOffering c join fetch c.group join fetch c.subject where c.id in :ids order by c.id")
+    List<CourseOffering> queryByIds(@Param("ids") Collection<Long> ids);
+
+    @Override
     @Query("""
             select c from CourseOffering c join fetch c.group g join fetch c.subject s
             where c.teacherId = :teacherId

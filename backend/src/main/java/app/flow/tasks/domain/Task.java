@@ -204,6 +204,16 @@ public abstract class Task {
         return courseOfferingId;
     }
 
+    /** Maximum score, or {@code null} when the task is not graded. */
+    public BigDecimal getMaxScore() {
+        return null;
+    }
+
+    /** The lesson this task grades, or {@code null}. */
+    public Long getLessonId() {
+        return null;
+    }
+
     public Instant getDeadline() {
         return deadline;
     }

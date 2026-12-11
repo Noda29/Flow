@@ -73,6 +73,7 @@ public abstract class ReviewedTask extends Task {
         return new GradedWork(score, maxScore, weight);
     }
 
+    @Override
     public BigDecimal getMaxScore() {
         return maxScore;
     }
