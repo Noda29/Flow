@@ -1,0 +1,12 @@
+[
+  "days_given",
+  "hours_left",
+  "status_rank",
+  "hours_in_status",
+  "is_group",
+  "is_graded",
+  "weight",
+  "parallel_load",
+  "past_late_ratio",
+  "past_score_ratio"
+]
