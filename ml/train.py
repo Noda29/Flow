@@ -335,7 +335,9 @@ def build_golden_cases(pipeline: Pipeline, X_test: np.ndarray) -> list[dict[str,
         for q in quantiles
     ]
 
-    all_rows = np.asarray(curated_rows + sampled_rows, dtype=np.float32)
+    # Round before predicting: golden.json stores 4-decimal features, so probabilities must be
+    # computed from exactly those values (tree models can flip on a threshold otherwise).
+    all_rows = np.round(np.asarray(curated_rows + sampled_rows, dtype=np.float32), 4).astype(np.float32)
 
     # Verify ONNX and scikit-learn agree on every single golden row.
     session = ort.InferenceSession(str(MODEL_PATH), providers=["CPUExecutionProvider"])
