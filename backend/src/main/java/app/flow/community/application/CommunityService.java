@@ -1,0 +1,156 @@
+package app.flow.community.application;
+
+import app.flow.community.domain.Chat;
+import app.flow.community.domain.ChatFactory;
+import app.flow.community.domain.ChatKind;
+import app.flow.community.domain.ChatMessage;
+import app.flow.community.domain.ChatMessageRepository;
+import app.flow.community.domain.ChatRepository;
+import app.flow.identity.application.UserQueryService;
+import app.flow.identity.application.UserView;
+import app.flow.learning.application.CourseQueryService;
+import app.flow.shared.error.NotFoundException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Chats of the current user. Group chats are created on first use for every group the user belongs to (studies in,
+ * curates or teaches); access is checked on every read and write, and a chat the user is not in answers 404.
+ */
+@Service
+public class CommunityService {
+
+    static final int MAX_MESSAGES = 100;
+    static final int PREVIEW_LENGTH = 80;
+
+    private final ChatRepository chats;
+    private final ChatMessageRepository messages;
+    private final UserQueryService users;
+    private final CourseQueryService courses;
+    private final Clock clock;
+    private final ChatFactory factory = new ChatFactory();
+
+    public CommunityService(
+            ChatRepository chats,
+            ChatMessageRepository messages,
+            UserQueryService users,
+            CourseQueryService courses,
+            Clock clock) {
+        this.chats = chats;
+        this.messages = messages;
+        this.users = users;
+        this.courses = courses;
+        this.clock = clock;
+    }
+
+    /** Group chats (created if missing) and direct chats, most recently active first. */
+    @Transactional
+    public List<ChatView> chats(Long userId) {
+        Set<Long> groups = groupsOf(userId);
+        List<Chat> all = new ArrayList<>(chats.findGroupChats(groups));
+        Set<Long> withChat = all.stream().map(Chat::getStudyGroupId).collect(Collectors.toSet());
+        groups.stream()
+                .filter(g -> !withChat.contains(g))
+                .forEach(g -> all.add(chats.save(factory.groupChat(g, clock.instant()))));
+        all.addAll(chats.findDirectChatsOf(userId));
+
+        Map<Long, ChatMessage> last = messages
+                .findLastOfChats(all.stream().map(Chat::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(ChatMessage::getChatId, Function.identity()));
+        Map<Long, String> groupCodes = courses.groupCodes(groups);
+        Map<Long, String> names = names(all.stream()
+                .filter(c -> c.getKind() == ChatKind.DIRECT)
+                .map(c -> c.otherParticipant(userId))
+                .collect(Collectors.toSet()));
+
+        return all.stream()
+                .map(c -> {
+                    ChatMessage m = last.get(c.getId());
+                    String title = c.getKind() == ChatKind.GROUP
+                            ? groupCodes.get(c.getStudyGroupId())
+                            : names.get(c.otherParticipant(userId));
+                    return new ChatView(
+                            c.getId(),
+                            c.getKind(),
+                            title,
+                            m == null ? null : preview(m.getBody()),
+                            m == null ? null : m.getCreatedAt());
+                })
+                .sorted(Comparator.comparing(
+                        ChatView::lastMessageAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder())))
+                .toList();
+    }
+
+    /** The direct chat with another user, created on first use. */
+    @Transactional
+    public Long openDirect(Long userId, Long otherUserId) {
+        users.getById(otherUserId); // 404 for an unknown user
+        Chat candidate = factory.directChat(userId, otherUserId, clock.instant());
+        return chats.findDirect(candidate.getUserLow(), candidate.getUserHigh())
+                .orElseGet(() -> chats.save(candidate))
+                .getId();
+    }
+
+    /** Without {@code afterId}: the latest messages; with it: only newer ones (polling every few seconds). */
+    @Transactional(readOnly = true)
+    public List<MessageView> messages(Long userId, Long chatId, Long afterId, int limit) {
+        if (limit < 1 || limit > MAX_MESSAGES) {
+            throw new IllegalArgumentException("limit must be between 1 and " + MAX_MESSAGES);
+        }
+        requireMember(userId, chatId);
+        List<ChatMessage> found =
+                afterId == null ? messages.findLatest(chatId, limit) : messages.findAfter(chatId, afterId, limit);
+        Map<Long, String> names =
+                names(found.stream().map(ChatMessage::getAuthorId).collect(Collectors.toSet()));
+        return found.stream().map(m -> view(m, names)).toList();
+    }
+
+    @Transactional
+    public MessageView send(Long userId, Long chatId, String body) {
+        requireMember(userId, chatId);
+        ChatMessage saved = messages.save(new ChatMessage(chatId, userId, body, clock.instant()));
+        return view(saved, names(Set.of(userId)));
+    }
+
+    private Chat requireMember(Long userId, Long chatId) {
+        return chats.findById(chatId)
+                .filter(c -> c.isParticipant(userId)
+                        || (c.getKind() == ChatKind.GROUP && groupsOf(userId).contains(c.getStudyGroupId())))
+                .orElseThrow(() -> new NotFoundException("Чат " + chatId + " не найден"));
+    }
+
+    // Whatever does not apply to the user's role is simply empty: no switch on the role needed.
+    private Set<Long> groupsOf(Long userId) {
+        UserView user = users.getById(userId);
+        Set<Long> groups = new HashSet<>(courses.groupIdsCuratedBy(userId));
+        groups.addAll(courses.groupIdsTaughtBy(userId));
+        if (user.groupId() != null) {
+            groups.add(user.groupId());
+        }
+        return groups;
+    }
+
+    private Map<Long, String> names(Set<Long> userIds) {
+        return users.findByIds(userIds).stream().collect(Collectors.toMap(UserView::id, UserView::fullName));
+    }
+
+    private static MessageView view(ChatMessage m, Map<Long, String> names) {
+        return new MessageView(
+                m.getId(), m.getChatId(), m.getAuthorId(), names.get(m.getAuthorId()), m.getBody(), m.getCreatedAt());
+    }
+
+    private static String preview(String body) {
+        return body.length() <= PREVIEW_LENGTH ? body : body.substring(0, PREVIEW_LENGTH - 1) + "…";
+    }
+}

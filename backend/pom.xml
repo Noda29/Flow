@@ -33,7 +33,7 @@
 		<archunit.version>1.5.1</archunit.version>
 		<spotless.version>3.12.0</spotless.version>
 		<jacoco.version>0.8.16</jacoco.version>
-		<jacoco.minimum>0.00</jacoco.minimum>
+		<jacoco.minimum>0.70</jacoco.minimum>
 	</properties>
 	<dependencies>
 		<dependency>

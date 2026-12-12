@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -82,6 +83,10 @@ interface JpaTaskRepository extends JpaRepository<Task, Long>, TaskRepository {
 
     @Query("select a from TaskAssignment a where a.task.id in :taskIds order by a.task.id, a.id")
     List<TaskAssignment> queryAssignmentsOfTasks(@Param("taskIds") Collection<Long> taskIds);
+
+    @Override
+    @Query("select a from TaskAssignment a join fetch a.task where a.id = :id")
+    Optional<TaskAssignment> findAssignmentById(@Param("id") Long assignmentId);
 
     @Override
     @Query("""

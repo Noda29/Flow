@@ -153,6 +153,21 @@ public class TaskQueryService {
                 assignments);
     }
 
+    /** Title, kind and author of a task, for other modules; 404 if it does not exist. */
+    @Transactional(readOnly = true)
+    public TaskSummaryView summary(Long taskId) {
+        Task task = tasks.findById(taskId).orElseThrow(() -> new NotFoundException("Задача " + taskId + " не найдена"));
+        return new TaskSummaryView(task.getId(), task.kind(), task.getTitle(), task.getAuthorId());
+    }
+
+    /** Task id of an assignment, for other modules that only know the assignment. */
+    @Transactional(readOnly = true)
+    public Long taskIdOfAssignment(Long assignmentId) {
+        return tasks.findAssignmentById(assignmentId)
+                .map(a -> a.getTask().getId())
+                .orElseThrow(() -> new NotFoundException("Назначение " + assignmentId + " не найдено"));
+    }
+
     private static Set<TaskStatus> statusFilter(Boolean done) {
         if (done == null) {
             return EnumSet.allOf(TaskStatus.class);

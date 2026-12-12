@@ -1,0 +1,66 @@
+{
+  "model": "GradientBoostingClassifier",
+  "native_method": "gini_or_gain_importance",
+  "features": [
+    {
+      "feature": "hours_left",
+      "model_importance": 0.722643,
+      "permutation_roc_auc_drop": 0.271483,
+      "permutation_std": 0.018351
+    },
+    {
+      "feature": "status_rank",
+      "model_importance": 0.124943,
+      "permutation_roc_auc_drop": 0.050598,
+      "permutation_std": 0.008467
+    },
+    {
+      "feature": "past_late_ratio",
+      "model_importance": 0.07959,
+      "permutation_roc_auc_drop": 0.00639,
+      "permutation_std": 0.002576
+    },
+    {
+      "feature": "parallel_load",
+      "model_importance": 0.032678,
+      "permutation_roc_auc_drop": 0.009894,
+      "permutation_std": 0.002508
+    },
+    {
+      "feature": "hours_in_status",
+      "model_importance": 0.014531,
+      "permutation_roc_auc_drop": -0.000257,
+      "permutation_std": 0.000517
+    },
+    {
+      "feature": "past_score_ratio",
+      "model_importance": 0.012707,
+      "permutation_roc_auc_drop": 0.000634,
+      "permutation_std": 0.001158
+    },
+    {
+      "feature": "days_given",
+      "model_importance": 0.006733,
+      "permutation_roc_auc_drop": 0.00135,
+      "permutation_std": 0.000693
+    },
+    {
+      "feature": "weight",
+      "model_importance": 0.003365,
+      "permutation_roc_auc_drop": 0.000567,
+      "permutation_std": 0.000407
+    },
+    {
+      "feature": "is_group",
+      "model_importance": 0.002786,
+      "permutation_roc_auc_drop": 0.002022,
+      "permutation_std": 0.000676
+    },
+    {
+      "feature": "is_graded",
+      "model_importance": 2.3e-05,
+      "permutation_roc_auc_drop": 1e-06,
+      "permutation_std": 2e-06
+    }
+  ]
+}
