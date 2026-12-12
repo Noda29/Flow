@@ -55,7 +55,7 @@ class RiskRecalculationIT {
         long task = tasks.createPersonal(anna, new CreatePersonalTaskCommand("Эссе", null, null, soon));
 
         Map<String, Object> stored = riskOf(task);
-        assertThat(stored).containsEntry("scorer", "RULE_BASED"); // no model in the repository
+        assertThat(stored.get("scorer")).isIn("ONNX", "RULE_BASED"); // ONNX when risk.onnx loads, else the fallback
         assertThat(stored.get("level")).isIn("LOW", "MEDIUM", "HIGH");
 
         tasks.advance(anna, task);

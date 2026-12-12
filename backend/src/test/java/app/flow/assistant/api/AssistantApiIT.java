@@ -1,7 +1,9 @@
 package app.flow.assistant.api;
 
+import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -74,7 +76,7 @@ class AssistantApiIT {
         as(student, get("/api/assistant/risks"), null)
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].title").value("Срочное эссе"))
-                .andExpect(jsonPath("$[0].scorer").value("RULE_BASED"));
+                .andExpect(jsonPath("$[0].scorer").value(anyOf(is("ONNX"), is("RULE_BASED"))));
 
         as(student, post("/api/assistant/actions/show-risks"), null)
                 .andExpect(jsonPath("$.items", hasSize(2)))
