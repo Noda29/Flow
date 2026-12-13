@@ -2,7 +2,7 @@
 
 Документ описывает продакшн-сборку и деплой FLOW. В продакшне проект работает по схеме **один контейнер — один URL**: собранный фронтенд упаковывается внутрь Spring Boot JAR (`src/main/resources/static`) и раздаётся с того же домена, что и `/api/**`.
 
-Автоматическая проверка сборки настроена в [.github/workflows/ci.yml](../.github/workflows/ci.yml): на каждый PR и push в `main` сначала выполняется `Backend verify` (`./mvnw verify`), а затем `Docker build` (сборка `./Dockerfile`).
+Автоматическая проверка сборки настроена в [.github/workflows/ci.yml](../.github/workflows/ci.yml): на каждый PR и push в `main` сначала выполняется `Backend verify` (`./mvnw verify`), а затем `Docker build` (сборка `./Dockerfile`). Джоба `frontend` подготовлена, но закомментирована до мержа фронтенда (см. раздел 4).
 
 ---
 
@@ -131,3 +131,21 @@ curl -fsS https://<ваш-домен>/actuator/health
    ```
 
 4. После запуска контейнера убедитесь, что корень `/` отдаёт `index.html`, переходы по SPA-маршрутам (например, `/tasks`) работают при обновлении страницы, а запросы к `/api/**` и `/actuator/health` продолжают отвечать как раньше.
+
+5. Проверьте PWA-манифест: он должен отдаваться как файл (без пересылки на `index.html`) с правильным типом:
+
+   ```bash
+   curl -sI http://localhost:8080/manifest.webmanifest
+   # Content-Type: application/manifest+json
+   ```
+
+   Тип для расширения `webmanifest` регистрирует `WebServerConfig` (стандартные MIME-маппинги Spring Boot его не знают), поведение закреплено тестом `PwaManifestIT`.
+
+## 4. Как включить фронтенд-джобу в CI
+
+В [.github/workflows/ci.yml](../.github/workflows/ci.yml) джоба `frontend` (Node 22, кэш npm, `working-directory: frontend`, шаги `npm ci` → `npm run lint` → `npm test` → `npm run build`) лежит закомментированной, так как без папки `frontend/` она бы падала. После мержа `feat/fe-core` в `main`:
+
+1. Раскомментируйте блок `frontend:` и удалите комментарий `# TODO: uncomment when feat/fe-core ...`.
+2. Замените `actions/setup-node@<commit-sha>` на полный SHA коммита актуального релиза (тег оставьте в комментарии), как у остальных actions.
+3. Добавьте `frontend` в зависимости сборки образа: `needs: [backend, frontend]` у джобы `docker-build`.
+4. Сделайте `Frontend lint, test, build` обязательной проверкой в правилах защиты ветки `main` на GitHub.

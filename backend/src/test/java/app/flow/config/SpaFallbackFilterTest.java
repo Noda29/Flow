@@ -20,6 +20,7 @@ class SpaFallbackFilterTest {
         "GET, /progress/courses, true",
         "GET, /assets/app.js, false",
         "GET, /favicon.ico, false",
+        "GET, /manifest.webmanifest, false",
         "GET, /index.html, false",
         "GET, /api/tasks/my, false",
         "GET, /api, false",
