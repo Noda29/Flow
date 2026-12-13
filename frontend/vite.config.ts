@@ -33,6 +33,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // iOS splash images are only read by iOS at launch: no need to cache ~1 MB of them.
+        globIgnores: ['splash/**'],
         // Client routes fall back to index.html offline, but backend URLs never do:
         // API data must always come from the server (no stale grades from the cache).
         navigateFallback: '/index.html',
