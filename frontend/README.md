@@ -1,32 +1,41 @@
-# React + TypeScript + Vite
+# FLOW — frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + TypeScript + Vite, Tailwind CSS v4, shadcn/ui-style components, TanStack Query, Recharts, orval, Vitest, PWA.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server on http://localhost:5173, `/api` is proxied to Spring Boot on `:8080` |
+| `npm run gen:api` | Regenerates the typed API client from `http://localhost:8080/v3/api-docs` (backend must run) |
+| `npm run lint && npm test` | Fast checks before a commit (oxlint + Vitest) |
+| `npm run build` | Full check before a PR: `tsc -b && vite build` (also builds the service worker) |
 
-## React Compiler
+## Structure
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```
+src/
+├── api/http.ts              # the only HTTP entry point: JWT header, 401 → logout
+├── api/generated/           # orval output (committed, never edited by hand)
+├── auth/                    # token store, AuthProvider, route guards, roles
+├── app/router.tsx           # client routes (SPA fallback on the backend serves index.html)
+├── components/
+│   ├── ui/                  # Button, Card, Input, Badge, Avatar (shadcn/ui conventions)
+│   ├── layout/              # AppLayout = Sidebar + Topbar (drawer below 1024 px)
+│   ├── charts/              # Recharts: ProgressRing, WeekLoadChart, TrendChart
+│   └── states.tsx           # Skeleton / EmptyState / ErrorState / QueryState
+├── lib/                     # formatting and progress helpers (+ unit tests)
+└── pages/                   # login, dashboard, learning (tabs), progress, placeholders
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Rules (from CLAUDE.md)
+
+- Data only through generated hooks + TanStack Query. No hand-written `fetch`, no duplicated types.
+- Relative URLs only (`/api/...`). orval `baseUrl` is `''`, because spec paths already start with `/api`.
+- Every screen has loading (skeleton), empty and error states and works from 360 px.
+- Design tokens live in `src/index.css` (`@theme`): Tailwind v4 has no `tailwind.config.js`, the theme block is its config.
+
+## Not yet in the backend
+
+«Материалы» and «Оплата» tabs show «Скоро»: the API has no endpoints for them yet.
+Tasks, notes, community, feed and calendar screens are placeholders for Аман's branch.
