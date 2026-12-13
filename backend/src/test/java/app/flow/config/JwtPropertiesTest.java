@@ -25,6 +25,15 @@ class JwtPropertiesTest {
     }
 
     @Test
+    void should_rejectStartup_when_secretIsExamplePlaceholder() {
+        String placeholder = "change-me-to-a-random-string-generated-by-openssl-rand-base64-64";
+
+        assertThatThrownBy(() -> new JwtProperties(placeholder, "flow", TTL, REMEMBER_ME_TTL))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("placeholder");
+    }
+
+    @Test
     void should_buildHmacKey_when_secretLongEnough() {
         JwtProperties properties = new JwtProperties("x".repeat(32), "flow", TTL, REMEMBER_ME_TTL);
 
