@@ -1,0 +1,22 @@
+import { deadlineTone, formatWeekRange, toIsoDate } from './format'
+
+describe('format', () => {
+  it('should_show_monday_to_sunday_when_date_is_a_sunday', () => {
+    expect(formatWeekRange(new Date(2026, 11, 13))).toBe('7 – 13 декабря')
+  })
+
+  it('should_name_both_months_when_week_crosses_month_border', () => {
+    expect(formatWeekRange(new Date(2026, 11, 1))).toBe('30 ноября – 6 декабря')
+  })
+
+  it('should_format_local_date_for_query_params', () => {
+    expect(toIsoDate(new Date(2026, 0, 5))).toBe('2026-01-05')
+  })
+
+  it('should_color_deadline_by_time_left', () => {
+    const now = new Date('2026-12-13T12:00:00Z')
+    expect(deadlineTone('2026-12-13T10:00:00Z', now)).toBe('red')
+    expect(deadlineTone('2026-12-14T12:00:00Z', now)).toBe('orange')
+    expect(deadlineTone('2026-12-20T12:00:00Z', now)).toBe('green')
+  })
+})
