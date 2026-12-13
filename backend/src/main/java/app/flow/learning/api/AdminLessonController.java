@@ -31,7 +31,9 @@ class AdminLessonController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Добавить занятие; 409, если аудитория, группа или преподаватель заняты")
+    @Operation(
+            operationId = "createLesson",
+            summary = "Добавить занятие; 409, если аудитория, группа или преподаватель заняты")
     LessonResponse create(@Valid @RequestBody CreateLessonRequest request) {
         return LessonResponse.from(service.create(new CreateLessonCommand(
                 request.courseId(),
@@ -51,7 +53,7 @@ class AdminLessonController {
 
     @DeleteMapping("/{lessonId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Удалить занятие")
+    @Operation(operationId = "deleteLesson", summary = "Удалить занятие")
     void delete(@PathVariable Long lessonId) {
         service.delete(lessonId);
     }

@@ -42,7 +42,7 @@ class NotificationController {
     record MarkedResponse(int marked) {}
 
     @GetMapping
-    @Operation(summary = "Уведомления, новые сверху")
+    @Operation(operationId = "notifications", summary = "Уведомления, новые сверху")
     PageResponse<NotificationResponse> list(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(defaultValue = "false") boolean unreadOnly,
