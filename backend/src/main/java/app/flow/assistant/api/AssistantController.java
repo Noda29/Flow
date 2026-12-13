@@ -2,6 +2,7 @@ package app.flow.assistant.api;
 
 import app.flow.assistant.application.AssistantAction;
 import app.flow.assistant.application.AssistantReply;
+import app.flow.assistant.application.AssistantRequest;
 import app.flow.assistant.application.AssistantService;
 import app.flow.assistant.application.ReplyItem;
 import app.flow.assistant.domain.PlanEntry;
@@ -13,8 +14,12 @@ import app.flow.assistant.domain.StoredRisk;
 import app.flow.assistant.domain.StudyPlan;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -47,8 +52,16 @@ class AssistantController {
         }
     }
 
-    /** Parameters are optional text values, e.g. {@code {"mode": "EARLIEST_DEADLINE", "days": "5"}}. */
-    record ExecuteRequest(Map<String, String> params) {}
+    /**
+     * Parameters are optional text values, e.g. {@code {"mode": "EARLIEST_DEADLINE", "days": "5"}}. Names and values
+     * must not be null or too long; {@link AssistantRequest} checks the same rules again.
+     */
+    record ExecuteRequest(
+            @Size(max = AssistantRequest.MAX_PARAMS)
+            Map<
+                            @NotBlank @Size(max = AssistantRequest.MAX_KEY_LENGTH) String,
+                            @NotNull @Size(max = AssistantRequest.MAX_VALUE_LENGTH) String>
+                    params) {}
 
     record ReplyItemResponse(String title, String detail, String tag) {
         static ReplyItemResponse from(ReplyItem i) {
@@ -127,7 +140,7 @@ class AssistantController {
     ReplyResponse execute(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable String actionId,
-            @RequestBody(required = false) ExecuteRequest request) {
+            @Valid @RequestBody(required = false) ExecuteRequest request) {
         Map<String, String> params = request == null ? Map.of() : request.params();
         return ReplyResponse.from(service.execute(userId(jwt), actionId, params));
     }

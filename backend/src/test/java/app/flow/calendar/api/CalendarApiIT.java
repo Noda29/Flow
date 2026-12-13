@@ -80,6 +80,11 @@ class CalendarApiIT {
     }
 
     @Test
+    void should_return400_when_groupEventHasNoGroupId() throws Exception {
+        as(anna, "STUDENT", post("/api/calendar/events"), event("GROUP", null)).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void should_keepPersonalEventPrivateAndDeletable_when_studentCreatesIt() throws Exception {
         String body = as(anna, "STUDENT", post("/api/calendar/events"), event("PERSONAL", null))
                 .andExpect(status().isCreated())
