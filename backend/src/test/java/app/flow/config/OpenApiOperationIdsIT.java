@@ -55,7 +55,13 @@ class OpenApiOperationIdsIT {
         "/api/notes,                     post,   createNote",
         "/api/notes/{noteId},            get,    getNote",
         "/api/notes/{noteId},            put,    updateNote",
-        "/api/notes/{noteId},            delete, deleteNote"
+        "/api/notes/{noteId},            delete, deleteNote",
+        "/api/courses/{courseId}/materials,              get,    courseMaterials",
+        "/api/courses/{courseId}/materials,              post,   createCourseMaterial",
+        "/api/courses/{courseId}/materials/{materialId}, delete, deleteCourseMaterial",
+        "/api/payments/my,                               get,    myPayments",
+        "/api/payments/my/pay,                           post,   pay",
+        "/api/admin/payments/charges,                    post,   createPaymentCharge"
     })
     void should_exposeExplicitOperationId_when_endpointDocumented(String path, String method, String expectedId)
             throws Exception {

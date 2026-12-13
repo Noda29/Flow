@@ -21,4 +21,10 @@ class AdminSchedulePolicy implements ScheduleScopePolicy {
         }
         return ScheduleScope.groups(Set.of(requestedGroupId));
     }
+
+    /** An administrator may open any course; there is no default view to fall back to. */
+    @Override
+    public ScheduleScope courseScope(UserView viewer, Long courseGroupId) {
+        return ScheduleScope.groups(Set.of(courseGroupId));
+    }
 }

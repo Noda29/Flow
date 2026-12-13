@@ -1,11 +1,13 @@
 package app.flow.learning.api;
 
+import app.flow.learning.application.CourseMaterialView;
 import app.flow.learning.application.CourseView;
 import app.flow.learning.application.GroupView;
 import app.flow.learning.application.LessonView;
 import app.flow.learning.application.RoomView;
 import app.flow.learning.application.SubjectView;
 import app.flow.learning.domain.LessonType;
+import app.flow.learning.domain.MaterialKind;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -57,6 +59,13 @@ final class LearningDtos {
     /** {@code roomId} is optional: omit it to keep the current room. */
     record RescheduleLessonRequest(
             @NotNull OffsetDateTime startsAt, @NotNull OffsetDateTime endsAt, Long roomId) {}
+
+    /** {@code lessonId} is optional: omit it to attach the material to the whole course. */
+    record CreateMaterialRequest(
+            @NotBlank @Size(max = 200) String title,
+            @NotNull MaterialKind kind,
+            @NotBlank @Size(max = 2000) String url,
+            Long lessonId) {}
 
     // --- responses ------------------------------------------------------------------------------------------------
 
@@ -123,6 +132,22 @@ final class LearningDtos {
                     v.roomCode(),
                     v.teacherId(),
                     v.teacherName());
+        }
+    }
+
+    /** {@code author} is the teacher's full name, ready to show. */
+    record MaterialResponse(
+            Long id,
+            String title,
+            MaterialKind kind,
+            String url,
+            Long lessonId,
+            Instant createdAt,
+            Long authorId,
+            String author) {
+        static MaterialResponse from(CourseMaterialView v) {
+            return new MaterialResponse(
+                    v.id(), v.title(), v.kind(), v.url(), v.lessonId(), v.createdAt(), v.authorId(), v.authorName());
         }
     }
 }

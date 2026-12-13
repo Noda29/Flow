@@ -18,6 +18,9 @@ public sealed interface ScheduleScope permits ScheduleScope.Groups, ScheduleScop
 
     List<CourseOffering> courses(CourseOfferingRepository courses);
 
+    /** Whether this course is inside the scope (used to guard course content such as materials). */
+    boolean covers(CourseOffering course);
+
     static ScheduleScope groups(Set<Long> groupIds) {
         return new Groups(groupIds);
     }
@@ -42,6 +45,11 @@ public sealed interface ScheduleScope permits ScheduleScope.Groups, ScheduleScop
         public List<CourseOffering> courses(CourseOfferingRepository courses) {
             return courses.findByGroupIds(groupIds);
         }
+
+        @Override
+        public boolean covers(CourseOffering course) {
+            return groupIds.contains(course.getGroup().getId());
+        }
     }
 
     /** Everything this teacher teaches, across groups. */
@@ -55,6 +63,11 @@ public sealed interface ScheduleScope permits ScheduleScope.Groups, ScheduleScop
         @Override
         public List<CourseOffering> courses(CourseOfferingRepository courses) {
             return courses.findByTeacherId(teacherId);
+        }
+
+        @Override
+        public boolean covers(CourseOffering course) {
+            return course.isTaughtBy(teacherId);
         }
     }
 }
