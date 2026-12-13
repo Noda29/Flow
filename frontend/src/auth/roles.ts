@@ -18,6 +18,8 @@ export const ACCESS = {
   learning: ['STUDENT', 'TEACHER', 'CURATOR'],
   progress: ['STUDENT'],
   payment: ['STUDENT'],
+  // GET /api/courses/{id}/grades is allowed only to the course teacher; a curator gets 403.
+  grades: ['STUDENT', 'TEACHER'],
 } as const satisfies Record<string, readonly Role[]>
 
 export function canAccess(role: Role | undefined, area: keyof typeof ACCESS): boolean {

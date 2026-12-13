@@ -13,6 +13,11 @@ describe('roles', () => {
     expect(canAccess('CURATOR', 'payment')).toBe(false)
   })
 
+  it('should_hide_grades_from_curator_when_backend_forbids_it', () => {
+    expect(canAccess('CURATOR', 'grades')).toBe(false)
+    expect(canAccess('TEACHER', 'grades')).toBe(true)
+  })
+
   it('should_hide_learning_from_admin_when_admin_has_no_timetable', () => {
     expect(canAccess('ADMIN', 'learning')).toBe(false)
     expect(canAccess('CURATOR', 'learning')).toBe(true)

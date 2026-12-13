@@ -13,7 +13,7 @@ import { SubjectsTab } from './subjects-tab'
 const TABS = [
   { slug: 'schedule', label: 'Расписание' },
   { slug: 'subjects', label: 'Предметы' },
-  { slug: 'grades', label: 'Оценки' },
+  { slug: 'grades', label: 'Оценки', area: 'grades' },
   { slug: 'materials', label: 'Материалы' },
   { slug: 'payment', label: 'Оплата', area: 'payment' },
   { slug: 'profile', label: 'Личная карточка' },
