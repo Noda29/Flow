@@ -69,6 +69,17 @@ class SubjectAndRoomTest {
         }
 
         @Test
+        void should_changeCapacity_when_valid() {
+            Room room = new Room("209", 30, NOW);
+
+            room.changeCapacity(16);
+            assertThat(room.canHost(17)).isFalse();
+
+            room.changeCapacity(null);
+            assertThat(room.canHost(17)).isTrue();
+        }
+
+        @Test
         void should_keepOldCapacity_when_changeInvalid() {
             Room room = new Room("209", 30, NOW);
 

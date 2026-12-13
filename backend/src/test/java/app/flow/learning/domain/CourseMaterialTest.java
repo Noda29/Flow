@@ -62,9 +62,42 @@ class CourseMaterialTest {
                 .hasMessageContaining("преподаватель курса");
     }
 
+    @Test
+    void should_reject_when_authorMissing() {
+        assertThatThrownBy(() -> new CourseMaterial(course, null, null, "Слайды", MaterialKind.LINK, URL, NOW))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("преподаватель курса");
+    }
+
+    @Test
+    void should_belongToNoCourse_when_courseNotSavedYet() {
+        CourseOffering unsaved =
+                new CourseOffering(new StudyGroup("D-23-3", NOW), new Subject("Типографика", NOW), TEACHER, NOW);
+
+        CourseMaterial material = new CourseMaterial(unsaved, null, TEACHER, "Слайды", MaterialKind.LINK, URL, NOW);
+
+        assertThat(material.belongsTo(10L)).isFalse();
+    }
+
+    @Test
+    void should_acceptUrl_when_schemeInUpperCase() {
+        String url = "HTTPS://Drive.Example.com/typography.pdf";
+
+        CourseMaterial material = new CourseMaterial(course, null, TEACHER, "Слайды", MaterialKind.FILE, url, NOW);
+
+        assertThat(material.getUrl()).isEqualTo(url);
+    }
+
     @ParameterizedTest
     @ValueSource(
-            strings = {"javascript:alert(1)", "file:///etc/passwd", "ftp://host/file", "drive.example.com/x", "https://"
+            strings = {
+                "javascript:alert(1)",
+                "file:///etc/passwd",
+                "ftp://host/file",
+                "drive.example.com/x",
+                "https://",
+                "http:/no-host/file.pdf",
+                "https://bad host/x"
             })
     void should_reject_when_urlIsNotAbsoluteHttp(String url) {
         assertThatThrownBy(() -> new CourseMaterial(course, null, TEACHER, "Слайды", MaterialKind.LINK, url, NOW))

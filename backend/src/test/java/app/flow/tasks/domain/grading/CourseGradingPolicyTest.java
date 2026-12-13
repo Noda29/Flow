@@ -47,4 +47,24 @@ class CourseGradingPolicyTest {
         assertThat(policy.getMethod()).isEqualTo(GradingMethod.SIMPLE);
         assertThat(policy.getBestN()).isNull();
     }
+
+    @Test
+    void should_beSamePolicy_when_sameCourseWhateverTheMethod() {
+        // The course id is the primary key (1:1 extension of course_offerings), not a generated id.
+        CourseGradingPolicy weighted = CourseGradingPolicy.defaultFor(44L);
+        CourseGradingPolicy simple = new CourseGradingPolicy(44L, GradingMethod.SIMPLE, null);
+
+        assertThat(weighted.equals(weighted)).isTrue();
+        assertThat(weighted.equals(simple)).isTrue();
+        assertThat(weighted.hashCode()).isEqualTo(simple.hashCode());
+    }
+
+    @Test
+    void should_differ_when_otherCourseOrNotAPolicy() {
+        CourseGradingPolicy policy = CourseGradingPolicy.defaultFor(44L);
+
+        assertThat(policy.equals(CourseGradingPolicy.defaultFor(45L))).isFalse();
+        assertThat(policy.equals("WEIGHTED")).isFalse();
+        assertThat(policy.equals(null)).isFalse();
+    }
 }

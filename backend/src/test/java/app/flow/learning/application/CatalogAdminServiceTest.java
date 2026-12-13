@@ -14,11 +14,13 @@ import app.flow.learning.domain.Room;
 import app.flow.learning.domain.RoomRepository;
 import app.flow.learning.domain.Subject;
 import app.flow.learning.domain.SubjectRepository;
+import app.flow.shared.application.PageResult;
 import app.flow.shared.error.ConflictException;
 import app.flow.shared.error.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +34,59 @@ class CatalogAdminServiceTest {
     private final LessonRepository lessons = mock(LessonRepository.class);
     private final CatalogAdminService service =
             new CatalogAdminService(subjects, rooms, courses, lessons, Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @Test
+    void should_throwConflictAndSaveNothing_when_subjectNameAlreadyExists() {
+        when(subjects.existsByName("Базы данных")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.createSubject("  Базы данных "))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("«Базы данных» уже существует");
+        verify(subjects, never()).save(any());
+    }
+
+    @Test
+    void should_rejectAsInvalid_when_subjectNameMissing() {
+        // No name, nothing to look up: the domain reports the invalid value (400), not a conflict.
+        assertThatThrownBy(() -> service.createSubject(null)).isInstanceOf(IllegalArgumentException.class);
+        verify(subjects, never()).existsByName(any());
+    }
+
+    @Test
+    void should_throwConflictAndSaveNothing_when_roomCodeAlreadyExists() {
+        when(rooms.existsByCode("LAB-3")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.createRoom(" LAB-3 ", 16)).isInstanceOf(ConflictException.class);
+        verify(rooms, never()).save(any());
+    }
+
+    @Test
+    void should_keepRoom_when_updatedWithoutCode() {
+        Room room = new Room("209", 30, NOW);
+        when(rooms.findById(1L)).thenReturn(Optional.of(room));
+
+        assertThatThrownBy(() -> service.updateRoom(1L, null, 25)).isInstanceOf(IllegalArgumentException.class);
+        verify(rooms, never()).existsByCodeAndIdNot(any(), any());
+        assertThat(room.getCode()).isEqualTo("209");
+        assertThat(room.getCapacity()).isEqualTo(30);
+    }
+
+    @Test
+    void should_returnPageWithTotal_when_listingSubjectsAndRooms() {
+        when(subjects.findPage(1, 2)).thenReturn(List.of(new Subject("ООП", NOW), new Subject("Матанализ", NOW)));
+        when(subjects.count()).thenReturn(5L);
+        when(rooms.findPage(0, 10)).thenReturn(List.of(new Room("101", null, NOW)));
+        when(rooms.count()).thenReturn(1L);
+
+        PageResult<SubjectView> subjectPage = service.listSubjects(1, 2);
+        PageResult<RoomView> roomPage = service.listRooms(0, 10);
+
+        assertThat(subjectPage.items()).extracting(SubjectView::name).containsExactly("ООП", "Матанализ");
+        assertThat(subjectPage.total()).isEqualTo(5);
+        assertThat(subjectPage.page()).isEqualTo(1);
+        assertThat(roomPage.items()).extracting(RoomView::code).containsExactly("101");
+        assertThat(roomPage.total()).isEqualTo(1);
+    }
 
     @Test
     void should_renameSubject_when_nameFree() {
