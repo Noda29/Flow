@@ -1,7 +1,20 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    # Pinned like the Dockerfile images: exact version + digest.
+    image: postgres:16.16-alpine3.25@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
     restart: unless-stopped
+    # No published ports: the database is reachable only from the app over the internal compose network.
+    security_opt:
+      - no-new-privileges:true
+    # The entrypoint starts as root, fixes data-dir ownership and switches to the postgres user; nothing else is needed.
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-flow}
       POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME:-flow}
@@ -29,6 +42,17 @@ services:
     ports:
       - "${APP_PORT:-8080}:8080"
     mem_limit: 768m
+    # Hardening: the process cannot gain privileges, has no Linux capabilities (port 8080 needs none)
+    # and cannot modify the image filesystem.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    # The only writable place. Tomcat keeps its work files here, and ONNX Runtime extracts its native .so here and
+    # loads it, so "exec" is required (Docker mounts tmpfs as noexec by default).
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,size=128m
 
 volumes:
   flow_prod_pgdata:

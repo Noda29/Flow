@@ -13,7 +13,9 @@
 # RUN npm run build
 
 # --- 2. Backend: jar with the frontend inside ------------------------------------------------------------------
-FROM eclipse-temurin:21-jdk AS backend
+# Base images are pinned by exact version and digest: the same Dockerfile always builds on the same OS and JDK.
+# To update: docker buildx imagetools inspect eclipse-temurin:<new tag>, then replace tag and digest together.
+FROM eclipse-temurin:21.0.13_9-jdk-noble@sha256:bc12ebd88ffa6dda0092940e179365b05aef8d813b867f9df5a1f168c9a44feb AS backend
 WORKDIR /app/backend
 # Dependencies first, so they stay cached while only the sources change.
 COPY backend/mvnw backend/pom.xml ./
@@ -27,7 +29,7 @@ RUN ./mvnw --batch-mode --no-transfer-progress -DskipTests -Dspotless.check.skip
 
 # --- 3. Runtime: JRE only ----------------------------------------------------------------------------------------
 # glibc-based image on purpose: the native ONNX Runtime library does not load on Alpine (musl).
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21.0.13_9-jre-noble@sha256:b4f9d2a0bc273417cf5219b7b832bbf0493ed500b7b57d5001d9f83374659060
 WORKDIR /app
 RUN (command -v curl >/dev/null 2>&1 \
         || (apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*)) \
