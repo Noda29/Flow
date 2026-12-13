@@ -1,0 +1,25 @@
+/** Roles as the backend sends them (`users.role` discriminator). */
+export const ROLES = ['STUDENT', 'TEACHER', 'CURATOR', 'ADMIN'] as const
+export type Role = (typeof ROLES)[number]
+
+export function toRole(value: string | undefined): Role | undefined {
+  return ROLES.find((r) => r === value)
+}
+
+export const ROLE_LABELS: Record<Role, string> = {
+  STUDENT: 'Студент',
+  TEACHER: 'Преподаватель',
+  CURATOR: 'Куратор',
+  ADMIN: 'Администратор',
+}
+
+/** Who sees which part of the app. The backend still checks access; this only hides useless UI. */
+export const ACCESS = {
+  learning: ['STUDENT', 'TEACHER', 'CURATOR'],
+  progress: ['STUDENT'],
+  payment: ['STUDENT'],
+} as const satisfies Record<string, readonly Role[]>
+
+export function canAccess(role: Role | undefined, area: keyof typeof ACCESS): boolean {
+  return role !== undefined && (ACCESS[area] as readonly Role[]).includes(role)
+}
