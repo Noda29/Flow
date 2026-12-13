@@ -55,7 +55,9 @@ class NoteController {
     }
 
     @GetMapping
-    @Operation(summary = "Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте")
+    @Operation(
+            operationId = "notes",
+            summary = "Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте")
     PageResponse<NoteSummaryResponse> list(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) @Size(max = 100) String q,
@@ -65,17 +67,20 @@ class NoteController {
     }
 
     @GetMapping("/{noteId}")
+    @Operation(operationId = "getNote", summary = "Своя заметка целиком (404, если заметка чужая)")
     NoteResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable Long noteId) {
         return NoteResponse.from(service.get(userId(jwt), noteId));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "createNote", summary = "Создать заметку; courseId только свой курс (иначе 403)")
     NoteResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody NoteRequest r) {
         return NoteResponse.from(service.create(userId(jwt), r.title(), r.content(), r.courseId()));
     }
 
     @PutMapping("/{noteId}")
+    @Operation(operationId = "updateNote", summary = "Изменить свою заметку (полная замена)")
     NoteResponse update(
             @AuthenticationPrincipal Jwt jwt, @PathVariable Long noteId, @Valid @RequestBody NoteRequest r) {
         return NoteResponse.from(service.update(userId(jwt), noteId, r.title(), r.content(), r.courseId()));
@@ -83,6 +88,7 @@ class NoteController {
 
     @DeleteMapping("/{noteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "deleteNote", summary = "Удалить свою заметку")
     void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long noteId) {
         service.delete(userId(jwt), noteId);
     }

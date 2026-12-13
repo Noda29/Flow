@@ -102,7 +102,9 @@ class CalendarController {
 
     @PostMapping("/events")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Создать событие: PERSONAL (любой), GROUP (куратор или преподаватель группы), COLLEGE (админ)")
+    @Operation(
+            operationId = "createEvent",
+            summary = "Создать событие: PERSONAL (любой), GROUP (куратор или преподаватель группы), COLLEGE (админ)")
     EventResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody EventRequest r) {
         return EventResponse.from(service.create(
                 userId(jwt),
@@ -116,7 +118,7 @@ class CalendarController {
     }
 
     @PutMapping("/events/{eventId}")
-    @Operation(summary = "Изменить своё событие")
+    @Operation(operationId = "updateEvent", summary = "Изменить своё событие")
     EventResponse update(
             @AuthenticationPrincipal Jwt jwt, @PathVariable Long eventId, @Valid @RequestBody EditEventRequest r) {
         return EventResponse.from(service.update(
@@ -130,7 +132,7 @@ class CalendarController {
 
     @DeleteMapping("/events/{eventId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Удалить своё событие")
+    @Operation(operationId = "deleteEvent", summary = "Удалить своё событие")
     void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long eventId) {
         service.delete(userId(jwt), eventId);
     }

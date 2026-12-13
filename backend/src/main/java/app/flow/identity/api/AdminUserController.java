@@ -25,7 +25,7 @@ class AdminUserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Создать пользователя (студент, преподаватель, куратор, админ)")
+    @Operation(operationId = "createUser", summary = "Создать пользователя (студент, преподаватель, куратор, админ)")
     UserResponse create(@Valid @RequestBody CreateUserRequest request) {
         return UserResponse.from(userAdminService.create(request.toCommand()));
     }
