@@ -74,7 +74,9 @@ curl -fsS https://<ваш-домен>/actuator/health
    cp .env.prod.example .env.prod
    ```
 
-2. Откройте `.env.prod` и замените плейсхолдеры `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` (сгенерируйте через `openssl rand -base64 64`) и `FLOW_ADMIN_PASSWORD` на реальные значения.
+2. Откройте `.env.prod` и замените плейсхолдеры `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET` (сгенерируйте через `openssl rand -base64 64`) и `FLOW_ADMIN_PASSWORD` на реальные значения. Если `JWT_SECRET` или `FLOW_ADMIN_PASSWORD` всё ещё начинаются с `change-me`, приложение намеренно не стартует.
+
+> **Важно:** флаг `--env-file .env.prod` нужен в **каждой** команде `docker compose -f docker-compose.prod.yml ...` (`up`, `ps`, `logs`, `down`). Без него Compose ищет переменные в `.env`, а не в `.env.prod`, и останавливается с ошибкой `required variable SPRING_DATASOURCE_PASSWORD is missing`.
 
 3. Соберите и запустите стек:
 
@@ -85,15 +87,15 @@ curl -fsS https://<ваш-домен>/actuator/health
 4. Проверьте статус контейнеров (оба должны перейти в состояние `healthy`) и health-эндпоинт:
 
    ```bash
-   docker compose -f docker-compose.prod.yml ps
+   docker compose -f docker-compose.prod.yml --env-file .env.prod ps
    curl -fsS http://localhost:8080/actuator/health
    ```
 
 5. Просмотр логов и остановка:
 
    ```bash
-   docker compose -f docker-compose.prod.yml logs -f app
-   docker compose -f docker-compose.prod.yml down
+   docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f app
+   docker compose -f docker-compose.prod.yml --env-file .env.prod down
    ```
 
    *(Чтобы удалить ещё и локальный том БД `flow_prod_pgdata`, используйте `down -v`.)*
