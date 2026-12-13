@@ -1,0 +1,19 @@
+# Keep the build context small and free of local state and secrets.
+.git
+.github
+.idea
+.vscode
+.claude
+*.iml
+.DS_Store
+Thumbs.db
+**/node_modules
+**/dist
+backend/target
+ml
+docs
+.env*
+*.log
+docker-compose*.yml
+Dockerfile
+*.md
