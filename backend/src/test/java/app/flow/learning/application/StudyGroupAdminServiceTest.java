@@ -98,6 +98,15 @@ class StudyGroupAdminServiceTest {
     }
 
     @Test
+    void should_findGroupByNormalizedCode_when_checkingExistence() {
+        when(groups.existsByCode("D-23-2")).thenReturn(true);
+
+        assertThat(service.existsByCode(" d-23-2 ")).isTrue();
+        assertThat(service.existsByCode("D-99-9")).isFalse();
+        assertThat(service.existsByCode(null)).isFalse();
+    }
+
+    @Test
     void should_assignCurator_when_userIsCurator() {
         StudyGroup group = new StudyGroup("D-23-2", NOW);
         when(groups.findById(1L)).thenReturn(Optional.of(group));

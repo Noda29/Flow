@@ -78,6 +78,12 @@ public class StudyGroupAdminService {
         return GroupView.of(group);
     }
 
+    /** Whether a group with this code exists; the code is normalized the same way as on creation. */
+    @Transactional(readOnly = true)
+    public boolean existsByCode(String code) {
+        return code != null && groups.existsByCode(normalized(code));
+    }
+
     @Transactional(readOnly = true)
     public PageResult<GroupView> list(int page, int size) {
         return new PageResult<>(groups.findPage(page, size), page, size, groups.count()).map(GroupView::of);
