@@ -57,11 +57,7 @@ public class CommunityService {
     @Transactional
     public List<ChatView> chats(Long userId) {
         Set<Long> groups = groupsOf(userId);
-        List<Chat> all = new ArrayList<>(chats.findGroupChats(groups));
-        Set<Long> withChat = all.stream().map(Chat::getStudyGroupId).collect(Collectors.toSet());
-        groups.stream()
-                .filter(g -> !withChat.contains(g))
-                .forEach(g -> all.add(chats.save(factory.groupChat(g, clock.instant()))));
+        List<Chat> all = new ArrayList<>(groupChatsCreatingMissing(groups));
         all.addAll(chats.findDirectChatsOf(userId));
 
         Map<Long, ChatMessage> last = messages
@@ -97,8 +93,15 @@ public class CommunityService {
     public Long openDirect(Long userId, Long otherUserId) {
         users.getById(otherUserId); // 404 for an unknown user
         Chat candidate = factory.directChat(userId, otherUserId, clock.instant());
-        return chats.findDirect(candidate.getUserLow(), candidate.getUserHigh())
-                .orElseGet(() -> chats.save(candidate))
+        Long low = candidate.getUserLow();
+        Long high = candidate.getUserHigh();
+        return chats.findDirect(low, high)
+                .orElseGet(() -> {
+                    // The other user may open the same chat at this very moment: insert-or-skip, then read back.
+                    chats.insertIfAbsent(candidate);
+                    return chats.findDirect(low, high)
+                            .orElseThrow(() -> new IllegalStateException("direct chat vanished after insert"));
+                })
                 .getId();
     }
 
@@ -121,6 +124,19 @@ public class CommunityService {
         requireMember(userId, chatId);
         ChatMessage saved = messages.save(new ChatMessage(chatId, userId, body, clock.instant()));
         return view(saved, names(Set.of(userId)));
+    }
+
+    // Concurrent first visits (e.g. the dashboard and the chats page at once) may both find a group chat missing;
+    // insert-or-skip lets both succeed, and the second read returns the single chat either of them created.
+    private List<Chat> groupChatsCreatingMissing(Set<Long> groups) {
+        List<Chat> found = chats.findGroupChats(groups);
+        Set<Long> withChat = found.stream().map(Chat::getStudyGroupId).collect(Collectors.toSet());
+        List<Long> missing = groups.stream().filter(g -> !withChat.contains(g)).toList();
+        if (missing.isEmpty()) {
+            return found;
+        }
+        missing.forEach(g -> chats.insertIfAbsent(factory.groupChat(g, clock.instant())));
+        return chats.findGroupChats(groups);
     }
 
     private Chat requireMember(Long userId, Long chatId) {
