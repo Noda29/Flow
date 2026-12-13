@@ -20,11 +20,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record JwtProperties(String secret, String issuer, Duration ttl, Duration rememberMeTtl) {
 
     private static final int MIN_SECRET_BYTES = 32;
+    /** Prefix of the placeholders in .env*.example; such a value is public, so tokens signed with it are forgeable. */
+    static final String PLACEHOLDER_PREFIX = "change-me";
 
     public JwtProperties {
         if (secret == null || secret.getBytes(StandardCharsets.UTF_8).length < MIN_SECRET_BYTES) {
             throw new IllegalArgumentException(
                     "flow.security.jwt.secret (JWT_SECRET) must be at least " + MIN_SECRET_BYTES + " bytes");
+        }
+        if (secret.startsWith(PLACEHOLDER_PREFIX)) {
+            throw new IllegalArgumentException(
+                    "flow.security.jwt.secret (JWT_SECRET) is still the example placeholder; generate a real one");
         }
         Objects.requireNonNull(issuer, "flow.security.jwt.issuer must be set");
         Objects.requireNonNull(ttl, "flow.security.jwt.ttl must be set");

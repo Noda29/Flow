@@ -26,6 +26,7 @@ class SpaFallbackFilterTest {
         "GET, /v3/api-docs, false",
         "GET, /swagger-ui/index.html, false",
         "GET, /error, false",
+        "GET, /actuator/health, false",
         "POST, /tasks, false"
     })
     void should_forwardOnlyClientRoutes_when_requestArrives(String method, String path, boolean forwarded)

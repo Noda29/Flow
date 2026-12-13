@@ -8,6 +8,17 @@ spring:
   flyway:
     enabled: true
 
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only the health probe for the Docker HEALTHCHECK; every other actuator endpoint stays off.
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      show-components: never
+
 flow:
   # Local time zone of the college: day/week boundaries and date grouping use it.
   timezone: Asia/Bishkek
