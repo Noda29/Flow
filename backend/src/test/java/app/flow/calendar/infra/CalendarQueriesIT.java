@@ -63,6 +63,8 @@ class CalendarQueriesIT {
         event("GROUP", "Встреча с куратором", teacher, groupA, "2026-05-12T10:00:00Z");
         event("GROUP", "Чужая группа", otherTeacher, groupB, "2026-05-12T11:00:00Z");
         event("COLLEGE", "День открытых дверей", admin, null, "2026-05-15T10:00:00Z");
+        jdbc.sql("update calendar_events set description = 'Актовый зал, 10:00' where title = 'День открытых дверей'")
+                .update();
         event("COLLEGE", "Летом", admin, null, "2026-07-01T10:00:00Z"); // outside the period
     }
 
@@ -90,6 +92,26 @@ class CalendarQueriesIT {
         Audience administrator = new Audience(admin, Set.of(), Set.of(), false, Set.of(), true);
 
         assertThat(titles(queries.itemsBetween(administrator, FROM, TO))).containsExactly("День открытых дверей");
+    }
+
+    @Test
+    void should_returnEventDescriptionAndNullForLessonsAndDeadlines_when_studentViews() {
+        Audience student = new Audience(anna, Set.of(groupA), Set.of(groupA), false, Set.of(), false);
+
+        List<CalendarItem> items = queries.itemsBetween(student, FROM, TO);
+
+        assertThat(items)
+                .filteredOn(i -> i.title().equals("День открытых дверей"))
+                .extracting(CalendarItem::description)
+                .containsExactly("Актовый зал, 10:00");
+        assertThat(items)
+                .filteredOn(i -> i.title().equals("Личное Анны"))
+                .extracting(CalendarItem::description)
+                .containsExactly((String) null);
+        assertThat(items)
+                .filteredOn(i -> !i.itemType().equals("EVENT"))
+                .extracting(CalendarItem::description)
+                .containsOnlyNulls();
     }
 
     @Test

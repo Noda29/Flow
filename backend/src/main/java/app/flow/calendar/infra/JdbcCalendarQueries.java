@@ -25,7 +25,7 @@ class JdbcCalendarQueries implements CalendarQueries {
     private static final String VISIBLE = """
             WITH visible AS (
                 SELECT DISTINCT ON (item_type, source_id)
-                       item_type, source_id, title, subtype, starts_at, ends_at
+                       item_type, source_id, title, subtype, starts_at, ends_at, description
                 FROM v_calendar_items
                 WHERE (item_type = 'LESSON'
                            AND (group_id IN (:lessonGroups) OR (:ownTeaching AND teacher_id = :me)))
@@ -88,6 +88,7 @@ class JdbcCalendarQueries implements CalendarQueries {
                 rs.getString("title"),
                 rs.getString("subtype"),
                 rs.getTimestamp("starts_at").toInstant(),
-                rs.getTimestamp("ends_at").toInstant());
+                rs.getTimestamp("ends_at").toInstant(),
+                rs.getString("description"));
     }
 }
