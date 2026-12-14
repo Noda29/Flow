@@ -31,6 +31,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,8 +41,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Fills the database with a small, realistic college: group {@value #GROUP_CODE} with a curator, two teachers, four
- * students, a week of lessons, materials, payments, tasks in every state, notes, posts and events.
+ * Fills the database with a small, realistic college: group {@value #GROUP_CODE} with a curator, three teachers,
+ * eight students, a week of lessons, materials, payments, tasks in every state, notes, posts and events.
+ *
+ * <p>The students form two cohorts: four "regular" ones with mixed scores and open deadlines (the main student shows
+ * the ML risk and unpaid tuition), and four honour students who finished every course task with the maximum score.
  *
  * <p>Works only through the public {@code application} services of the modules, so every invariant, trigger and
  * domain event fires exactly as for real users: risk scores and notifications appear on their own after the commit.
@@ -134,15 +138,21 @@ public class DemoDataSeeder {
 
     private People seedPeople() {
         Long groupId = groups.create(GROUP_CODE).id();
-        Long curator = user("curator@flow.edu", "Айгуль Садыкова", Role.CURATOR, null, null);
+        Long curator = user("curator@flow.edu", "Нуриза Эльбакиева", Role.CURATOR, null, null);
         groups.assignCurator(groupId, curator);
-        Long ivanova = user("ivanova@flow.edu", "Елена Иванова", Role.TEACHER, null, "Информационные технологии");
+        Long aidar = user("aidar@flow.edu", "Айдар Асакеев", Role.TEACHER, null, "Информационные технологии");
+        Long ivanova = user("ivanova@flow.edu", "Елена Иванова", Role.TEACHER, null, "Иностранные языки");
         Long petrov = user("petrov@flow.edu", "Сергей Петров", Role.TEACHER, null, "Естественные науки");
         Long main = user("student@flow.edu", "Тимур Асанов", Role.STUDENT, groupId, null);
         Long s2 = user("student2@flow.edu", "Айпери Токтогулова", Role.STUDENT, groupId, null);
         Long s3 = user("student3@flow.edu", "Нурлан Жумабеков", Role.STUDENT, groupId, null);
         Long s4 = user("student4@flow.edu", "Мария Ким", Role.STUDENT, groupId, null);
-        return new People(groupId, curator, ivanova, petrov, List.of(main, s2, s3, s4));
+        List<Long> honours = List.of(
+                user("eldar@flow.edu", "Карыпбеков Эльдар", Role.STUDENT, groupId, null),
+                user("begaim@flow.edu", "Абдуллаева Бегаим", Role.STUDENT, groupId, null),
+                user("daudbek@flow.edu", "Умурзаков Даудбек", Role.STUDENT, groupId, null),
+                user("azamat@flow.edu", "Данияров Азамат", Role.STUDENT, groupId, null));
+        return new People(groupId, curator, aidar, ivanova, petrov, List.of(main, s2, s3, s4), honours);
     }
 
     private Long user(String email, String fullName, Role role, Long groupId, String department) {
@@ -162,10 +172,10 @@ public class DemoDataSeeder {
         Long room204 = catalog.createRoom("204", 25).id();
         Long lab = catalog.createRoom("LAB-3", 16).id();
         return new Courses(
-                courses.create(p.groupId(), db, p.ivanova()).id(),
-                courses.create(p.groupId(), oop, p.ivanova()).id(),
+                courses.create(p.groupId(), db, p.aidar()).id(),
+                courses.create(p.groupId(), oop, p.aidar()).id(),
                 courses.create(p.groupId(), math, p.petrov()).id(),
-                courses.create(p.groupId(), english, p.petrov()).id(),
+                courses.create(p.groupId(), english, p.ivanova()).id(),
                 room101,
                 room204,
                 lab);
@@ -195,26 +205,26 @@ public class DemoDataSeeder {
 
     private void seedMaterials(People p, Courses c) {
         material(
-                p.ivanova(),
+                p.aidar(),
                 c.db(),
                 "Документация PostgreSQL 16",
                 MaterialKind.LINK,
                 "https://www.postgresql.org/docs/16/index.html");
         material(
-                p.ivanova(),
+                p.aidar(),
                 c.db(),
                 "Лекция 1. Реляционная модель (PDF)",
                 MaterialKind.FILE,
                 "https://example.com/flow-demo/db-lecture-1.pdf");
         material(
-                p.ivanova(),
+                p.aidar(),
                 c.db(),
                 "Шпаргалка по нормальным формам",
                 MaterialKind.FILE,
                 "https://example.com/flow-demo/normal-forms.pdf");
-        material(p.ivanova(), c.oop(), "Учебник Java (dev.java)", MaterialKind.LINK, "https://dev.java/learn/");
+        material(p.aidar(), c.oop(), "Учебник Java (dev.java)", MaterialKind.LINK, "https://dev.java/learn/");
         material(
-                p.ivanova(),
+                p.aidar(),
                 c.oop(),
                 "Каталог паттернов проектирования",
                 MaterialKind.LINK,
@@ -232,13 +242,13 @@ public class DemoDataSeeder {
                 MaterialKind.LINK,
                 "https://example.com/flow-demo/calculus-course");
         material(
-                p.petrov(),
+                p.ivanova(),
                 c.english(),
                 "Cambridge Dictionary",
                 MaterialKind.LINK,
                 "https://dictionary.cambridge.org/");
         material(
-                p.petrov(),
+                p.ivanova(),
                 c.english(),
                 "Essay writing guide",
                 MaterialKind.FILE,
@@ -263,31 +273,59 @@ public class DemoDataSeeder {
     /**
      * Tasks in every state, so progress charts and risk scores have something to show. Deadlines cannot lie in the
      * past (a task's deadline must follow its creation), so "burning" tasks are due within hours instead.
+     *
+     * <p>Every course task is assigned to the whole group; the honour students then finish all of them with the
+     * maximum score, so each of their subjects shows 100 points and 100 % progress.
      */
     private void seedTasks(People p, Courses c) {
+        List<CourseTask> created = new ArrayList<>();
+
         // Done and graded: scores of [main, student2, student3, student4].
-        doneForAll(p, p.ivanova(), TaskKind.TEACHER, c.db(), "ER-диаграмма учебной БД", days(3), 92, 78, 85, 64);
-        doneForAll(p, p.ivanova(), TaskKind.TEACHER, c.oop(), "UML-диаграмма классов", days(4), 88, 95, 70, 81);
-        doneForAll(p, p.petrov(), TaskKind.TEACHER, c.math(), "Контрольная: пределы", days(5), 74, 90, 66, 58);
+        doneForAll(p, created, p.aidar(), TaskKind.TEACHER, c.db(), "ER-диаграмма учебной БД", days(3), 92, 78, 85, 64);
+        doneForAll(p, created, p.aidar(), TaskKind.TEACHER, c.oop(), "UML-диаграмма классов", days(4), 88, 95, 70, 81);
+        doneForAll(p, created, p.petrov(), TaskKind.TEACHER, c.math(), "Контрольная: пределы", days(5), 74, 90, 66, 58);
         doneForAll(
-                p, p.petrov(), TaskKind.TEACHER, c.english(), "Essay: My future profession", days(6), 96, 83, 77, 89);
-        doneForAll(p, p.ivanova(), TaskKind.GROUP, c.db(), "Групповой проект: схема в 3НФ", days(8), 90, 90, 90, 90);
+                p,
+                created,
+                p.ivanova(),
+                TaskKind.TEACHER,
+                c.english(),
+                "Essay: My future profession",
+                days(6),
+                96,
+                83,
+                77,
+                89);
+        doneForAll(
+                p,
+                created,
+                p.aidar(),
+                TaskKind.GROUP,
+                c.db(),
+                "Групповой проект: схема в 3НФ",
+                days(8),
+                90,
+                90,
+                90,
+                90);
 
         // Calm: plenty of time left (expected LOW risk).
         Long lab = courseTask(
-                p.ivanova(), TaskKind.TEACHER, c.oop(), "Лабораторная: наследование и полиморфизм", days(10));
+                created, p.aidar(), TaskKind.TEACHER, c.oop(), "Лабораторная: наследование и полиморфизм", days(10));
         p.students().forEach(s -> tasks.advance(s, lab));
-        Long derivatives = courseTask(p.petrov(), TaskKind.TEACHER, c.math(), "ДЗ: производные", days(12));
+        Long derivatives = courseTask(created, p.petrov(), TaskKind.TEACHER, c.math(), "ДЗ: производные", days(12));
         tasks.advance(p.main(), derivatives);
-        Long sql = courseTask(p.ivanova(), TaskKind.TEACHER, c.db(), "SQL-запросы с оконными функциями", days(7));
+        Long sql =
+                courseTask(created, p.aidar(), TaskKind.TEACHER, c.db(), "SQL-запросы с оконными функциями", days(7));
         submit(p.main(), sql); // waits for the teacher's review
         submit(p.students().get(1), sql);
 
         // Burning: due within hours, not started (expected MEDIUM/HIGH risk).
-        courseTask(p.ivanova(), TaskKind.TEACHER, c.db(), "Триггер истории статусов", hours(6));
-        courseTask(p.ivanova(), TaskKind.TEACHER, c.oop(), "Паттерн State: юнит-тесты", hours(14));
-        courseTask(p.petrov(), TaskKind.TEACHER, c.math(), "Тест по интегралам", hours(20));
-        Long miniProject = courseTask(p.ivanova(), TaskKind.GROUP, c.oop(), "Групповой мини-проект Flow", hours(30));
+        courseTask(created, p.aidar(), TaskKind.TEACHER, c.db(), "Триггер истории статусов", hours(6));
+        courseTask(created, p.aidar(), TaskKind.TEACHER, c.oop(), "Паттерн State: юнит-тесты", hours(14));
+        courseTask(created, p.petrov(), TaskKind.TEACHER, c.math(), "Тест по интегралам", hours(20));
+        Long miniProject =
+                courseTask(created, p.aidar(), TaskKind.GROUP, c.oop(), "Групповой мини-проект Flow", hours(30));
         tasks.advance(p.main(), miniProject);
 
         // The main student's own tasks.
@@ -297,17 +335,35 @@ public class DemoDataSeeder {
         Long examQuestions = personal(p.main(), c.oop(), "Подготовить вопросы к экзамену по ООП", days(5));
         tasks.advance(p.main(), examQuestions);
         personal(p.main(), null, "Дочитать главу про транзакции", hours(4));
+
+        // Honour students: every course task of every subject done and graded with the maximum score.
+        for (Long student : p.honours()) {
+            for (CourseTask task : created) {
+                gradeDone(task, student, MAX_SCORE);
+            }
+        }
     }
 
     private void doneForAll(
-            People p, Long teacher, TaskKind kind, Long course, String title, Instant deadline, int... scores) {
-        Long taskId = courseTask(teacher, kind, course, title, deadline);
+            People p,
+            List<CourseTask> created,
+            Long teacher,
+            TaskKind kind,
+            Long course,
+            String title,
+            Instant deadline,
+            int... scores) {
+        Long taskId = courseTask(created, teacher, kind, course, title, deadline);
         for (int i = 0; i < p.students().size(); i++) {
-            Long student = p.students().get(i);
-            submit(student, taskId);
-            tasks.accept(teacher, taskId, student);
-            tasks.grade(teacher, taskId, student, BigDecimal.valueOf(scores[i]));
+            gradeDone(new CourseTask(taskId, teacher), p.students().get(i), BigDecimal.valueOf(scores[i]));
         }
+    }
+
+    /** TODO -> IN_PROGRESS -> SUBMITTED -> DONE (the only path the V5 trigger allows), then the score. */
+    private void gradeDone(CourseTask task, Long student, BigDecimal score) {
+        submit(student, task.id());
+        tasks.accept(task.teacher(), task.id(), student);
+        tasks.grade(task.teacher(), task.id(), student, score);
     }
 
     private void submit(Long student, Long taskId) {
@@ -315,13 +371,16 @@ public class DemoDataSeeder {
         tasks.advance(student, taskId); // IN_PROGRESS -> SUBMITTED
     }
 
-    /** A task for the whole group of the course ({@code studentIds == null}). */
-    private Long courseTask(Long teacher, TaskKind kind, Long course, String title, Instant deadline) {
-        return tasks.createCourseTask(
+    /** A task for the whole group of the course ({@code studentIds == null}), remembered in {@code created}. */
+    private Long courseTask(
+            List<CourseTask> created, Long teacher, TaskKind kind, Long course, String title, Instant deadline) {
+        Long id = tasks.createCourseTask(
                 teacher,
                 kind,
                 new CreateCourseTaskCommand(
                         title, "Демо-задача: " + title, course, null, deadline, null, MAX_SCORE, WEIGHT));
+        created.add(new CourseTask(id, teacher));
+        return id;
     }
 
     private Long personal(Long student, Long course, String title, Instant deadline) {
@@ -362,7 +421,7 @@ public class DemoDataSeeder {
                 List.of());
 
         Long announcement = feed.publish(
-                p.ivanova(),
+                p.aidar(),
                 "Напоминаю: в пятницу промежуточный экзамен по ООП. " + "Вопросы и материалы уже во вкладке курса.");
         Long meeting =
                 feed.publish(p.curator(), "Группа D-23-2, в среду кураторский час. Обсудим практику и стипендии.");
@@ -370,7 +429,7 @@ public class DemoDataSeeder {
         feed.like(main, announcement);
         feed.like(p.students().get(1), meeting);
         feed.like(p.students().get(2), question);
-        feed.follow(main, p.ivanova());
+        feed.follow(main, p.aidar());
         feed.follow(p.students().get(1), main);
 
         LocalDate today = LocalDate.now(clock.withZone(zone));
@@ -406,12 +465,25 @@ public class DemoDataSeeder {
         return clock.instant().plus(Duration.ofHours(hours));
     }
 
-    private record People(Long groupId, Long curator, Long ivanova, Long petrov, List<Long> students) {
+    /**
+     * {@code students} are the regular cohort (index 0 is the main demo student), {@code honours} the four students
+     * with the maximum score in every subject.
+     */
+    private record People(
+            Long groupId,
+            Long curator,
+            Long aidar,
+            Long ivanova,
+            Long petrov,
+            List<Long> students,
+            List<Long> honours) {
 
         Long main() {
             return students.get(0);
         }
     }
+
+    private record CourseTask(Long id, Long teacher) {}
 
     private record Courses(Long db, Long oop, Long math, Long english, Long room101, Long room204, Long lab) {}
 }
