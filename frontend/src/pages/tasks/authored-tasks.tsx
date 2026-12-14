@@ -1,0 +1,243 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { ChevronDown, Plus } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { useMyCourses } from '@/api/generated/schedule/schedule'
+import type { AssignmentResponse, AuthoredTaskResponse } from '@/api/generated/model'
+import {
+  getAuthoredQueryKey,
+  getDetailsQueryKey,
+  useAccept,
+  useAuthored,
+  useCreateTeacherTask,
+  useDetails,
+  useScore,
+  useSendBack,
+} from '@/api/generated/tasks/tasks'
+import { CONTROL_CLASS, FormField } from '@/components/form-field'
+import { EmptyState, QueryState } from '@/components/states'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { formatDayMonth, TASK_STATUS } from '@/lib/format'
+import { KIND_LABELS } from './task-helpers'
+
+/** Teacher's view: tasks they authored with submission progress; open one to accept, send back or score work. */
+export function AuthoredTasks() {
+  const [creating, setCreating] = useState(false)
+  const query = useAuthored({ page: 0, size: 50 })
+
+  return (
+    <Card className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Задачи группам</h1>
+        <Button size="sm" onClick={() => setCreating((v) => !v)}>
+          <Plus className="size-4" /> Новая задача
+        </Button>
+      </div>
+
+      {creating && <TeacherTaskForm onDone={() => setCreating(false)} />}
+
+      <QueryState
+        query={query}
+        isEmpty={(page) => (page.items ?? []).length === 0}
+        empty={<EmptyState title="Вы ещё не создавали задач" description="Нажмите «Новая задача», чтобы назначить задание группе." />}
+      >
+        {(page) => (
+          <ul className="flex flex-col gap-3">
+            {(page.items ?? []).map((task) => (
+              <AuthoredRow key={task.taskId} task={task} />
+            ))}
+          </ul>
+        )}
+      </QueryState>
+    </Card>
+  )
+}
+
+function AuthoredRow({ task }: { task: AuthoredTaskResponse }) {
+  const [open, setOpen] = useState(false)
+  // «Сдали» never exceeds «назначено»: keeps a broken count from showing «17 из 5».
+  const assigned = task.assigned ?? 0
+  const done = Math.min(task.done ?? 0, assigned)
+
+  return (
+    <li className="rounded-card bg-surface p-3 shadow-sm">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full cursor-pointer flex-wrap items-center gap-3 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold break-words">{task.title}</span>
+          <span className="block text-xs text-muted-foreground">
+            {[task.subjectName, KIND_LABELS[task.kind ?? ''] ?? task.kind].filter(Boolean).join(' · ')}
+          </span>
+        </span>
+        {task.deadline && <Badge tone="gray">Срок: {formatDayMonth(task.deadline)}</Badge>}
+        <Badge tone="orange">На проверке: {task.submitted ?? 0}</Badge>
+        <Badge tone="green">
+          Готово: {done} из {assigned}
+        </Badge>
+        <ChevronDown className={open ? 'size-4 rotate-180' : 'size-4'} aria-hidden />
+      </button>
+      {open && <Assignments taskId={task.taskId!} />}
+    </li>
+  )
+}
+
+function Assignments({ taskId }: { taskId: number }) {
+  const query = useDetails(taskId)
+  return (
+    <div className="mt-3 border-t border-border pt-3">
+      <QueryState
+        query={query}
+        isEmpty={(d) => (d.assignments ?? []).length === 0}
+        empty={<EmptyState title="Никому не назначено" />}
+      >
+        {(d) => (
+          <ul className="flex flex-col gap-2">
+            {(d.assignments ?? []).map((a) => (
+              <AssignmentRow key={a.student?.id} taskId={taskId} maxScore={d.maxScore} assignment={a} />
+            ))}
+          </ul>
+        )}
+      </QueryState>
+    </div>
+  )
+}
+
+function AssignmentRow({ taskId, maxScore, assignment }: { taskId: number; maxScore?: number; assignment: AssignmentResponse }) {
+  const queryClient = useQueryClient()
+  const studentId = assignment.student!.id!
+  const [score, setScore] = useState(assignment.score?.toString() ?? '')
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: getDetailsQueryKey(taskId) })
+    await queryClient.invalidateQueries({ queryKey: getAuthoredQueryKey() })
+  }
+  const accept = useAccept({ mutation: { onSuccess: refresh } })
+  const sendBack = useSendBack({ mutation: { onSuccess: refresh } })
+  const grade = useScore({ mutation: { onSuccess: refresh } })
+  const busy = accept.isPending || sendBack.isPending || grade.isPending
+  const failed = accept.isError || sendBack.isError || grade.isError
+  const status = TASK_STATUS[assignment.status ?? 'TODO']
+
+  return (
+    <li className="flex flex-wrap items-center gap-2 text-sm">
+      <span className="min-w-0 flex-1 break-words">{assignment.student?.fullName}</span>
+      <Badge tone={status.tone}>{status.label}</Badge>
+      {assignment.status === 'SUBMITTED' && (
+        <>
+          <Button size="sm" variant="soft" disabled={busy} onClick={() => accept.mutate({ taskId, studentId })}>
+            Принять
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => sendBack.mutate({ taskId, studentId })}>
+            Вернуть
+          </Button>
+        </>
+      )}
+      {assignment.status === 'DONE' && (
+        <form
+          className="flex items-center gap-1"
+          onSubmit={(e) => {
+            e.preventDefault()
+            grade.mutate({ taskId, studentId, data: { score: Number(score) } })
+          }}
+        >
+          <input
+            aria-label={`Оценка: ${assignment.student?.fullName}`}
+            type="number"
+            min={0}
+            max={maxScore}
+            className={`${CONTROL_CLASS} h-8 w-20 py-0`}
+            value={score}
+            onChange={(e) => setScore(e.target.value)}
+          />
+          {maxScore != null && <span className="text-xs text-muted-foreground">/ {maxScore}</span>}
+          <Button type="submit" size="sm" variant="soft" disabled={busy || score === ''}>
+            Оценить
+          </Button>
+        </form>
+      )}
+      {failed && (
+        <span role="alert" className="basis-full text-xs text-danger">
+          Не удалось выполнить действие
+        </span>
+      )}
+    </li>
+  )
+}
+
+function TeacherTaskForm({ onDone }: { onDone: () => void }) {
+  const queryClient = useQueryClient()
+  const courses = useMyCourses()
+  const [courseId, setCourseId] = useState('')
+  const [title, setTitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [deadline, setDeadline] = useState('')
+  const [maxScore, setMaxScore] = useState('')
+  const create = useCreateTeacherTask({
+    mutation: {
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({ queryKey: getAuthoredQueryKey() })
+        onDone()
+      },
+    },
+  })
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    create.mutate({
+      data: {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        courseId: Number(courseId),
+        deadline: new Date(deadline).toISOString(),
+        maxScore: maxScore ? Number(maxScore) : undefined,
+      },
+    })
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label="Новая задача группе">
+      <FormField label="Курс (задача уйдёт всей группе)">
+        <select className={CONTROL_CLASS} value={courseId} onChange={(e) => setCourseId(e.target.value)} required>
+          <option value="">Выберите курс</option>
+          {(courses.data ?? []).map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.subjectName} · {c.groupCode}
+            </option>
+          ))}
+        </select>
+      </FormField>
+      <FormField label="Название">
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
+      </FormField>
+      <FormField label="Описание">
+        <textarea className={CONTROL_CLASS} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </FormField>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField label="Срок">
+          <input type="datetime-local" required className={CONTROL_CLASS} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+        </FormField>
+        <FormField label="Максимальный балл">
+          <input type="number" min={1} className={CONTROL_CLASS} value={maxScore} onChange={(e) => setMaxScore(e.target.value)} />
+        </FormField>
+      </div>
+      {create.isError && (
+        <p role="alert" className="text-sm text-danger">
+          Не удалось создать задачу
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={create.isPending || !title.trim() || !courseId || !deadline}>
+          Создать
+        </Button>
+        <Button variant="ghost" onClick={onDone}>
+          Отмена
+        </Button>
+      </div>
+    </form>
+  )
+}
