@@ -21,6 +21,9 @@ public interface UserRepository {
 
     long count();
 
+    /** Whether at least one account of the given role exists (checks the {@code users.role} discriminator). */
+    boolean existsByRole(Role role);
+
     List<User> findAllById(Iterable<Long> ids);
 
     /** Whether at least one student belongs to the group (the FK users.group_id is ON DELETE RESTRICT). */

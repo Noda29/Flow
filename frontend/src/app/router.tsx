@@ -6,14 +6,25 @@ import { AppLayout } from '@/components/layout/app-layout'
 import { ComingSoonPage } from '@/pages/coming-soon-page'
 import { ListSkeleton } from '@/components/states'
 import { LoginPage } from '@/pages/login/login-page'
-import { DashboardPage, LearningPage, ProgressPage } from './lazy-pages'
+import {
+  AdminPage,
+  AssistantPage,
+  CalendarPage,
+  CommunityPage,
+  DashboardPage,
+  FeedPage,
+  LearningPage,
+  NotesPage,
+  ProgressPage,
+  TasksPage,
+} from './lazy-pages'
 
 const page = (node: ReactNode) => <Suspense fallback={<ListSkeleton rows={4} />}>{node}</Suspense>
 
 /**
  * Client routes. Spring Boot forwards every non-/api GET to index.html (SPA fallback),
  * so a refresh on /learning lands here and this router picks the screen.
- * Tasks, notes, community, feed and calendar belong to Аман's screens: placeholders until merged.
+ * Only /portfolio (Stretch) is still a «Скоро» placeholder.
  */
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -40,13 +51,24 @@ export const router = createBrowserRouter([
               </RequireRole>
             ),
           },
-          { path: 'tasks', element: <ComingSoonPage title="Мои задачи" /> },
-          { path: 'notes', element: <ComingSoonPage title="Идеи и заметки" /> },
-          { path: 'community', element: <ComingSoonPage title="Сообщество" /> },
-          { path: 'feed', element: <ComingSoonPage title="Лента" /> },
-          { path: 'calendar', element: <ComingSoonPage title="Календарь" /> },
+          {
+            path: 'admin/:tab?',
+            element: <RequireRole roles={ACCESS.admin}>{page(<AdminPage />)}</RequireRole>,
+          },
+          { path: 'tasks', element: page(<TasksPage />) },
+          { path: 'notes', element: page(<NotesPage />) },
+          { path: 'community', element: page(<CommunityPage />) },
+          { path: 'feed', element: page(<FeedPage />) },
+          { path: 'calendar', element: page(<CalendarPage />) },
           { path: 'portfolio', element: <ComingSoonPage title="Портфолио" /> },
-          { path: 'assistant', element: <ComingSoonPage title="Помощник Флоу" /> },
+          {
+            path: 'assistant',
+            element: (
+              <RequireRole roles={ACCESS.assistant}>
+                {page(<AssistantPage />)}
+              </RequireRole>
+            ),
+          },
           { path: '*', element: <ComingSoonPage title="Страница не найдена" /> },
         ],
       },

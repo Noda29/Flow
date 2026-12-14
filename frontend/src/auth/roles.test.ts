@@ -23,4 +23,11 @@ describe('roles', () => {
     expect(canAccess('CURATOR', 'learning')).toBe(true)
     expect(canAccess(undefined, 'learning')).toBe(false)
   })
+
+  it('should_limit_assistant_and_task_views_when_role_has_no_assignments', () => {
+    expect(canAccess('STUDENT', 'assistant')).toBe(true)
+    expect(canAccess('TEACHER', 'assistant')).toBe(false)
+    expect(canAccess('TEACHER', 'tasksAuthored')).toBe(true)
+    expect(canAccess('CURATOR', 'tasksMy')).toBe(false)
+  })
 })
