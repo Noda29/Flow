@@ -212,7 +212,7 @@ export const useChangePolicy = <TError = ErrorType<unknown>,
       return useMutation(getChangePolicyMutationOptions(options), queryClient);
     }
     /**
- * @summary Итоговые результаты всех студентов группы (преподаватель курса)
+ * @summary Итоговые результаты всех студентов группы (преподаватель курса или куратор группы, только чтение)
  */
 export const grades = (
     courseId: number,
@@ -259,7 +259,7 @@ export type GradesQueryResult = NonNullable<Awaited<ReturnType<typeof grades>>>
 export type GradesQueryError = ErrorType<unknown>
 
 
-/** @summary Итоговые результаты всех студентов группы (преподаватель курса) */
+/** @summary Итоговые результаты всех студентов группы (преподаватель курса или куратор группы, только чтение) */
 export function useGrades<TData = Awaited<ReturnType<typeof grades>>, TError = ErrorType<unknown>>(
  courseId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof grades>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -270,7 +270,7 @@ export function useGrades<TData = Awaited<ReturnType<typeof grades>>, TError = E
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof grades>>, TError> }
-/** @summary Итоговые результаты всех студентов группы (преподаватель курса) */
+/** @summary Итоговые результаты всех студентов группы (преподаватель курса или куратор группы, только чтение) */
 export function useGrades<TData = Awaited<ReturnType<typeof grades>>, TError = ErrorType<unknown>>(
  courseId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof grades>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -281,12 +281,12 @@ export function useGrades<TData = Awaited<ReturnType<typeof grades>>, TError = E
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof grades>>, TError> }
-/** @summary Итоговые результаты всех студентов группы (преподаватель курса) */
+/** @summary Итоговые результаты всех студентов группы (преподаватель курса или куратор группы, только чтение) */
 export function useGrades<TData = Awaited<ReturnType<typeof grades>>, TError = ErrorType<unknown>>(
  courseId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof grades>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof grades>>, TError> }
-/** @summary Итоговые результаты всех студентов группы (преподаватель курса) */
+/** @summary Итоговые результаты всех студентов группы (преподаватель курса или куратор группы, только чтение) */
 export function useGrades<TData = Awaited<ReturnType<typeof grades>>, TError = ErrorType<unknown>>(
  courseId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof grades>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient

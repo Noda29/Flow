@@ -276,7 +276,7 @@ export const useDeleteNote = <TError = ErrorType<unknown>,
       return useMutation(getDeleteNoteMutationOptions(options), queryClient);
     }
     /**
- * @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте
+ * @summary Мои заметки: закреплённые сверху, затем недавно изменённые; q ищет подстроку в названии и тексте, tag фильтрует по тегу
  */
 export const notes = (
     params?: NotesParams,
@@ -324,7 +324,7 @@ export type NotesQueryResult = NonNullable<Awaited<ReturnType<typeof notes>>>
 export type NotesQueryError = ErrorType<unknown>
 
 
-/** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
+/** @summary Мои заметки: закреплённые сверху, затем недавно изменённые; q ищет подстроку в названии и тексте, tag фильтрует по тегу */
 export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
  params: undefined |  NotesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -335,7 +335,7 @@ export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = Err
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> }
-/** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
+/** @summary Мои заметки: закреплённые сверху, затем недавно изменённые; q ищет подстроку в названии и тексте, tag фильтрует по тегу */
 export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
  params?: NotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -346,12 +346,12 @@ export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = Err
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> }
-/** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
+/** @summary Мои заметки: закреплённые сверху, затем недавно изменённые; q ищет подстроку в названии и тексте, tag фильтрует по тегу */
 export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
  params?: NotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> }
-/** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
+/** @summary Мои заметки: закреплённые сверху, затем недавно изменённые; q ищет подстроку в названии и тексте, tag фильтрует по тегу */
 export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
  params?: NotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient

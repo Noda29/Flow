@@ -11,6 +11,11 @@ export type NotesParams = {
    * @maxLength 100
    */
   q?: string;
+  /**
+   * @minLength 0
+   * @maxLength 30
+   */
+  tag?: string;
   /** @minimum 0 */
   page?: number;
   /**
