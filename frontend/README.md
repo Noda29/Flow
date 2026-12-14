@@ -35,7 +35,8 @@ src/
 - Every screen has loading (skeleton), empty and error states and works from 360 px.
 - Design tokens live in `src/index.css` (`@theme`): Tailwind v4 has no `tailwind.config.js`, the theme block is its config.
 
-## Not yet in the backend
+## Not done yet
 
-«Материалы» and «Оплата» tabs show «Скоро»: the API has no endpoints for them yet.
-Tasks, notes, community, feed and calendar screens are placeholders for Аман's branch.
+Tasks, notes, community, feed, calendar and assistant screens are placeholders for Аман's branch (issue #15).
+A curator does not see the «Оценки» tab: the grades API allows only the course teacher (issue #11). When it is fixed,
+add `'CURATOR'` to `ACCESS.grades` in `src/auth/roles.ts`.

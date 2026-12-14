@@ -1,4 +1,4 @@
-import { deadlineTone, formatWeekRange, toIsoDate } from './format'
+import { deadlineTone, formatMoney, formatWeekRange, toIsoDate } from './format'
 
 describe('format', () => {
   it('should_show_monday_to_sunday_when_date_is_a_sunday', () => {
@@ -18,5 +18,14 @@ describe('format', () => {
     expect(deadlineTone('2026-12-13T10:00:00Z', now)).toBe('red')
     expect(deadlineTone('2026-12-14T12:00:00Z', now)).toBe('orange')
     expect(deadlineTone('2026-12-20T12:00:00Z', now)).toBe('green')
+  })
+})
+
+describe('formatMoney', () => {
+  it('should_print_som_without_zero_kopecks_when_currency_is_KGS', () => {
+    expect(formatMoney(38500, 'KGS').replace(/\s/g, ' ')).toBe('38 500 сом')
+  })
+  it('should_keep_code_when_currency_is_unknown', () => {
+    expect(formatMoney(12.5, 'USD')).toBe('12,5 USD')
   })
 })

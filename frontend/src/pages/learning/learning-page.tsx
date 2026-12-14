@@ -4,8 +4,9 @@ import { useAuth } from '@/auth/use-auth'
 import { canAccess } from '@/auth/roles'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
-import { ComingSoonTab } from './coming-soon-tab'
 import { GradesTab } from './grades-tab'
+import { MaterialsTab } from './materials-tab'
+import { PaymentTab } from './payment-tab'
 import { ProfileTab } from './profile-tab'
 import { ScheduleTab } from './schedule-tab'
 import { SubjectsTab } from './subjects-tab'
@@ -76,9 +77,9 @@ function TabContent({ slug }: { slug: TabSlug }) {
     case 'grades':
       return <GradesTab />
     case 'materials':
-      return <ComingSoonTab title="Материалы" text="Учебные материалы курсов появятся, когда будет готов API материалов." />
+      return <MaterialsTab />
     case 'payment':
-      return <ComingSoonTab title="Оплата" text="Журнал начислений и оплат появится, когда будет готов API оплаты." />
+      return <PaymentTab />
     case 'profile':
       return <ProfileTab />
   }

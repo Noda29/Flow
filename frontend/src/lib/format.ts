@@ -99,3 +99,11 @@ export const EVENT_SUBTYPE_LABELS: Record<string, string> = {
   GROUP: 'Групповая задача',
   COLLEGE: 'Событие колледжа',
 }
+
+const CURRENCY_LABELS: Record<string, string> = { KGS: 'сом' }
+
+/** "38 500 сом": whole amounts without ",00"; unknown currency codes are shown as is. */
+export function formatMoney(amount: number | undefined, currency = 'KGS'): string {
+  const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount ?? 0)
+  return `${number} ${CURRENCY_LABELS[currency] ?? currency}`
+}
