@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { useGrades } from '@/api/generated/grades/grades'
 import { useMyCourses } from '@/api/generated/schedule/schedule'
 import type { AssignmentResponse, AuthoredTaskResponse } from '@/api/generated/model'
 import {
@@ -8,6 +9,7 @@ import {
   getDetailsQueryKey,
   useAccept,
   useAuthored,
+  useCreateGroupTask,
   useCreateTeacherTask,
   useDetails,
   useScore,
@@ -177,32 +179,55 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
   const [description, setDescription] = useState('')
   const [deadline, setDeadline] = useState('')
   const [maxScore, setMaxScore] = useState('')
-  const create = useCreateTeacherTask({
+  const [team, setTeam] = useState(false)
+  const [studentIds, setStudentIds] = useState<number[]>([])
+  const options = {
     mutation: {
       onSuccess: async () => {
         await queryClient.invalidateQueries({ queryKey: getAuthoredQueryKey() })
         onDone()
       },
     },
-  })
+  }
+  const createTeacher = useCreateTeacherTask(options)
+  const createGroup = useCreateGroupTask(options)
+  const create = team ? createGroup : createTeacher
+  // The students of the chosen course (the API has no separate group-members endpoint).
+  const students = useGrades(Number(courseId), { query: { enabled: team && courseId !== '' } })
+  const toggleStudent = (id: number) =>
+    setStudentIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]))
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    create.mutate({
-      data: {
-        title: title.trim(),
-        description: description.trim() || undefined,
-        courseId: Number(courseId),
-        deadline: new Date(deadline).toISOString(),
-        maxScore: maxScore ? Number(maxScore) : undefined,
-      },
-    })
+    const data = {
+      title: title.trim(),
+      description: description.trim() || undefined,
+      courseId: Number(courseId),
+      deadline: new Date(deadline).toISOString(),
+      maxScore: maxScore ? Number(maxScore) : undefined,
+    }
+    if (team) createGroup.mutate({ data: { ...data, studentIds } })
+    else createTeacher.mutate({ data })
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label="Новая задача группе">
-      <FormField label="Курс (задача уйдёт всей группе)">
-        <select className={CONTROL_CLASS} value={courseId} onChange={(e) => setCourseId(e.target.value)} required>
+      <FormField label="Вид задачи">
+        <select className={CONTROL_CLASS} value={team ? 'group' : 'teacher'} onChange={(e) => setTeam(e.target.value === 'group')}>
+          <option value="teacher">Всей группе (каждый сдаёт сам)</option>
+          <option value="group">Команде студентов (сдают вместе)</option>
+        </select>
+      </FormField>
+      <FormField label="Курс">
+        <select
+          className={CONTROL_CLASS}
+          value={courseId}
+          onChange={(e) => {
+            setCourseId(e.target.value)
+            setStudentIds([])
+          }}
+          required
+        >
           <option value="">Выберите курс</option>
           {(courses.data ?? []).map((c) => (
             <option key={c.id} value={c.id}>
@@ -211,6 +236,33 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
           ))}
         </select>
       </FormField>
+      {team && (
+        <fieldset className="flex flex-col gap-1 text-sm">
+          <legend className="mb-1 font-medium">Команда (минимум 2 студента)</legend>
+          {courseId === '' ? (
+            <p className="text-muted-foreground">Сначала выберите курс.</p>
+          ) : (
+            <QueryState query={students} isEmpty={(list) => list.length === 0} empty={<EmptyState title="В группе нет студентов" />}>
+              {(list) => (
+                <ul className="grid gap-1 sm:grid-cols-2">
+                  {list.map((g) => (
+                    <li key={g.student?.id}>
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={studentIds.includes(g.student!.id!)}
+                          onChange={() => toggleStudent(g.student!.id!)}
+                        />
+                        {g.student?.fullName}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </QueryState>
+          )}
+        </fieldset>
+      )}
       <FormField label="Название">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
       </FormField>
@@ -231,7 +283,7 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
         </p>
       )}
       <div className="flex gap-2">
-        <Button type="submit" disabled={create.isPending || !title.trim() || !courseId || !deadline}>
+        <Button type="submit" disabled={create.isPending || !title.trim() || !courseId || !deadline || (team && studentIds.length < 2)}>
           Создать
         </Button>
         <Button variant="ghost" onClick={onDone}>
