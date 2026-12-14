@@ -68,4 +68,16 @@ describe('CommunityPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /D-23-2/ }))
     expect(screen.getByText('Сообщений пока нет', { selector: 'p' })).toBeInTheDocument()
   })
+
+  it('should_show_unread_badge_only_for_chats_with_unread_messages', () => {
+    chats = queryResult({
+      data: [
+        { id: 1, kind: 'GROUP', title: 'D-23-2', unread: 3 },
+        { id: 2, kind: 'DIRECT', title: 'Алексей', unread: 0 },
+      ],
+    })
+    renderScreen(<CommunityPage />)
+    expect(screen.getByLabelText('Непрочитанных: 3')).toHaveTextContent('3')
+    expect(screen.queryByLabelText(/Непрочитанных: 0/)).not.toBeInTheDocument()
+  })
 })

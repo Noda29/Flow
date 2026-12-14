@@ -1,13 +1,17 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Heart, Trash2 } from 'lucide-react'
+import { Heart, MessageCircle, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { AuthorResponse, FeedPostResponse, FeedScope } from '@/api/generated/model'
 import {
   getFeedQueryKey,
+  getListCommentsQueryKey,
   getRecommendationsQueryKey,
+  useAddComment,
+  useDeleteComment,
   useDeletePost,
   useFeed,
   useFollow,
+  useListComments,
   useLike,
   usePublish,
   useRecommendations,
@@ -127,6 +131,7 @@ function PostCard({ post }: { post: FeedPostResponse }) {
   const unlike = useUnlike({ mutation: { onSuccess: refresh } })
   const remove = useDeletePost({ mutation: { onSuccess: refresh } })
   const busy = like.isPending || unlike.isPending
+  const [commentsOpen, setCommentsOpen] = useState(false)
   const created = post.createdAt ? `${formatDayMonth(post.createdAt)}, ${formatTime(post.createdAt)}` : ''
 
   return (
@@ -145,7 +150,7 @@ function PostCard({ post }: { post: FeedPostResponse }) {
           )}
         </div>
         <p className="text-sm break-words whitespace-pre-wrap">{post.body}</p>
-        <div>
+        <div className="flex gap-1">
           <Button
             variant="ghost"
             size="sm"
@@ -157,9 +162,94 @@ function PostCard({ post }: { post: FeedPostResponse }) {
             <Heart className={cn('size-4', post.likedByMe && 'fill-danger text-danger')} aria-hidden />
             {post.likes ?? 0}
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-expanded={commentsOpen}
+            aria-label={`Комментарии: ${post.comments ?? 0}`}
+            onClick={() => setCommentsOpen((v) => !v)}
+          >
+            <MessageCircle className="size-4" aria-hidden />
+            {post.comments ?? 0}
+          </Button>
         </div>
+        {commentsOpen && <Comments postId={post.id!} postAuthorId={post.authorId} />}
       </Card>
     </li>
+  )
+}
+
+const COMMENTS_PARAMS = { page: 0, size: 50 }
+
+/** Flat comments under a post: loaded only when the panel is opened. Author of the comment or of the post may delete. */
+function Comments({ postId, postAuthorId }: { postId: number; postAuthorId?: number }) {
+  const { user } = useAuth()
+  const queryClient = useQueryClient()
+  const [text, setText] = useState('')
+  const query = useListComments(postId, COMMENTS_PARAMS)
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: getListCommentsQueryKey(postId) })
+    await queryClient.invalidateQueries({ queryKey: getFeedQueryKey() }) // the counter lives in the post
+  }
+  const add = useAddComment({
+    mutation: {
+      onSuccess: async () => {
+        setText('')
+        await refresh()
+      },
+    },
+  })
+  const remove = useDeleteComment({ mutation: { onSuccess: refresh } })
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (text.trim()) add.mutate({ postId, data: { text: text.trim() } })
+  }
+
+  return (
+    <section aria-label="Комментарии" className="flex flex-col gap-3 border-t border-border pt-3">
+      <QueryState
+        query={query}
+        isEmpty={(page) => (page.items ?? []).length === 0}
+        empty={<EmptyState title="Комментариев пока нет" className="py-3" />}
+      >
+        {(page) => (
+          <ul className="flex flex-col gap-2">
+            {(page.items ?? []).map((c) => (
+              <li key={c.id} className="flex items-start gap-2 text-sm">
+                <Avatar name={c.authorName ?? '?'} className="size-7 text-xs" />
+                <p className="min-w-0 flex-1 break-words">
+                  <span className="font-semibold">{c.authorName}</span> {c.body}
+                </p>
+                {(c.authorId === user?.id || postAuthorId === user?.id) && (
+                  <Button variant="ghost" size="icon" className="size-7" aria-label="Удалить комментарий" disabled={remove.isPending} onClick={() => remove.mutate({ commentId: c.id! })}>
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryState>
+      <form onSubmit={submit} className="flex gap-2" aria-label="Новый комментарий">
+        <input
+          aria-label="Комментарий"
+          className={`${CONTROL_CLASS} h-9 min-w-0 flex-1 py-0`}
+          maxLength={1000}
+          placeholder="Написать комментарий"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <Button type="submit" size="sm" disabled={add.isPending || !text.trim()}>
+          Отправить
+        </Button>
+      </form>
+      {(add.isError || remove.isError) && (
+        <p role="alert" className="text-xs text-danger">
+          Не удалось выполнить действие
+        </p>
+      )}
+    </section>
   )
 }
 
