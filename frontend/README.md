@@ -38,5 +38,3 @@ src/
 ## Not done yet
 
 Tasks, notes, community, feed, calendar and assistant screens are placeholders for Аман's branch (issue #15).
-A curator does not see the «Оценки» tab: the grades API allows only the course teacher (issue #11). When it is fixed,
-add `'CURATOR'` to `ACCESS.grades` in `src/auth/roles.ts`.
