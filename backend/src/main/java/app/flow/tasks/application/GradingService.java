@@ -54,10 +54,10 @@ public class GradingService {
         return GradingPolicyView.of(policies.save(policy));
     }
 
-    /** Final results of every student of the course's group, for its teacher. */
+    /** Final results of every student of the course's group, read-only for the course's teacher or the group's curator. */
     @Transactional(readOnly = true)
-    public List<StudentGradeView> courseGrades(Long teacherId, Long courseId) {
-        CourseView course = learning.requireTaughtBy(courseId, teacherId);
+    public List<StudentGradeView> courseGrades(Long viewerId, Long courseId) {
+        CourseView course = learning.requireTaughtOrCuratedBy(courseId, viewerId);
         return grades(courseId, people.studentIdsOfGroup(course.groupId()));
     }
 

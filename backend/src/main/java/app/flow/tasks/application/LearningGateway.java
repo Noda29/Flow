@@ -41,6 +41,16 @@ public class LearningGateway {
         return course;
     }
 
+    /** 404 if the course does not exist, 403 unless the user teaches the course or curates its group. */
+    public CourseView requireTaughtOrCuratedBy(Long courseId, Long userId) {
+        CourseView course = courses.getById(courseId);
+        if (!course.teacherId().equals(userId)
+                && !courses.groupIdsCuratedBy(userId).contains(course.groupId())) {
+            throw new ForbiddenException("Курс " + courseId + " не ваш и не относится к вашей группе");
+        }
+        return course;
+    }
+
     /** 404 if the course does not exist, 403 unless the user is a student of the course's group. */
     public CourseView requireStudiedBy(Long courseId, UserView student) {
         CourseView course = courses.getById(courseId);
