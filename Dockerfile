@@ -4,13 +4,15 @@
 # Tests are not run here (CI runs ./mvnw verify on every pull request).
 
 # --- 1. Frontend: frontend/ -> dist ------------------------------------------------------------------------------
-# TODO: uncomment when frontend/ is merged.
-# FROM node:22-alpine AS frontend
-# WORKDIR /app/frontend
-# COPY frontend/package.json frontend/package-lock.json ./
-# RUN npm ci
-# COPY frontend/ ./
-# RUN npm run build
+# Alpine is fine here: this stage only produces static files, nothing from it runs in the final image.
+FROM node:22-alpine AS frontend
+WORKDIR /app/frontend
+# Dependencies first, so they stay cached while only the sources change.
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# tsc -b && vite build -> /app/frontend/dist
+RUN npm run build
 
 # --- 2. Backend: jar with the frontend inside ------------------------------------------------------------------
 # Base images are pinned by exact version and digest: the same Dockerfile always builds on the same OS and JDK.
@@ -22,8 +24,8 @@ COPY backend/mvnw backend/pom.xml ./
 COPY backend/.mvn .mvn
 RUN ./mvnw --batch-mode --no-transfer-progress dependency:go-offline
 COPY backend/src src
-# TODO: uncomment when frontend/ is merged.
-# COPY --from=frontend /app/frontend/dist src/main/resources/static
+# Spring Boot serves everything under classpath:/static, so the SPA ends up inside the jar.
+COPY --from=frontend /app/frontend/dist src/main/resources/static
 RUN ./mvnw --batch-mode --no-transfer-progress -DskipTests -Dspotless.check.skip=true package \
     && cp target/flow-backend-*.jar /app/app.jar
 

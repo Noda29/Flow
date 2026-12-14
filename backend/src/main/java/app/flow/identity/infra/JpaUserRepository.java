@@ -1,5 +1,6 @@
 package app.flow.identity.infra;
 
+import app.flow.identity.domain.Role;
 import app.flow.identity.domain.User;
 import app.flow.identity.domain.UserRepository;
 import java.util.List;
@@ -23,6 +24,11 @@ interface JpaUserRepository extends JpaRepository<User, Long>, UserRepository {
     @Override
     @Query("select count(u) > 0 from User u where lower(u.email) = lower(:email)")
     boolean existsByEmail(@Param("email") String email);
+
+    // The role is the SINGLE_TABLE discriminator, not a mapped attribute, so JPQL cannot filter on it: native SQL.
+    @Override
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM users WHERE role = :#{#role.name()})", nativeQuery = true)
+    boolean existsByRole(@Param("role") Role role);
 
     @Override
     @Query("select count(s) > 0 from Student s where s.groupId = :groupId")

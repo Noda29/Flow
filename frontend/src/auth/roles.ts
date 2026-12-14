@@ -20,6 +20,13 @@ export const ACCESS = {
   payment: ['STUDENT'],
   // GET /api/courses/{id}/grades: the course teacher and the curator of the course's group (backend PR #27).
   grades: ['STUDENT', 'TEACHER', 'CURATOR'],
+  // Lite admin (issue #16): the backend still guards /api/admin/** with ROLE_ADMIN.
+  admin: ['ADMIN'],
+  // Tasks: students work on their own assignments, teachers author and review (TaskService).
+  tasksMy: ['STUDENT'],
+  tasksAuthored: ['TEACHER'],
+  // «Помощник Флоу»: risks, plan and commands are computed for a student's assignments.
+  assistant: ['STUDENT'],
 } as const satisfies Record<string, readonly Role[]>
 
 export function canAccess(role: Role | undefined, area: keyof typeof ACCESS): boolean {
