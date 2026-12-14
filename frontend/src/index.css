@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/manrope';
+
+/*
+ * FLOW design tokens, taken from docs/design/*.jpg.
+ * Tailwind v4 keeps its config in CSS: every --color-* / --radius-* / --font-* below
+ * becomes a utility class (bg-primary, rounded-card, font-sans ...).
+ * The same variables are plain CSS custom properties, so charts (Recharts) can read them too.
+ */
+@theme {
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Violet accent: buttons, active sidebar item, links */
+  --color-primary: #6c63f6;
+  --color-primary-hover: #5a50ec;
+  --color-primary-soft: #e9e7fe;
+  --color-primary-foreground: #ffffff;
+
+  /* Neutrals */
+  --color-background: #f3f2fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f7f6fd;
+  --color-foreground: #16151d;
+  --color-muted-foreground: #6e6c80;
+  --color-border: #e4e2f4;
+  --color-input: #cfcbf7;
+
+  /* Lesson / status accents seen on the mockups */
+  --color-accent-orange: #ff9a5c;
+  --color-accent-green: #5ccf8a;
+  --color-accent-blue: #5aa7f5;
+  --color-accent-pink: #c63fd4;
+  --color-success: #22a55b;
+  --color-success-soft: #dff5e7;
+  --color-danger: #e5484d;
+  --color-danger-soft: #fde4e4;
+  --color-warning-soft: #fff0d9;
+
+  /* Rounded cards and controls */
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
+
+  --shadow-card: 0 8px 30px -12px rgb(76 66 200 / 0.18);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+    /* Soft violet gradient behind every screen */
+    background-image:
+      radial-gradient(60rem 40rem at 70% 10%, rgb(170 160 255 / 0.35), transparent 60%),
+      radial-gradient(50rem 40rem at 0% 100%, rgb(200 195 255 / 0.35), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+}

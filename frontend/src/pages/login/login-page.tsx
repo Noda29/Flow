@@ -1,0 +1,138 @@
+import { ArrowRight, Eye, EyeOff, Headset, LockKeyhole, Mail } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import { useLogin } from '@/api/generated/auth/auth'
+import { problemMessage } from '@/api/http'
+import { useAuth } from '@/auth/use-auth'
+import { Logo } from '@/components/layout/logo'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Mascot } from '@/components/mascot'
+
+/** docs/design/login.jpg — «С возвращением!» */
+export function LoginPage() {
+  const { token, signIn } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const from = (location.state as { from?: string } | null)?.from ?? '/'
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(true)
+  const [showPassword, setShowPassword] = useState(false)
+
+  const login = useLogin({
+    mutation: {
+      onSuccess: (res) => {
+        if (!res.accessToken) return
+        signIn(res.accessToken, remember)
+        navigate(from, { replace: true })
+      },
+    },
+  })
+
+  if (token) return <Navigate to={from} replace />
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    login.mutate({ data: { email: email.trim(), password, rememberMe: remember } })
+  }
+
+  const error =
+    login.isError &&
+    ((login.error.response?.status === 401 && 'Неверный логин или пароль') ||
+      problemMessage(login.error, 'Не удалось войти. Попробуйте ещё раз'))
+
+  return (
+    <div className="relative grid min-h-dvh place-items-center px-4 py-10">
+      <div className="pointer-events-none absolute bottom-6 left-6 hidden items-end gap-2 xl:flex">
+        <Mascot className="w-52" />
+        <div className="mb-40 -ml-6 rounded-card bg-surface px-4 py-3 text-sm shadow-card">
+          <p className="font-semibold text-primary">Привет!</p>
+          <p className="text-muted-foreground">
+            Твои проекты
+            <br />и материалы уже ждут тебя.
+          </p>
+        </div>
+      </div>
+
+      <main className="w-full max-w-md rounded-card bg-surface/85 p-6 shadow-card backdrop-blur sm:p-8">
+        <Logo />
+        <h1 className="mt-6 text-3xl font-extrabold tracking-tight sm:text-4xl">С возвращением!</h1>
+        <p className="mt-3 text-muted-foreground">
+          Войдите в своё пространство, чтобы продолжить обучение, работу с проектами и учебными материалами.
+        </p>
+
+        <form className="mt-6 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
+          <Input
+            icon={<Mail className="size-5" />}
+            type="email"
+            name="email"
+            autoComplete="username"
+            placeholder="Логин (email)"
+            aria-label="Логин"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <Input
+            icon={<LockKeyhole className="size-5" />}
+            type={showPassword ? 'text' : 'password'}
+            name="password"
+            autoComplete="current-password"
+            placeholder="Пароль"
+            aria-label="Пароль"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            trailing={
+              <button
+                type="button"
+                className="text-primary"
+                aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                onClick={() => setShowPassword((v) => !v)}
+              >
+                {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
+              </button>
+            }
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <label className="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-5 accent-primary"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              Запомнить меня
+            </label>
+            <span className="text-primary" title="Пароль восстанавливает куратор или администратор">
+              Забыли пароль?
+            </span>
+          </div>
+
+          {error && (
+            <p role="alert" className="rounded-control bg-danger-soft px-4 py-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
+
+          <Button type="submit" size="lg" className="mt-2" disabled={login.isPending || !email || !password}>
+            {login.isPending ? 'Входим…' : 'Войти в Flow'}
+            <ArrowRight className="size-5" />
+          </Button>
+        </form>
+
+        <div className="mt-6 flex items-start gap-3 text-sm">
+          <Headset className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
+          <p>
+            <span className="font-semibold">Проблемы со входом?</span>
+            <br />
+            <span className="text-muted-foreground">Свяжитесь с куратором или администрацией колледжа.</span>
+          </p>
+        </div>
+      </main>
+    </div>
+  )
+}
