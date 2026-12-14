@@ -110,6 +110,59 @@ class FeedApiIT {
                 .andExpect(jsonPath("$[0].score").value(2));
     }
 
+    @Test
+    void should_addListAndCountComments_when_commenting() throws Exception {
+        long post = publish(boris, "Пост");
+
+        as(anna, post("/api/feed/posts/" + post + "/comments"), "{\"text\": \"Первый\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.authorName").value("Анна"));
+        as(boris, post("/api/feed/posts/" + post + "/comments"), "{\"text\": \"Второй\"}")
+                .andExpect(status().isCreated());
+
+        as(anna, get("/api/feed/posts/" + post + "/comments"), null)
+                .andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items[0].body").value("Первый"))
+                .andExpect(jsonPath("$.items[1].authorName").value("Борис"));
+        as(anna, get("/api/feed?scope=ALL"), null)
+                .andExpect(jsonPath("$.items[0].comments").value(2));
+    }
+
+    @Test
+    void should_rejectBadComments_when_postMissingOrTextInvalid() throws Exception {
+        long post = publish(boris, "Пост");
+
+        as(anna, post("/api/feed/posts/999999/comments"), "{\"text\": \"a\"}").andExpect(status().isNotFound());
+        as(anna, get("/api/feed/posts/999999/comments"), null).andExpect(status().isNotFound());
+        as(anna, post("/api/feed/posts/" + post + "/comments"), "{\"text\": \"  \"}")
+                .andExpect(status().isBadRequest());
+        as(anna, post("/api/feed/posts/" + post + "/comments"), "{\"text\": \"" + "x".repeat(1001) + "\"}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void should_limitCommentDeletion_when_notAuthorOfCommentOrPost() throws Exception {
+        long post = publish(boris, "Пост Бориса");
+        long byAnna = comment(anna, post);
+        long byAnna2 = comment(anna, post);
+
+        as(vera, delete("/api/feed/comments/" + byAnna), null).andExpect(status().isForbidden());
+        as(anna, delete("/api/feed/comments/" + byAnna), null).andExpect(status().isNoContent());
+        as(boris, delete("/api/feed/comments/" + byAnna2), null).andExpect(status().isNoContent());
+        as(anna, delete("/api/feed/comments/" + byAnna), null).andExpect(status().isNotFound());
+        as(anna, get("/api/feed/posts/" + post + "/comments"), null)
+                .andExpect(jsonPath("$.total").value(0));
+    }
+
+    private long comment(long author, long post) throws Exception {
+        String response = as(author, post("/api/feed/posts/" + post + "/comments"), "{\"text\": \"Коммент\"}")
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return ((Number) JsonPath.read(response, "$.id")).longValue();
+    }
+
     private long publish(long author, String body) throws Exception {
         String response = as(author, post("/api/feed/posts"), "{\"body\": \"%s\"}".formatted(body))
                 .andExpect(status().isCreated())

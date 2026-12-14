@@ -40,6 +40,7 @@ class JdbcFeedStore implements FeedStore {
                             LIMIT :size OFFSET :offset)
                         SELECT pg.id, pg.author_id, u.full_name AS author_name, pg.body, pg.created_at,
                                count(l.user_id)                                  AS likes,
+                               (SELECT count(*) FROM post_comments c WHERE c.post_id = pg.id) AS comments,
                                coalesce(bool_or(l.user_id = :viewer), false)     AS liked_by_me
                         FROM page pg
                                  JOIN users u ON u.id = pg.author_id
@@ -58,6 +59,7 @@ class JdbcFeedStore implements FeedStore {
                         rs.getString("body"),
                         rs.getTimestamp("created_at").toInstant(),
                         rs.getLong("likes"),
+                        rs.getLong("comments"),
                         rs.getBoolean("liked_by_me")))
                 .list();
     }
