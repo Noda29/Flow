@@ -5,6 +5,7 @@ import {
   House,
   Lightbulb,
   ListChecks,
+  ShieldCheck,
   Star,
   Trophy,
   UsersRound,
@@ -31,4 +32,5 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/portfolio', label: 'Портфолио', icon: Star },
   { to: '/calendar', label: 'Календарь', icon: CalendarDays },
   { to: '/progress', label: 'Прогресс', icon: Trophy, area: 'progress' },
+  { to: '/admin', label: 'Администрирование', icon: ShieldCheck, area: 'admin' },
 ]

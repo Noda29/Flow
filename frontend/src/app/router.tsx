@@ -7,6 +7,7 @@ import { ComingSoonPage } from '@/pages/coming-soon-page'
 import { ListSkeleton } from '@/components/states'
 import { LoginPage } from '@/pages/login/login-page'
 import {
+  AdminPage,
   AssistantPage,
   CalendarPage,
   CommunityPage,
@@ -49,6 +50,10 @@ export const router = createBrowserRouter([
                 {page(<ProgressPage />)}
               </RequireRole>
             ),
+          },
+          {
+            path: 'admin/:tab?',
+            element: <RequireRole roles={ACCESS.admin}>{page(<AdminPage />)}</RequireRole>,
           },
           { path: 'tasks', element: page(<TasksPage />) },
           { path: 'notes', element: page(<NotesPage />) },
