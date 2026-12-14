@@ -6,6 +6,7 @@ import app.flow.TestcontainersConfiguration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,6 +31,12 @@ import org.springframework.test.context.ActiveProfiles;
 class DemoSeedIT {
 
     static final String ADMIN_EMAIL = "admin@flow.local";
+
+    /** Curator, three teachers, eight students. */
+    private static final long DEMO_USERS = 12;
+
+    private static final List<String> HONOUR_STUDENTS =
+            List.of("eldar@flow.edu", "begaim@flow.edu", "daudbek@flow.edu", "azamat@flow.edu");
 
     private static final List<String> TABLES = List.of(
             "study_groups",
@@ -63,7 +70,7 @@ class DemoSeedIT {
         assertThat(count("SELECT count(*) FROM study_groups WHERE code = 'D-23-2'"))
                 .isEqualTo(1);
         assertThat(count("SELECT count(*) FROM users WHERE email LIKE '%@flow.edu'"))
-                .isEqualTo(7);
+                .isEqualTo(DEMO_USERS);
         assertThat(count("SELECT count(*) FROM course_offerings")).isEqualTo(4);
         assertThat(count("SELECT count(*) FROM lessons")).isEqualTo(10);
         assertThat(count("SELECT count(*) FROM course_materials")).isEqualTo(9);
@@ -81,7 +88,7 @@ class DemoSeedIT {
     void should_createBothDemoUsersAndAdmin_when_adminConfiguredWithDemoProfile() {
         // Issue #28: the demo seeder fills users first, the admin must still be bootstrapped.
         assertThat(count("SELECT count(*) FROM users WHERE email LIKE '%@flow.edu'"))
-                .isEqualTo(7);
+                .isEqualTo(DEMO_USERS);
         assertThat(jdbc.sql("SELECT email FROM users WHERE role = 'ADMIN'")
                         .query(String.class)
                         .list())
@@ -110,6 +117,86 @@ class DemoSeedIT {
 
         assertThat(open).isPositive();
         assertThat(count("SELECT count(*) FROM task_risk_scores")).isEqualTo(open);
+    }
+
+    @Test
+    void should_assignNamedCurator_when_seeded() {
+        assertThat(jdbc.sql("""
+                        SELECT u.full_name FROM study_groups g JOIN users u ON u.id = g.curator_id
+                        WHERE g.code = 'D-23-2' AND u.email = 'curator@flow.edu' AND u.role = 'CURATOR'""").query(String.class).single()).isEqualTo("Нуриза Эльбакиева");
+    }
+
+    @Test
+    void should_letAidarTeachDatabasesAndOop_when_seeded() {
+        List<String> subjects = jdbc.sql("""
+                        SELECT s.name FROM course_offerings co
+                        JOIN subjects s ON s.id = co.subject_id
+                        JOIN users u ON u.id = co.teacher_id
+                        WHERE u.email = 'aidar@flow.edu' AND u.role = 'TEACHER' AND u.full_name = 'Айдар Асакеев'""").query(String.class).list();
+
+        assertThat(subjects).containsExactlyInAnyOrder("Базы данных", "Объектно-ориентированное программирование");
+        assertThat(count("""
+                        SELECT count(*) FROM lessons l JOIN users u ON u.id = l.teacher_id
+                        WHERE u.email = 'aidar@flow.edu'""")).isEqualTo(6);
+    }
+
+    @Test
+    void should_placeNewStudentsInDemoGroup_when_seeded() {
+        assertThat(jdbc.sql("""
+                        SELECT u.email FROM users u JOIN study_groups g ON g.id = u.group_id
+                        WHERE g.code = 'D-23-2' AND u.role = 'STUDENT'""").query(String.class).list())
+                .contains("student@flow.edu")
+                .containsAll(HONOUR_STUDENTS)
+                .hasSize(8);
+    }
+
+    @Test
+    void should_giveHonourStudentsFullScoreInEverySubject_when_seeded() {
+        // Per student and subject: share of done assignments and average score ratio, both in percent.
+        Map<String, String> perSubject = jdbc
+                .sql("""
+                        SELECT u.email || ' / ' || s.name AS cell,
+                               round(100.0 * count(*) FILTER (WHERE a.status = 'DONE') / count(*), 2) || ' / '
+                                   || round(100 * avg(a.score / t.max_score), 2) AS result
+                        FROM task_assignments a
+                        JOIN users u ON u.id = a.student_id
+                        JOIN tasks t ON t.id = a.task_id
+                        JOIN course_offerings co ON co.id = t.course_offering_id
+                        JOIN subjects s ON s.id = co.subject_id
+                        WHERE u.email IN (:emails)
+                        GROUP BY u.email, s.name""")
+                .param("emails", HONOUR_STUDENTS)
+                .query((rs, row) -> Map.entry(rs.getString("cell"), rs.getString("result")))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+
+        assertThat(perSubject).hasSize(HONOUR_STUDENTS.size() * 4);
+        assertThat(perSubject.values()).containsOnly("100.00 / 100.00");
+    }
+
+    @Test
+    void should_passHonourAssignmentsThroughEveryStatus_when_seeded() {
+        // TODO, IN_PROGRESS, SUBMITTED, DONE: four history rows per assignment, all written by the V5 trigger.
+        long assignments = count("""
+                SELECT count(*) FROM task_assignments a JOIN users u ON u.id = a.student_id
+                WHERE u.email IN ('eldar@flow.edu', 'begaim@flow.edu', 'daudbek@flow.edu', 'azamat@flow.edu')""");
+        long submittedThenDone = count("""
+                SELECT count(*) FROM task_status_history h
+                JOIN task_assignments a ON a.id = h.assignment_id
+                JOIN users u ON u.id = a.student_id
+                WHERE u.email IN ('eldar@flow.edu', 'begaim@flow.edu', 'daudbek@flow.edu', 'azamat@flow.edu')
+                  AND h.from_status = 'SUBMITTED' AND h.to_status = 'DONE'""");
+
+        assertThat(assignments).isEqualTo(12L * HONOUR_STUDENTS.size());
+        assertThat(submittedThenDone).isEqualTo(assignments);
+    }
+
+    @Test
+    void should_keepOpenDeadlinesForMainStudent_when_seeded() {
+        assertThat(count("""
+                        SELECT count(*) FROM task_assignments a JOIN users u ON u.id = a.student_id
+                        WHERE u.email = 'student@flow.edu' AND a.status <> 'DONE'""")).isPositive();
     }
 
     @Test
