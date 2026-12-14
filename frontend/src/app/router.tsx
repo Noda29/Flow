@@ -6,7 +6,7 @@ import { AppLayout } from '@/components/layout/app-layout'
 import { ComingSoonPage } from '@/pages/coming-soon-page'
 import { ListSkeleton } from '@/components/states'
 import { LoginPage } from '@/pages/login/login-page'
-import { DashboardPage, LearningPage, ProgressPage } from './lazy-pages'
+import { AdminPage, DashboardPage, LearningPage, ProgressPage } from './lazy-pages'
 
 const page = (node: ReactNode) => <Suspense fallback={<ListSkeleton rows={4} />}>{node}</Suspense>
 
@@ -39,6 +39,10 @@ export const router = createBrowserRouter([
                 {page(<ProgressPage />)}
               </RequireRole>
             ),
+          },
+          {
+            path: 'admin/:tab?',
+            element: <RequireRole roles={ACCESS.admin}>{page(<AdminPage />)}</RequireRole>,
           },
           { path: 'tasks', element: <ComingSoonPage title="Мои задачи" /> },
           { path: 'notes', element: <ComingSoonPage title="Идеи и заметки" /> },
