@@ -45,7 +45,9 @@ class GradingController {
     }
 
     @GetMapping("/grades")
-    @Operation(summary = "Итоговые результаты всех студентов группы (преподаватель курса)")
+    @Operation(
+            summary =
+                    "Итоговые результаты всех студентов группы (преподаватель курса или куратор группы, только чтение)")
     List<StudentGradeResponse> grades(@AuthenticationPrincipal Jwt jwt, @PathVariable Long courseId) {
         return service.courseGrades(userId(jwt), courseId).stream()
                 .map(StudentGradeResponse::from)

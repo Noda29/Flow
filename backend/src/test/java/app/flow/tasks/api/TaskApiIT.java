@@ -259,6 +259,34 @@ class TaskApiIT {
     }
 
     @Test
+    void should_showGradesReadOnly_when_curatorOfCourseGroup() throws Exception {
+        long group = jdbc.sql("select group_id from course_offerings where id = :c")
+                .param("c", course)
+                .query(Long.class)
+                .single();
+        long curator = curator("c@flow.kg", group);
+
+        as(curator, get("/api/courses/%d/grades".formatted(course)), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+        as(curator, put("/api/courses/%d/grading-policy".formatted(course)), "{\"method\": \"SIMPLE\"}")
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void should_return403OnGrades_when_curatorOfOtherGroup() throws Exception {
+        long otherGroup = id("insert into study_groups (code) values ('D-23-3') returning id");
+        long curator = curator("c2@flow.kg", otherGroup);
+
+        as(curator, get("/api/courses/%d/grades".formatted(course)), null).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void should_return403OnGrades_when_student() throws Exception {
+        as(anna, get("/api/courses/%d/grades".formatted(course)), null).andExpect(status().isForbidden());
+    }
+
+    @Test
     void should_describeEveryTaskEndpoint_when_openApiRequested() throws Exception {
         var spec = mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
         for (String path : new String[] {
@@ -320,6 +348,16 @@ class TaskApiIT {
                 .param("id", userId)
                 .query(String.class)
                 .single();
+    }
+
+    private long curator(String email, long group) {
+        long curator = id("insert into users (role, email, password_hash, full_name) "
+                + "values ('CURATOR', '%s', 'x', 'Куратор') returning id".formatted(email));
+        jdbc.sql("update study_groups set curator_id = :c where id = :g")
+                .param("c", curator)
+                .param("g", group)
+                .update();
+        return curator;
     }
 
     private long student(String email, String name, long group) {

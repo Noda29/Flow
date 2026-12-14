@@ -46,6 +46,7 @@ class GradingServiceTest {
     @BeforeEach
     void setUp() {
         when(learning.course(COURSE)).thenReturn(COURSE_VIEW);
+        when(learning.requireTaughtOrCuratedBy(COURSE, TEACHER)).thenReturn(COURSE_VIEW);
         when(learning.requireTaughtBy(COURSE, TEACHER)).thenReturn(COURSE_VIEW);
         when(people.studentIdsOfGroup(GROUP)).thenReturn(List.of(ANNA, BORIS));
         when(people.namesOf(any())).thenReturn(Map.of(ANNA, "Анна", BORIS, "Борис"));
@@ -121,5 +122,22 @@ class GradingServiceTest {
         verify(learning).requireStudiedBy(COURSE, anna);
         assertThat(grade.gradedWorks()).isZero();
         assertThat(grade.finalPercent()).isNull();
+    }
+
+    @Test
+    void should_gradeWholeGroup_when_curatorAsks() {
+        long curator = 5L;
+        when(learning.requireTaughtOrCuratedBy(COURSE, curator)).thenReturn(COURSE_VIEW);
+        when(policies.findById(COURSE)).thenReturn(Optional.empty());
+        when(tasks.findByCourseWithAssignments(COURSE)).thenReturn(List.of());
+
+        assertThat(service.courseGrades(curator, COURSE)).hasSize(2);
+    }
+
+    @Test
+    void should_refuseGrades_when_notTeacherNorCurator() {
+        when(learning.requireTaughtOrCuratedBy(COURSE, 9L)).thenThrow(new ForbiddenException("нет доступа"));
+
+        assertThatThrownBy(() -> service.courseGrades(9L, COURSE)).isInstanceOf(ForbiddenException.class);
     }
 }
