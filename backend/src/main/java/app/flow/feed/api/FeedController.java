@@ -1,6 +1,8 @@
 package app.flow.feed.api;
 
 import app.flow.feed.application.AuthorView;
+import app.flow.feed.application.CommentService;
+import app.flow.feed.application.CommentView;
 import app.flow.feed.application.FeedService;
 import app.flow.feed.domain.FeedPost;
 import app.flow.feed.domain.FeedScope;
@@ -34,9 +36,11 @@ import org.springframework.web.bind.annotation.RestController;
 class FeedController {
 
     private final FeedService service;
+    private final CommentService comments;
 
-    FeedController(FeedService service) {
+    FeedController(FeedService service, CommentService comments) {
         this.service = service;
+        this.comments = comments;
     }
 
     record PostRequest(@NotBlank @Size(max = 5000) String body) {}
@@ -44,10 +48,32 @@ class FeedController {
     record PostCreatedResponse(Long id) {}
 
     record FeedPostResponse(
-            Long id, Long authorId, String authorName, String body, Instant createdAt, long likes, boolean likedByMe) {
+            Long id,
+            Long authorId,
+            String authorName,
+            String body,
+            Instant createdAt,
+            long likes,
+            long comments,
+            boolean likedByMe) {
         static FeedPostResponse from(FeedPost p) {
             return new FeedPostResponse(
-                    p.id(), p.authorId(), p.authorName(), p.body(), p.createdAt(), p.likes(), p.likedByMe());
+                    p.id(),
+                    p.authorId(),
+                    p.authorName(),
+                    p.body(),
+                    p.createdAt(),
+                    p.likes(),
+                    p.comments(),
+                    p.likedByMe());
+        }
+    }
+
+    record CommentRequest(@NotBlank @Size(max = 1000) String text) {}
+
+    record CommentResponse(Long id, Long postId, Long authorId, String authorName, String body, Instant createdAt) {
+        static CommentResponse from(CommentView c) {
+            return new CommentResponse(c.id(), c.postId(), c.authorId(), c.authorName(), c.body(), c.createdAt());
         }
     }
 
@@ -91,6 +117,32 @@ class FeedController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void unlike(@AuthenticationPrincipal Jwt jwt, @PathVariable Long postId) {
         service.unlike(userId(jwt), postId);
+    }
+
+    @GetMapping("/posts/{postId}/comments")
+    @Operation(operationId = "listComments", summary = "Комментарии к посту, старые сверху (404, если поста нет)")
+    PageResponse<CommentResponse> comments(
+            @PathVariable Long postId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return PageResponse.from(comments.list(postId, page, size), CommentResponse::from);
+    }
+
+    @PostMapping("/posts/{postId}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(operationId = "addComment", summary = "Прокомментировать пост (404, если поста нет)")
+    CommentResponse addComment(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable Long postId, @Valid @RequestBody CommentRequest request) {
+        return CommentResponse.from(comments.add(userId(jwt), postId, request.text()));
+    }
+
+    @DeleteMapping("/comments/{commentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            operationId = "deleteComment",
+            summary = "Удалить комментарий: автор комментария или автор поста (иначе 403)")
+    void deleteComment(@AuthenticationPrincipal Jwt jwt, @PathVariable Long commentId) {
+        comments.delete(userId(jwt), commentId);
     }
 
     @PostMapping("/authors/{authorId}/follow")
