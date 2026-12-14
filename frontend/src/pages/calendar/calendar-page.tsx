@@ -17,7 +17,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { EVENT_SUBTYPE_LABELS, formatDayMonth, formatTimeRange, toIsoDate } from '@/lib/format'
+import { EVENT_SUBTYPE_LABELS, formatDayMonth, formatTime, formatTimeRange, toIsoDate } from '@/lib/format'
 import { groupByDay, itemTone, monthRange } from './calendar-helpers'
 
 const monthTitle = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' })
@@ -53,7 +53,7 @@ export function CalendarPage() {
           <Button variant="outline" size="icon" aria-label="Предыдущий месяц" onClick={() => shift(-1)}>
             <ChevronLeft className="size-4" />
           </Button>
-          <h2 className="text-lg font-semibold capitalize" aria-live="polite">
+          <h2 className="text-lg font-semibold first-letter:uppercase" aria-live="polite">
             {monthTitle.format(month)}
           </h2>
           <Button variant="outline" size="icon" aria-label="Следующий месяц" onClick={() => shift(1)}>
@@ -105,7 +105,7 @@ function ItemRow({ item, onEdit }: { item: CalendarItemResponse; onEdit: () => v
 
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-card bg-surface p-3 shadow-sm">
-      <span className="w-28 shrink-0 text-xs text-muted-foreground">{formatTimeRange(item.startsAt, item.endsAt)}</span>
+      <span className="w-28 shrink-0 text-xs text-muted-foreground">{item.startsAt === item.endsAt ? formatTime(item.startsAt) : formatTimeRange(item.startsAt, item.endsAt)}</span>
       <span className="min-w-0 flex-1 font-medium break-words">{item.title}</span>
       <Badge tone={itemTone(item)}>{EVENT_SUBTYPE_LABELS[item.subtype ?? ''] ?? item.subtype ?? 'Событие'}</Badge>
       {isEvent && (
