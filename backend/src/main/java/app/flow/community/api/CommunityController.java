@@ -38,9 +38,9 @@ class CommunityController {
         this.service = service;
     }
 
-    record ChatResponse(Long id, ChatKind kind, String title, String lastMessage, Instant lastMessageAt) {
+    record ChatResponse(Long id, ChatKind kind, String title, String lastMessage, Instant lastMessageAt, int unread) {
         static ChatResponse from(ChatView v) {
-            return new ChatResponse(v.id(), v.kind(), v.title(), v.lastMessage(), v.lastMessageAt());
+            return new ChatResponse(v.id(), v.kind(), v.title(), v.lastMessage(), v.lastMessageAt(), v.unread());
         }
     }
 
@@ -57,7 +57,7 @@ class CommunityController {
     record SendRequest(@NotBlank @Size(max = 2000) String body) {}
 
     @GetMapping
-    @Operation(summary = "Мои чаты: чаты групп и личные, сначала с недавними сообщениями")
+    @Operation(summary = "Мои чаты: чаты групп и личные, сначала с недавними сообщениями; unread: чужие непрочитанные")
     List<ChatResponse> chats(@AuthenticationPrincipal Jwt jwt) {
         return service.chats(userId(jwt)).stream().map(ChatResponse::from).toList();
     }
@@ -69,7 +69,9 @@ class CommunityController {
     }
 
     @GetMapping("/{chatId}/messages")
-    @Operation(summary = "Сообщения: без after последние, с after только новее (опрос раз в 4 с)")
+    @Operation(
+            summary = "Сообщения: без after последние, с after только новее (опрос раз в 4 с). "
+                    + "Помечает чат прочитанным до самого нового из возвращённых сообщений (сбрасывает unread)")
     List<MessageResponse> messages(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable Long chatId,
