@@ -105,6 +105,74 @@ class CommunityApiIT {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void should_countOnlyOthersMessagesAsUnread_andClearWhenChatOpened() throws Exception {
+        long chat = groupChatOf(anna);
+        send(boris, chat, "раз");
+        send(curator, chat, "два");
+        send(anna, chat, "мои не считаются");
+
+        as(anna, get("/api/community/chats"), null)
+                .andExpect(jsonPath("$[0].unread").value(2));
+        as(boris, get("/api/community/chats"), null)
+                .andExpect(jsonPath("$[0].unread").value(2));
+
+        as(anna, get("/api/community/chats/" + chat + "/messages"), null).andExpect(jsonPath("$", hasSize(3)));
+        as(anna, get("/api/community/chats"), null)
+                .andExpect(jsonPath("$[0].unread").value(0));
+        as(boris, get("/api/community/chats"), null)
+                .andExpect(jsonPath("$[0].unread").value(2));
+
+        send(boris, chat, "три");
+        as(anna, get("/api/community/chats"), null)
+                .andExpect(jsonPath("$[0].unread").value(1));
+    }
+
+    @Test
+    void should_countEverythingAsUnread_when_userHasNoMarkerYet() throws Exception {
+        long chat = groupChatOf(anna);
+        send(boris, chat, "раз");
+        send(boris, chat, "два");
+
+        as(anna, get("/api/community/chats"), null)
+                .andExpect(jsonPath("$[0].unread").value(2));
+    }
+
+    @Test
+    void should_keepUnreadPerChat_when_userHasGroupAndDirectChats() throws Exception {
+        long group = groupChatOf(anna);
+        long direct = directWith(anna, boris);
+        send(boris, direct, "лично");
+        send(boris, group, "всем");
+        send(boris, group, "всем ещё");
+
+        as(anna, get("/api/community/chats/" + group + "/messages"), null).andExpect(status().isOk());
+
+        as(anna, get("/api/community/chats"), null)
+                .andExpect(jsonPath("$[?(@.id == %d)].unread".formatted(group)).value(0))
+                .andExpect(jsonPath("$[?(@.id == %d)].unread".formatted(direct)).value(1));
+    }
+
+    @Test
+    void should_notMarkRead_when_nonMemberFetchesMessages() throws Exception {
+        long chat = groupChatOf(anna);
+        send(boris, chat, "привет");
+
+        as(outsider, get("/api/community/chats/" + chat + "/messages"), null).andExpect(status().isNotFound());
+
+        Integer markers = jdbc.sql("select count(*) from chat_read_markers where user_id = :u and chat_id = :c")
+                .param("u", outsider)
+                .param("c", chat)
+                .query(Integer.class)
+                .single();
+        assertThat(markers).isZero();
+    }
+
+    private void send(long user, long chat, String body) throws Exception {
+        as(user, post("/api/community/chats/" + chat + "/messages"), "{\"body\": \"%s\"}".formatted(body))
+                .andExpect(status().isCreated());
+    }
+
     private long groupChatOf(long user) throws Exception {
         String body = as(user, get("/api/community/chats"), null)
                 .andExpect(status().isOk())

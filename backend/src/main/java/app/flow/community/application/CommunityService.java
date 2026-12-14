@@ -5,6 +5,7 @@ import app.flow.community.domain.ChatFactory;
 import app.flow.community.domain.ChatKind;
 import app.flow.community.domain.ChatMessage;
 import app.flow.community.domain.ChatMessageRepository;
+import app.flow.community.domain.ChatReadRepository;
 import app.flow.community.domain.ChatRepository;
 import app.flow.identity.application.UserQueryService;
 import app.flow.identity.application.UserView;
@@ -35,6 +36,7 @@ public class CommunityService {
 
     private final ChatRepository chats;
     private final ChatMessageRepository messages;
+    private final ChatReadRepository reads;
     private final UserQueryService users;
     private final CourseQueryService courses;
     private final Clock clock;
@@ -43,11 +45,13 @@ public class CommunityService {
     public CommunityService(
             ChatRepository chats,
             ChatMessageRepository messages,
+            ChatReadRepository reads,
             UserQueryService users,
             CourseQueryService courses,
             Clock clock) {
         this.chats = chats;
         this.messages = messages;
+        this.reads = reads;
         this.users = users;
         this.courses = courses;
         this.clock = clock;
@@ -60,9 +64,9 @@ public class CommunityService {
         List<Chat> all = new ArrayList<>(groupChatsCreatingMissing(groups));
         all.addAll(chats.findDirectChatsOf(userId));
 
-        Map<Long, ChatMessage> last = messages
-                .findLastOfChats(all.stream().map(Chat::getId).toList())
-                .stream()
+        List<Long> chatIds = all.stream().map(Chat::getId).toList();
+        Map<Long, Integer> unread = reads.unreadCounts(userId, chatIds);
+        Map<Long, ChatMessage> last = messages.findLastOfChats(chatIds).stream()
                 .collect(Collectors.toMap(ChatMessage::getChatId, Function.identity()));
         Map<Long, String> groupCodes = courses.groupCodes(groups);
         Map<Long, String> names = names(all.stream()
@@ -81,7 +85,8 @@ public class CommunityService {
                             c.getKind(),
                             title,
                             m == null ? null : preview(m.getBody()),
-                            m == null ? null : m.getCreatedAt());
+                            m == null ? null : m.getCreatedAt(),
+                            unread.getOrDefault(c.getId(), 0));
                 })
                 .sorted(Comparator.comparing(
                         ChatView::lastMessageAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder())))
@@ -105,8 +110,11 @@ public class CommunityService {
                 .getId();
     }
 
-    /** Without {@code afterId}: the latest messages; with it: only newer ones (polling every few seconds). */
-    @Transactional(readOnly = true)
+    /**
+     * Without {@code afterId}: the latest messages; with it: only newer ones (polling every few seconds). Fetching
+     * marks the chat as read up to the newest message returned, so an open chat never shows a badge.
+     */
+    @Transactional
     public List<MessageView> messages(Long userId, Long chatId, Long afterId, int limit) {
         if (limit < 1 || limit > MAX_MESSAGES) {
             throw new IllegalArgumentException("limit must be between 1 and " + MAX_MESSAGES);
@@ -114,6 +122,10 @@ public class CommunityService {
         requireMember(userId, chatId);
         List<ChatMessage> found =
                 afterId == null ? messages.findLatest(chatId, limit) : messages.findAfter(chatId, afterId, limit);
+        found.stream()
+                .mapToLong(ChatMessage::getId)
+                .max()
+                .ifPresent(newest -> reads.advance(chatId, userId, newest, clock.instant()));
         Map<Long, String> names =
                 names(found.stream().map(ChatMessage::getAuthorId).collect(Collectors.toSet()));
         return found.stream().map(m -> view(m, names)).toList();
