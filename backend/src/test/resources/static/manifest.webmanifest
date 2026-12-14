@@ -1,0 +1,6 @@
+{
+  "name": "FLOW test manifest",
+  "short_name": "FLOW",
+  "start_url": "/",
+  "display": "standalone"
+}

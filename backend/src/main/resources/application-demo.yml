@@ -1,0 +1,6 @@
+# Profile "demo": fills an empty database with a demo group D-23-2 (see app.flow.demo.DemoDataSeeder).
+# All demo data is synthetic. Combine with another profile, e.g. --spring.profiles.active=local,demo.
+flow:
+  demo:
+    # Shared password of every demo user (@flow.edu). Demo-only; override with FLOW_DEMO_PASSWORD if needed.
+    password: ${FLOW_DEMO_PASSWORD:Demo12345!}

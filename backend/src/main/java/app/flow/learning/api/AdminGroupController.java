@@ -35,7 +35,7 @@ class AdminGroupController {
     }
 
     @GetMapping
-    @Operation(summary = "Список групп (по коду)")
+    @Operation(operationId = "adminGroups", summary = "Список групп (по коду)")
     PageResponse<GroupResponse> list(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -44,7 +44,7 @@ class AdminGroupController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Создать группу")
+    @Operation(operationId = "createGroup", summary = "Создать группу")
     GroupResponse create(@Valid @RequestBody CreateGroupRequest request) {
         return GroupResponse.from(service.create(request.code()));
     }
@@ -57,7 +57,7 @@ class AdminGroupController {
 
     @DeleteMapping("/{groupId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Удалить пустую группу (409, если в ней есть студенты или курсы)")
+    @Operation(operationId = "deleteGroup", summary = "Удалить пустую группу (409, если в ней есть студенты или курсы)")
     void delete(@PathVariable Long groupId) {
         service.delete(groupId);
     }

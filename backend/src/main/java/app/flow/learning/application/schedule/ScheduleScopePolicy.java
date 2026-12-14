@@ -17,4 +17,15 @@ public interface ScheduleScopePolicy {
      * @throws app.flow.shared.error.ForbiddenException if the viewer may not see the requested group
      */
     ScheduleScope resolve(UserView viewer, Long requestedGroupId);
+
+    /**
+     * Scope used to decide whether the viewer may read the content of one course (e.g. its materials): by default the
+     * viewer's own default view, so whoever sees the course in "my courses" also sees its content. Never throws for a
+     * foreign course: the caller checks {@link ScheduleScope#covers} and answers 403 itself.
+     *
+     * @param courseGroupId group of the course being opened
+     */
+    default ScheduleScope courseScope(UserView viewer, Long courseGroupId) {
+        return resolve(viewer, null);
+    }
 }

@@ -34,7 +34,7 @@ class AdminCourseController {
     }
 
     @GetMapping
-    @Operation(summary = "Список курсов (по группе, затем предмету)")
+    @Operation(operationId = "adminCourses", summary = "Список курсов (по группе, затем предмету)")
     PageResponse<CourseResponse> list(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -43,7 +43,7 @@ class AdminCourseController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Создать курс: группа + предмет + преподаватель")
+    @Operation(operationId = "createCourse", summary = "Создать курс: группа + предмет + преподаватель")
     CourseResponse create(@Valid @RequestBody CreateCourseRequest request) {
         return CourseResponse.from(service.create(request.groupId(), request.subjectId(), request.teacherId()));
     }
@@ -56,7 +56,7 @@ class AdminCourseController {
 
     @DeleteMapping("/{courseId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Удалить курс без занятий (409, если у курса есть занятия)")
+    @Operation(operationId = "deleteCourse", summary = "Удалить курс без занятий (409, если у курса есть занятия)")
     void delete(@PathVariable Long courseId) {
         service.delete(courseId);
     }

@@ -62,6 +62,17 @@ class CalendarServiceTest {
     }
 
     @Test
+    void should_rejectAsBadRequest_when_groupEventHasNoGroup() {
+        // Every role, including those whose managed-group set is empty (immutable sets reject contains(null)).
+        for (Long user : new Long[] {7L, 5L, 1L}) {
+            assertThatThrownBy(() -> service.create(user, command(EventScope.GROUP, null)))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("groupId");
+        }
+        verify(events, never()).save(any());
+    }
+
+    @Test
     void should_letOnlyAdminPublishCollegeEvents_when_scopeCollege() {
         assertThat(service.create(1L, command(EventScope.COLLEGE, null)).scope())
                 .isEqualTo(EventScope.COLLEGE);

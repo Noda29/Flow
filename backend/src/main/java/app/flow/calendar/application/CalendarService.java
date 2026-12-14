@@ -79,6 +79,10 @@ public class CalendarService {
         if (command.scope() == null) {
             throw new IllegalArgumentException("scope must not be null");
         }
+        // Checked before the permission table: immutable sets throw NullPointerException on contains(null).
+        if (command.scope() == EventScope.GROUP && command.groupId() == null) {
+            throw new IllegalArgumentException("groupId is required for GROUP events");
+        }
         if (!mayPublish.get(command.scope()).test(audiences.of(userId), command.groupId())) {
             throw new ForbiddenException("Нет прав создавать события вида " + command.scope());
         }

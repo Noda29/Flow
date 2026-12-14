@@ -75,6 +75,7 @@ class FeedController {
 
     @DeleteMapping("/posts/{postId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(operationId = "deletePost", summary = "Удалить свой пост (403, если автор другой)")
     void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Long postId) {
         service.delete(userId(jwt), postId);
     }

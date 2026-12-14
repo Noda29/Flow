@@ -11,7 +11,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import app.flow.IntegrationTest;
 import app.flow.TestTokens;
+import app.flow.assistant.application.AssistantRequest;
 import app.flow.config.JwtProperties;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -103,6 +106,22 @@ class AssistantApiIT {
         as(student, post("/api/assistant/actions/make-plan"), "{\"params\": {\"mode\": \"FASTEST\"}}")
                 .andExpect(status().isBadRequest());
         as(student, get("/api/assistant/plan?days=40"), null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void should_return400_when_paramsNullTooManyOrTooLong() throws Exception {
+        as(student, post("/api/assistant/actions/make-plan"), "{\"params\": {\"days\": null}}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors").exists());
+
+        String eleven = IntStream.rangeClosed(0, AssistantRequest.MAX_PARAMS)
+                .mapToObj(i -> "\"p%d\": \"v\"".formatted(i))
+                .collect(Collectors.joining(", ", "{\"params\": {", "}}"));
+        as(student, post("/api/assistant/actions/make-plan"), eleven).andExpect(status().isBadRequest());
+
+        String longValue = "x".repeat(AssistantRequest.MAX_VALUE_LENGTH + 1);
+        as(student, post("/api/assistant/actions/make-plan"), "{\"params\": {\"mode\": \"%s\"}}".formatted(longValue))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
