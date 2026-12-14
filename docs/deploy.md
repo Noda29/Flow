@@ -2,7 +2,7 @@
 
 Документ описывает продакшн-сборку и деплой FLOW. В продакшне проект работает по схеме **один контейнер — один URL**: собранный фронтенд упаковывается внутрь Spring Boot JAR (`src/main/resources/static`) и раздаётся с того же домена, что и `/api/**`.
 
-Автоматическая проверка сборки настроена в [.github/workflows/ci.yml](../.github/workflows/ci.yml): на каждый PR и push в `main` сначала выполняется `Backend verify` (`./mvnw verify`), а затем `Docker build` (сборка `./Dockerfile`). Джоба `frontend` подготовлена, но закомментирована до мержа фронтенда (см. раздел 4).
+Автоматическая проверка сборки настроена в [.github/workflows/ci.yml](../.github/workflows/ci.yml): на каждый PR и push в `main` параллельно выполняются `Backend verify` (`./mvnw verify`) и `Frontend lint, test, build` (`npm run lint`, `npm test`, `npm run build`), а после того как обе джобы зелёные, выполняется `Docker build` (сборка `./Dockerfile` и скан образа Trivy). Подробности в разделе 4.
 
 ---
 
@@ -102,37 +102,32 @@ curl -fsS https://<ваш-домен>/actuator/health
 
 ---
 
-## 3. Как включить сборку фронтенда в `Dockerfile`
+## 3. Сборка образа: фронтенд внутри JAR
 
-Сейчас в [Dockerfile](../Dockerfile) стадия сборки React закомментирована, так как папки `frontend/` ещё нет в `main`. Когда фронтенд будет влит в `main` (в корне появятся `frontend/package.json` и `frontend/package-lock.json`):
+[Dockerfile](../Dockerfile) собирает образ в три стадии:
 
-1. Откройте [Dockerfile](../Dockerfile) и раскомментируйте **стадию 1 (`frontend`)**:
-
-   ```dockerfile
-   # --- 1. Frontend: frontend/ -> dist ------------------------------------------------------------------------------
-   FROM node:22-alpine AS frontend
-   WORKDIR /app/frontend
-   COPY frontend/package.json frontend/package-lock.json ./
-   RUN npm ci
-   COPY frontend/ ./
-   RUN npm run build
-   ```
-
-2. В **стадии 2 (`backend`)** раскомментируйте копирование собранной статики в ресурсы Spring Boot:
+1. **`frontend`** (`node:22-alpine`): `npm ci` по `frontend/package-lock.json`, затем `npm run build` (`tsc -b && vite build`). Результат — статика в `/app/frontend/dist`. Alpine здесь допустим: из этой стадии в итоговый образ попадают только статические файлы.
+2. **`backend`** (`eclipse-temurin` JDK, Ubuntu Noble): собранная статика копируется в ресурсы Spring Boot, после чего собирается JAR:
 
    ```dockerfile
    COPY --from=frontend /app/frontend/dist src/main/resources/static
    ```
 
-3. Удалите оба комментария `# TODO: uncomment when frontend/ is merged.` и проверьте сборку локально:
+3. **Runtime** (`eclipse-temurin` JRE на glibc, так как нативная библиотека ONNX Runtime не загружается на musl/Alpine): в образе только `app.jar`, процесс работает от непривилегированного пользователя `flow`.
+
+`node_modules` и `dist` исключены в [.dockerignore](../.dockerignore), поэтому в контексте сборки не оказываются локальные артефакты с Windows: зависимости всегда ставятся заново внутри контейнера.
+
+Проверка локально:
+
+1. Соберите образ из корня репозитория:
 
    ```bash
    docker build -t flow .
    ```
 
-4. После запуска контейнера убедитесь, что корень `/` отдаёт `index.html`, переходы по SPA-маршрутам (например, `/tasks`) работают при обновлении страницы, а запросы к `/api/**` и `/actuator/health` продолжают отвечать как раньше.
+2. После запуска контейнера убедитесь, что корень `/` отдаёт `index.html`, переходы по SPA-маршрутам (например, `/tasks`) работают при обновлении страницы, а запросы к `/api/**` и `/actuator/health` продолжают отвечать как раньше.
 
-5. Проверьте PWA-манифест: он должен отдаваться как файл (без пересылки на `index.html`) с правильным типом:
+3. Проверьте PWA-манифест: он должен отдаваться как файл (без пересылки на `index.html`) с правильным типом:
 
    ```bash
    curl -sI http://localhost:8080/manifest.webmanifest
@@ -141,11 +136,16 @@ curl -fsS https://<ваш-домен>/actuator/health
 
    Тип для расширения `webmanifest` регистрирует `WebServerConfig` (стандартные MIME-маппинги Spring Boot его не знают), поведение закреплено тестом `PwaManifestIT`.
 
-## 4. Как включить фронтенд-джобу в CI
+## 4. CI: джобы и порядок
 
-В [.github/workflows/ci.yml](../.github/workflows/ci.yml) джоба `frontend` (Node 22, кэш npm, `working-directory: frontend`, шаги `npm ci` → `npm run lint` → `npm test` → `npm run build`) лежит закомментированной, так как без папки `frontend/` она бы падала. После мержа `feat/fe-core` в `main`:
+В [.github/workflows/ci.yml](../.github/workflows/ci.yml) три джобы:
 
-1. Раскомментируйте блок `frontend:` и удалите комментарий `# TODO: uncomment when feat/fe-core ...`.
-2. Замените `actions/setup-node@<commit-sha>` на полный SHA коммита актуального релиза (тег оставьте в комментарии), как у остальных actions.
-3. Добавьте `frontend` в зависимости сборки образа: `needs: [backend, frontend]` у джобы `docker-build`.
-4. Сделайте `Frontend lint, test, build` обязательной проверкой в правилах защиты ветки `main` на GitHub.
+| Джоба | Что делает |
+| --- | --- |
+| `Backend verify` | `./mvnw verify`: юнит- и интеграционные тесты (Testcontainers), ArchUnit, Spotless, JaCoCo. |
+| `Frontend lint, test, build` | Node 22 (как в стадии `frontend` Dockerfile), кэш npm, `working-directory: frontend`: `npm ci` → `npm run lint` (oxlint) → `npm test` (vitest) → `npm run build` (`tsc -b && vite build`). |
+| `Docker build` | `needs: [backend, frontend]`: запускается только после двух зелёных джоб, собирает `./Dockerfile` без публикации и сканирует образ Trivy (падает на CRITICAL-уязвимостях, для которых уже есть исправление). |
+
+Все сторонние actions, включая `actions/setup-node`, закреплены полным SHA коммита (тег указан в комментарии). При обновлении SHA и комментарий меняются вместе.
+
+Чтобы CI действительно блокировал мерж, в правилах защиты ветки `main` на GitHub (`Settings → Branches` / `Rules`) обязательными проверками должны быть отмечены все три джобы, включая `Frontend lint, test, build`. Это настройка репозитория, а не файла, её нужно включить вручную.

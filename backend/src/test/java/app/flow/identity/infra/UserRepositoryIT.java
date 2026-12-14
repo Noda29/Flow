@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import app.flow.IntegrationTest;
 import app.flow.identity.domain.Admin;
 import app.flow.identity.domain.Curator;
+import app.flow.identity.domain.Role;
 import app.flow.identity.domain.Student;
 import app.flow.identity.domain.Teacher;
 import app.flow.identity.domain.User;
@@ -112,6 +113,16 @@ class UserRepositoryIT {
 
         assertThat(users.existsByEmail("Admin@FLOW.kg")).isTrue();
         assertThat(users.existsByEmail("other@flow.kg")).isFalse();
+    }
+
+    @Test
+    void should_reportAdminExists_when_adminSaved() {
+        users.save(new Teacher("t@flow.kg", HASH, "Преподаватель", "Кафедра ИТ", NOW));
+        users.save(new Admin("admin@flow.kg", HASH, "Админ", NOW));
+        flushAndClear();
+
+        assertThat(users.existsByRole(Role.ADMIN)).isTrue();
+        assertThat(users.existsByRole(Role.TEACHER)).isTrue();
     }
 
     // The checks below bypass Java invariants on purpose: they prove the database protects itself.
