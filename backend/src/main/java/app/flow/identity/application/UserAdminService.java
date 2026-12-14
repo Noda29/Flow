@@ -68,14 +68,21 @@ public class UserAdminService {
     }
 
     /**
-     * Creates the very first administrator, but only while the database has no users at all. Safe to call on every
-     * startup.
+     * Creates the initial administrator unless an account with role {@link Role#ADMIN} already exists. Safe to call on
+     * every startup. Checks for an admin rather than for an empty {@code users} table, because other startup runners
+     * (e.g. the demo seeder) may create non-admin users first.
+     *
+     * <p>If the email already belongs to a non-admin account, nothing is created: the startup must not fail on it.
      *
      * @return {@code true} if the admin was created
      */
     @Transactional
     public boolean createInitialAdmin(String email, String rawPassword) {
-        if (users.count() > 0) {
+        if (users.existsByRole(Role.ADMIN)) {
+            return false;
+        }
+        if (email != null && users.existsByEmail(email.strip())) {
+            log.warn("Initial admin not created: the email is already used by a non-admin account");
             return false;
         }
         create(new CreateUserCommand(email, rawPassword, INITIAL_ADMIN_NAME, Role.ADMIN, null, null));

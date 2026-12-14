@@ -16,11 +16,20 @@ import org.springframework.test.context.ActiveProfiles;
 /**
  * The demo profile seeds a complete college on startup. Own profile set = own Spring context and own PostgreSQL
  * container, so the demo data never leaks into the other ITs.
+ *
+ * <p>The admin properties stand in for {@code FLOW_ADMIN_EMAIL} / {@code FLOW_ADMIN_PASSWORD} (the {@code test}
+ * profile blanks them, and inline test properties take precedence over it).
  */
-@SpringBootTest
+@SpringBootTest(
+        properties = {
+            "flow.bootstrap.admin.email=" + DemoSeedIT.ADMIN_EMAIL,
+            "flow.bootstrap.admin.password=admin-password-1"
+        })
 @ActiveProfiles({"test", "demo"})
 @Import(TestcontainersConfiguration.class)
 class DemoSeedIT {
+
+    static final String ADMIN_EMAIL = "admin@flow.local";
 
     private static final List<String> TABLES = List.of(
             "study_groups",
@@ -66,6 +75,17 @@ class DemoSeedIT {
         assertThat(count("SELECT count(*) FROM notes")).isEqualTo(4);
         assertThat(count("SELECT count(*) FROM posts")).isEqualTo(3);
         assertThat(count("SELECT count(*) FROM calendar_events")).isEqualTo(2);
+    }
+
+    @Test
+    void should_createBothDemoUsersAndAdmin_when_adminConfiguredWithDemoProfile() {
+        // Issue #28: the demo seeder fills users first, the admin must still be bootstrapped.
+        assertThat(count("SELECT count(*) FROM users WHERE email LIKE '%@flow.edu'"))
+                .isEqualTo(7);
+        assertThat(jdbc.sql("SELECT email FROM users WHERE role = 'ADMIN'")
+                        .query(String.class)
+                        .list())
+                .containsExactly(ADMIN_EMAIL);
     }
 
     @Test
