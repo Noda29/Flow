@@ -66,41 +66,43 @@ jobs:
             backend/target/failsafe-reports/
           retention-days: 7
 
-  # TODO: uncomment when feat/fe-core (frontend/) is merged into main, and add "frontend" to docker-build.needs.
-  # actions/setup-node: pin to the full commit SHA of the release tag, as for the other actions above.
-  # frontend:
-  #   name: Frontend lint, test, build
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 15
-  #   defaults:
-  #     run:
-  #       working-directory: frontend
-  #   steps:
-  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-  #
-  #     - uses: actions/setup-node@<commit-sha> # v4.x.y
-  #       with:
-  #         node-version: '22'
-  #         cache: npm
-  #         cache-dependency-path: frontend/package-lock.json
-  #
-  #     - name: Install dependencies
-  #       run: npm ci
-  #
-  #     - name: Lint
-  #       run: npm run lint
-  #
-  #     - name: Unit tests
-  #       run: npm test
-  #
-  #     # tsc -b && vite build
-  #     - name: Build
-  #       run: npm run build
+  frontend:
+    name: Frontend lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          # Same major version as the node:22-alpine stage in the Dockerfile.
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # oxlint
+      - name: Lint
+        run: npm run lint
+
+      # vitest run
+      - name: Unit tests
+        run: npm test
+
+      # tsc -b && vite build
+      - name: Build
+        run: npm run build
 
   docker-build:
     name: Docker build
-    # Runs only after "Backend verify" is green, so a broken Dockerfile cannot reach main.
-    needs: backend
+    # Runs only after "Backend verify" and "Frontend lint, test, build" are green,
+    # so a broken Dockerfile or frontend cannot reach main.
+    needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
