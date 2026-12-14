@@ -10,7 +10,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Solves the bootstrap problem: only an admin can create users, so the first admin comes from environment variables.
- * Runs on every startup, but creates the admin only while the {@code users} table is empty.
+ * Runs on every startup, but creates the admin only while no account with role ADMIN exists, so it works no matter
+ * which other runners (e.g. the demo seeder) have already added users.
  */
 @Component
 @EnableConfigurationProperties(AdminBootstrapProperties.class)
@@ -39,7 +40,7 @@ class AdminBootstrapRunner implements ApplicationRunner {
         if (userAdminService.createInitialAdmin(properties.email(), properties.password())) {
             log.info("Initial admin created");
         } else {
-            log.info("Initial admin skipped: users already exist");
+            log.info("Initial admin skipped: an administrator already exists or the email is taken");
         }
     }
 }

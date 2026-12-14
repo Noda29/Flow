@@ -93,8 +93,8 @@ class UserAdminServiceTest {
     }
 
     @Test
-    void should_createAdmin_when_noUsersYet() {
-        when(users.count()).thenReturn(0L);
+    void should_createAdmin_when_noAdminYet() {
+        when(users.existsByRole(Role.ADMIN)).thenReturn(false);
 
         boolean created = service.createInitialAdmin("root@flow.kg", "password1");
 
@@ -106,10 +106,33 @@ class UserAdminServiceTest {
     }
 
     @Test
-    void should_doNothing_when_usersAlreadyExist() {
-        when(users.count()).thenReturn(3L);
+    void should_createAdmin_when_onlyNonAdminUsersExist() {
+        // Issue #28: the demo seeder may fill the users table before the bootstrap runner starts.
+        when(users.count()).thenReturn(7L);
+        when(users.existsByRole(Role.ADMIN)).thenReturn(false);
 
         boolean created = service.createInitialAdmin("root@flow.kg", "password1");
+
+        assertThat(created).isTrue();
+        verify(users).save(any(Admin.class));
+    }
+
+    @Test
+    void should_doNothing_when_adminAlreadyExists() {
+        when(users.existsByRole(Role.ADMIN)).thenReturn(true);
+
+        boolean created = service.createInitialAdmin("root@flow.kg", "password1");
+
+        assertThat(created).isFalse();
+        verify(users, never()).save(any());
+    }
+
+    @Test
+    void should_doNothing_when_emailTakenByNonAdmin() {
+        when(users.existsByRole(Role.ADMIN)).thenReturn(false);
+        when(users.existsByEmail("curator@flow.edu")).thenReturn(true);
+
+        boolean created = service.createInitialAdmin("curator@flow.edu", "password1");
 
         assertThat(created).isFalse();
         verify(users, never()).save(any());
