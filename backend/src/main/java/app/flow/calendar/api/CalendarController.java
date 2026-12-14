@@ -6,6 +6,7 @@ import app.flow.calendar.application.EventView;
 import app.flow.calendar.domain.CalendarItem;
 import app.flow.calendar.domain.EventScope;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -44,10 +45,18 @@ class CalendarController {
     }
 
     record CalendarItemResponse(
-            String itemType, Long sourceId, String title, String subtype, Instant startsAt, Instant endsAt) {
+            String itemType,
+            Long sourceId,
+            String title,
+            String subtype,
+            Instant startsAt,
+            Instant endsAt,
+
+            @Schema(nullable = true, description = "Описание события; null для занятий и дедлайнов")
+            String description) {
         static CalendarItemResponse from(CalendarItem i) {
             return new CalendarItemResponse(
-                    i.itemType(), i.sourceId(), i.title(), i.subtype(), i.startsAt(), i.endsAt());
+                    i.itemType(), i.sourceId(), i.title(), i.subtype(), i.startsAt(), i.endsAt(), i.description());
         }
     }
 
