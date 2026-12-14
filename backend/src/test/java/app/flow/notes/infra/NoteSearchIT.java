@@ -43,36 +43,86 @@ class NoteSearchIT {
 
     @Test
     void should_listOwnNotesRecentlyEditedFirst_when_noQuery() {
-        List<NoteSummary> found = search.find(anna, null, 0, 10);
+        List<NoteSummary> found = search.find(anna, null, null, 0, 10);
 
         assertThat(found)
                 .extracting(NoteSummary::title)
                 .containsExactly("Скидка 100%", "Список дел", "Типографика: кегль");
-        assertThat(search.count(anna, " ")).isEqualTo(3);
+        assertThat(search.count(anna, " ", null)).isEqualTo(3);
     }
 
     @Test
     void should_findSubstringInTitleOrContentIgnoringCase_when_queried() {
-        assertThat(search.find(anna, "КЕГЛЬ", 0, 10))
+        assertThat(search.find(anna, "КЕГЛЬ", null, 0, 10))
                 .extracting(NoteSummary::title)
                 .containsExactly("Типографика: кегль");
-        assertThat(search.find(anna, "шрифты", 0, 10))
+        assertThat(search.find(anna, "шрифты", null, 0, 10))
                 .extracting(NoteSummary::title)
                 .containsExactly("Скидка 100%");
     }
 
     @Test
     void should_treatPercentAsText_when_queried() {
-        assertThat(search.find(anna, "100%", 0, 10))
+        assertThat(search.find(anna, "100%", null, 0, 10))
                 .extracting(NoteSummary::title)
                 .containsExactly("Скидка 100%");
-        assertThat(search.find(anna, "%", 0, 10)).hasSize(1);
-        assertThat(search.count(anna, "_")).isZero();
+        assertThat(search.find(anna, "%", null, 0, 10)).hasSize(1);
+        assertThat(search.count(anna, "_", null)).isZero();
     }
 
     @Test
     void should_pageResults_when_moreThanPageSize() {
-        assertThat(search.find(anna, null, 1, 2)).extracting(NoteSummary::title).containsExactly("Типографика: кегль");
+        assertThat(search.find(anna, null, null, 1, 2))
+                .extracting(NoteSummary::title)
+                .containsExactly("Типографика: кегль");
+    }
+
+    @Test
+    void should_listPinnedFirstThenRecent_when_pinned() {
+        pin("Список дел");
+
+        assertThat(search.find(anna, null, null, 0, 10))
+                .extracting(NoteSummary::title)
+                .containsExactly("Список дел", "Скидка 100%", "Типографика: кегль");
+        assertThat(search.find(anna, null, null, 0, 10).get(0).pinned()).isTrue();
+    }
+
+    @Test
+    void should_filterByTagAndExposeTags_when_tagGiven() {
+        tag("Типографика: кегль", "ux", "шрифты");
+        tag("Скидка 100%", "шрифты");
+        tag("Кегль Бориса", "шрифты");
+
+        List<NoteSummary> found = search.find(anna, null, "шрифты", 0, 10);
+
+        assertThat(found).extracting(NoteSummary::title).containsExactly("Скидка 100%", "Типографика: кегль");
+        assertThat(found.get(1).tags()).containsExactly("ux", "шрифты");
+        assertThat(found.get(0).tags()).containsExactly("шрифты");
+        assertThat(search.count(anna, null, "шрифты")).isEqualTo(2);
+        assertThat(search.find(anna, null, "ux", 0, 10)).hasSize(1);
+        assertThat(search.find(anna, null, "нет", 0, 10)).isEmpty();
+        assertThat(search.find(anna, "кегль", "шрифты", 0, 10)).hasSize(1);
+        assertThat(search.find(anna, "скидка", "ux", 0, 10)).isEmpty();
+    }
+
+    @Test
+    void should_returnEmptyTags_when_untagged() {
+        assertThat(search.find(anna, "дел", null, 0, 10).get(0).tags()).isEmpty();
+    }
+
+    private void pin(String title) {
+        jdbc.sql("update notes set pinned = true where title = :t")
+                .param("t", title)
+                .update();
+    }
+
+    private void tag(String title, String... tags) {
+        for (String tag : tags) {
+            jdbc.sql("insert into note_tags (note_id, tag) select id, :tag from notes where title = :t")
+                    .param("tag", tag)
+                    .param("t", title)
+                    .update();
+        }
     }
 
     private long student(String email, long group) {

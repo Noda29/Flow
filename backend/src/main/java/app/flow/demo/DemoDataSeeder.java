@@ -332,11 +332,34 @@ public class DemoDataSeeder {
 
     private void seedCampus(People p, Courses c) {
         Long main = p.main();
-        notes.create(main, "Ключи и связи", "PK уникален и не NULL, FK ссылается на PK другой таблицы.", c.db());
-        notes.create(main, "Принципы SOLID", "S — одна причина для изменения, O — расширяем, а не правим.", c.oop());
-        notes.create(main, "Таблица производных", "(x^n)' = n·x^(n-1); (sin x)' = cos x; (e^x)' = e^x.", c.math());
         notes.create(
-                main, "План на неделю", "Сдать ER-диаграмму, подготовиться к экзамену по ООП, оплатить учёбу.", null);
+                main,
+                "Ключи и связи",
+                "PK уникален и не NULL, FK ссылается на PK другой таблицы.",
+                c.db(),
+                true,
+                List.of("бд"));
+        notes.create(
+                main,
+                "Принципы SOLID",
+                "S — одна причина для изменения, O — расширяем, а не правим.",
+                c.oop(),
+                false,
+                List.of("ооп"));
+        notes.create(
+                main,
+                "Таблица производных",
+                "(x^n)' = n·x^(n-1); (sin x)' = cos x; (e^x)' = e^x.",
+                c.math(),
+                false,
+                List.of("математика"));
+        notes.create(
+                main,
+                "План на неделю",
+                "Сдать ER-диаграмму, подготовиться к экзамену по ООП, оплатить учёбу.",
+                null,
+                false,
+                List.of());
 
         Long announcement = feed.publish(
                 p.ivanova(),

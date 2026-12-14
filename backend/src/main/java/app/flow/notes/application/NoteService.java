@@ -8,10 +8,12 @@ import app.flow.notes.domain.Note;
 import app.flow.notes.domain.NoteRepository;
 import app.flow.notes.domain.NoteSearch;
 import app.flow.notes.domain.NoteSummary;
+import app.flow.notes.domain.NoteTags;
 import app.flow.shared.application.PageResult;
 import app.flow.shared.error.ForbiddenException;
 import app.flow.shared.error.NotFoundException;
 import java.time.Clock;
+import java.util.Collection;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,8 +37,13 @@ public class NoteService {
     }
 
     @Transactional(readOnly = true)
-    public PageResult<NoteSummary> list(Long ownerId, String text, int page, int size) {
-        return new PageResult<>(search.find(ownerId, text, page, size), page, size, search.count(ownerId, text));
+    public PageResult<NoteSummary> list(Long ownerId, String text, String tag, int page, int size) {
+        String normalizedTag = tag == null || tag.isBlank() ? null : NoteTags.normalizeTag(tag);
+        return new PageResult<>(
+                search.find(ownerId, text, normalizedTag, page, size),
+                page,
+                size,
+                search.count(ownerId, text, normalizedTag));
     }
 
     @Transactional(readOnly = true)
@@ -45,16 +52,24 @@ public class NoteService {
     }
 
     @Transactional
-    public NoteView create(Long ownerId, String title, String content, Long courseId) {
+    public NoteView create(
+            Long ownerId, String title, String content, Long courseId, boolean pinned, Collection<String> tags) {
         requireCourseOf(ownerId, courseId);
-        return NoteView.of(notes.save(new Note(ownerId, title, content, courseId, clock.instant())));
+        return NoteView.of(notes.save(new Note(ownerId, title, content, courseId, pinned, tags, clock.instant())));
     }
 
     @Transactional
-    public NoteView update(Long ownerId, Long noteId, String title, String content, Long courseId) {
+    public NoteView update(
+            Long ownerId,
+            Long noteId,
+            String title,
+            String content,
+            Long courseId,
+            boolean pinned,
+            Collection<String> tags) {
         Note note = requireOwn(ownerId, noteId);
         requireCourseOf(ownerId, courseId);
-        note.edit(title, content, courseId);
+        note.edit(title, content, courseId, pinned, tags);
         return NoteView.of(note);
     }
 

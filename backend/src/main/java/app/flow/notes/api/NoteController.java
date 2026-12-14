@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -40,30 +41,49 @@ class NoteController {
     record NoteRequest(
             @NotBlank @Size(max = 200) String title,
             @Size(max = 20000) String content,
-            Long courseId) {}
+            Long courseId,
+            Boolean pinned,
+            @Size(max = 5) List<@NotBlank @Size(max = 30) String> tags) {}
 
-    record NoteResponse(Long id, String title, String content, Long courseId, Instant createdAt) {
+    record NoteResponse(
+            Long id,
+            String title,
+            String content,
+            Long courseId,
+            boolean pinned,
+            List<String> tags,
+            Instant createdAt) {
         static NoteResponse from(NoteView v) {
-            return new NoteResponse(v.id(), v.title(), v.content(), v.courseId(), v.createdAt());
+            return new NoteResponse(v.id(), v.title(), v.content(), v.courseId(), v.pinned(), v.tags(), v.createdAt());
         }
     }
 
-    record NoteSummaryResponse(Long id, String title, String preview, Long courseId, Instant updatedAt) {
+    record NoteSummaryResponse(
+            Long id,
+            String title,
+            String preview,
+            Long courseId,
+            boolean pinned,
+            List<String> tags,
+            Instant updatedAt) {
         static NoteSummaryResponse from(NoteSummary s) {
-            return new NoteSummaryResponse(s.id(), s.title(), s.preview(), s.courseId(), s.updatedAt());
+            return new NoteSummaryResponse(
+                    s.id(), s.title(), s.preview(), s.courseId(), s.pinned(), s.tags(), s.updatedAt());
         }
     }
 
     @GetMapping
     @Operation(
             operationId = "notes",
-            summary = "Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте")
+            summary =
+                    "Мои заметки: закреплённые сверху, затем недавно изменённые; q ищет подстроку в названии и тексте, tag фильтрует по тегу")
     PageResponse<NoteSummaryResponse> list(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) @Size(max = 100) String q,
+            @RequestParam(required = false) @Size(max = 30) String tag,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return PageResponse.from(service.list(userId(jwt), q, page, size), NoteSummaryResponse::from);
+        return PageResponse.from(service.list(userId(jwt), q, tag, page, size), NoteSummaryResponse::from);
     }
 
     @GetMapping("/{noteId}")
@@ -76,14 +96,16 @@ class NoteController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(operationId = "createNote", summary = "Создать заметку; courseId только свой курс (иначе 403)")
     NoteResponse create(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody NoteRequest r) {
-        return NoteResponse.from(service.create(userId(jwt), r.title(), r.content(), r.courseId()));
+        return NoteResponse.from(service.create(
+                userId(jwt), r.title(), r.content(), r.courseId(), Boolean.TRUE.equals(r.pinned()), r.tags()));
     }
 
     @PutMapping("/{noteId}")
     @Operation(operationId = "updateNote", summary = "Изменить свою заметку (полная замена)")
     NoteResponse update(
             @AuthenticationPrincipal Jwt jwt, @PathVariable Long noteId, @Valid @RequestBody NoteRequest r) {
-        return NoteResponse.from(service.update(userId(jwt), noteId, r.title(), r.content(), r.courseId()));
+        return NoteResponse.from(service.update(
+                userId(jwt), noteId, r.title(), r.content(), r.courseId(), Boolean.TRUE.equals(r.pinned()), r.tags()));
     }
 
     @DeleteMapping("/{noteId}")
