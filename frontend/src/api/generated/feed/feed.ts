@@ -544,7 +544,10 @@ export function useRecommendations<TData = Awaited<ReturnType<typeof recommendat
 
 
 
-export const delete3 = (
+/**
+ * @summary Удалить свой пост (403, если автор другой)
+ */
+export const deletePost = (
     postId: number,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -559,13 +562,13 @@ export const delete3 = (
 
 
 
-export const getDelete3MutationKey = () => ['delete3'] as const;
+export const getDeletePostMutationKey = () => ['deletePost'] as const;
 
-export const getDelete3MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete3>>, TError,Delete3MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof delete3>>, TError,Delete3MutationVariables, TContext> => {
+export const getDeletePostMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePost>>, TError,DeletePostMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePost>>, TError,DeletePostMutationVariables, TContext> => {
 
-const mutationKey = getDelete3MutationKey();
+const mutationKey = getDeletePostMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -575,10 +578,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delete3>>, Delete3MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePost>>, DeletePostMutationVariables> = (props) => {
           const {postId} = props ?? {};
 
-          return  delete3(postId,requestOptions)
+          return  deletePost(postId,requestOptions)
         }
 
 
@@ -588,18 +591,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Delete3MutationResult = NonNullable<Awaited<ReturnType<typeof delete3>>>
+    export type DeletePostMutationResult = NonNullable<Awaited<ReturnType<typeof deletePost>>>
 
-    export type Delete3MutationError = ErrorType<unknown>
-    export type Delete3MutationVariables = {postId: number}
+    export type DeletePostMutationError = ErrorType<unknown>
+    export type DeletePostMutationVariables = {postId: number}
 
-    export const useDelete3 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete3>>, TError,Delete3MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+    /** @summary Удалить свой пост (403, если автор другой) */
+export const useDeletePost = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePost>>, TError,DeletePostMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof delete3>>,
+        Awaited<ReturnType<typeof deletePost>>,
         TError,
-        Delete3MutationVariables,
+        DeletePostMutationVariables,
         TContext
       > => {
-      return useMutation(getDelete3MutationOptions(options), queryClient);
+      return useMutation(getDeletePostMutationOptions(options), queryClient);
     }

@@ -5,7 +5,7 @@
  * OpenAPI spec version: v1
  */
 
-export type List1Params = {
+export type AdminCoursesParams = {
   /** @minimum 0 */
   page?: number;
   /**

@@ -24,10 +24,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminGroupsParams,
   AssignCuratorRequest,
   CreateGroupRequest,
   GroupResponse,
-  List1Params,
   PageResponseGroupResponse,
   RenameGroupRequest
 } from '../model';
@@ -124,7 +124,7 @@ export const useRename = <TError = ErrorType<unknown>,
     /**
  * @summary Удалить пустую группу (409, если в ней есть студенты или курсы)
  */
-export const delete2 = (
+export const deleteGroup = (
     groupId: number,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -139,13 +139,13 @@ export const delete2 = (
 
 
 
-export const getDelete2MutationKey = () => ['delete2'] as const;
+export const getDeleteGroupMutationKey = () => ['deleteGroup'] as const;
 
-export const getDelete2MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete2>>, TError,Delete2MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof delete2>>, TError,Delete2MutationVariables, TContext> => {
+export const getDeleteGroupMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGroup>>, TError,DeleteGroupMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteGroup>>, TError,DeleteGroupMutationVariables, TContext> => {
 
-const mutationKey = getDelete2MutationKey();
+const mutationKey = getDeleteGroupMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -155,10 +155,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delete2>>, Delete2MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteGroup>>, DeleteGroupMutationVariables> = (props) => {
           const {groupId} = props ?? {};
 
-          return  delete2(groupId,requestOptions)
+          return  deleteGroup(groupId,requestOptions)
         }
 
 
@@ -168,21 +168,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Delete2MutationResult = NonNullable<Awaited<ReturnType<typeof delete2>>>
+    export type DeleteGroupMutationResult = NonNullable<Awaited<ReturnType<typeof deleteGroup>>>
 
-    export type Delete2MutationError = ErrorType<unknown>
-    export type Delete2MutationVariables = {groupId: number}
+    export type DeleteGroupMutationError = ErrorType<unknown>
+    export type DeleteGroupMutationVariables = {groupId: number}
 
     /** @summary Удалить пустую группу (409, если в ней есть студенты или курсы) */
-export const useDelete2 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete2>>, TError,Delete2MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useDeleteGroup = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteGroup>>, TError,DeleteGroupMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof delete2>>,
+        Awaited<ReturnType<typeof deleteGroup>>,
         TError,
-        Delete2MutationVariables,
+        DeleteGroupMutationVariables,
         TContext
       > => {
-      return useMutation(getDelete2MutationOptions(options), queryClient);
+      return useMutation(getDeleteGroupMutationOptions(options), queryClient);
     }
     /**
  * @summary Назначить куратора группы
@@ -316,8 +316,8 @@ export const useRemoveCurator = <TError = ErrorType<unknown>,
     /**
  * @summary Список групп (по коду)
  */
-export const list1 = (
-    params?: List1Params,
+export const adminGroups = (
+    params?: AdminGroupsParams,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
 
@@ -332,72 +332,72 @@ export const list1 = (
 
 
 
-export const getList1QueryKey = (params?: List1Params,) => {
+export const getAdminGroupsQueryKey = (params?: AdminGroupsParams,) => {
     const queryKey = [
     `/api/admin/groups`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof list1>>, ErrorType<unknown>>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof adminGroups>>, ErrorType<unknown>>;
     }
 
 
-export const getList1QueryOptions = <TData = Awaited<ReturnType<typeof list1>>, TError = ErrorType<unknown>>(params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getAdminGroupsQueryOptions = <TData = Awaited<ReturnType<typeof adminGroups>>, TError = ErrorType<unknown>>(params?: AdminGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGroups>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getList1QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getAdminGroupsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list1>>> = ({ signal }) => list1(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGroups>>> = ({ signal }) => adminGroups(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list1>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGroups>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminGroups>>, TError> }
 }
 
-export type List1QueryResult = NonNullable<Awaited<ReturnType<typeof list1>>>
-export type List1QueryError = ErrorType<unknown>
+export type AdminGroupsQueryResult = NonNullable<Awaited<ReturnType<typeof adminGroups>>>
+export type AdminGroupsQueryError = ErrorType<unknown>
 
 
 /** @summary Список групп (по коду) */
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = ErrorType<unknown>>(
- params: undefined |  List1Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
+export function useAdminGroups<TData = Awaited<ReturnType<typeof adminGroups>>, TError = ErrorType<unknown>>(
+ params: undefined |  AdminGroupsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGroups>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list1>>,
+          Awaited<ReturnType<typeof adminGroups>>,
           TError,
-          Awaited<ReturnType<typeof list1>>
+          Awaited<ReturnType<typeof adminGroups>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list1>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminGroups>>, TError> }
 /** @summary Список групп (по коду) */
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = ErrorType<unknown>>(
- params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>> & Pick<
+export function useAdminGroups<TData = Awaited<ReturnType<typeof adminGroups>>, TError = ErrorType<unknown>>(
+ params?: AdminGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGroups>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list1>>,
+          Awaited<ReturnType<typeof adminGroups>>,
           TError,
-          Awaited<ReturnType<typeof list1>>
+          Awaited<ReturnType<typeof adminGroups>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list1>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminGroups>>, TError> }
 /** @summary Список групп (по коду) */
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = ErrorType<unknown>>(
- params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useAdminGroups<TData = Awaited<ReturnType<typeof adminGroups>>, TError = ErrorType<unknown>>(
+ params?: AdminGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGroups>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list1>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminGroups>>, TError> }
 /** @summary Список групп (по коду) */
-export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = ErrorType<unknown>>(
- params?: List1Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list1>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useAdminGroups<TData = Awaited<ReturnType<typeof adminGroups>>, TError = ErrorType<unknown>>(
+ params?: AdminGroupsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminGroups>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list1>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminGroups>>, TError> } {
 
-  const queryOptions = getList1QueryOptions(params,options)
+  const queryOptions = getAdminGroupsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list1>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminGroups>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -410,7 +410,7 @@ export function useList1<TData = Awaited<ReturnType<typeof list1>>, TError = Err
 /**
  * @summary Создать группу
  */
-export const create4 = (
+export const createGroup = (
     createGroupRequest: BodyType<CreateGroupRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -427,13 +427,13 @@ export const create4 = (
 
 
 
-export const getCreate4MutationKey = () => ['create4'] as const;
+export const getCreateGroupMutationKey = () => ['createGroup'] as const;
 
-export const getCreate4MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create4>>, TError,Create4MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof create4>>, TError,Create4MutationVariables, TContext> => {
+export const getCreateGroupMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGroup>>, TError,CreateGroupMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGroup>>, TError,CreateGroupMutationVariables, TContext> => {
 
-const mutationKey = getCreate4MutationKey();
+const mutationKey = getCreateGroupMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -443,10 +443,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create4>>, Create4MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGroup>>, CreateGroupMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  create4(data,requestOptions)
+          return  createGroup(data,requestOptions)
         }
 
 
@@ -456,19 +456,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Create4MutationResult = NonNullable<Awaited<ReturnType<typeof create4>>>
-    export type Create4MutationBody = BodyType<CreateGroupRequest>
-    export type Create4MutationError = ErrorType<unknown>
-    export type Create4MutationVariables = {data: BodyType<CreateGroupRequest>}
+    export type CreateGroupMutationResult = NonNullable<Awaited<ReturnType<typeof createGroup>>>
+    export type CreateGroupMutationBody = BodyType<CreateGroupRequest>
+    export type CreateGroupMutationError = ErrorType<unknown>
+    export type CreateGroupMutationVariables = {data: BodyType<CreateGroupRequest>}
 
     /** @summary Создать группу */
-export const useCreate4 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create4>>, TError,Create4MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useCreateGroup = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGroup>>, TError,CreateGroupMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create4>>,
+        Awaited<ReturnType<typeof createGroup>>,
         TError,
-        Create4MutationVariables,
+        CreateGroupMutationVariables,
         TContext
       > => {
-      return useMutation(getCreate4MutationOptions(options), queryClient);
+      return useMutation(getCreateGroupMutationOptions(options), queryClient);
     }

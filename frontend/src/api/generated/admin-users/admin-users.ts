@@ -30,7 +30,7 @@ type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 /**
  * @summary Создать пользователя (студент, преподаватель, куратор, админ)
  */
-export const create2 = (
+export const createUser = (
     createUserRequest: BodyType<CreateUserRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -47,13 +47,13 @@ export const create2 = (
 
 
 
-export const getCreate2MutationKey = () => ['create2'] as const;
+export const getCreateUserMutationKey = () => ['createUser'] as const;
 
-export const getCreate2MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create2>>, TError,Create2MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof create2>>, TError,Create2MutationVariables, TContext> => {
+export const getCreateUserMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUser>>, TError,CreateUserMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof createUser>>, TError,CreateUserMutationVariables, TContext> => {
 
-const mutationKey = getCreate2MutationKey();
+const mutationKey = getCreateUserMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -63,10 +63,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create2>>, Create2MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createUser>>, CreateUserMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  create2(data,requestOptions)
+          return  createUser(data,requestOptions)
         }
 
 
@@ -76,19 +76,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Create2MutationResult = NonNullable<Awaited<ReturnType<typeof create2>>>
-    export type Create2MutationBody = BodyType<CreateUserRequest>
-    export type Create2MutationError = ErrorType<unknown>
-    export type Create2MutationVariables = {data: BodyType<CreateUserRequest>}
+    export type CreateUserMutationResult = NonNullable<Awaited<ReturnType<typeof createUser>>>
+    export type CreateUserMutationBody = BodyType<CreateUserRequest>
+    export type CreateUserMutationError = ErrorType<unknown>
+    export type CreateUserMutationVariables = {data: BodyType<CreateUserRequest>}
 
     /** @summary Создать пользователя (студент, преподаватель, куратор, админ) */
-export const useCreate2 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create2>>, TError,Create2MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useCreateUser = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUser>>, TError,CreateUserMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create2>>,
+        Awaited<ReturnType<typeof createUser>>,
         TError,
-        Create2MutationVariables,
+        CreateUserMutationVariables,
         TContext
       > => {
-      return useMutation(getCreate2MutationOptions(options), queryClient);
+      return useMutation(getCreateUserMutationOptions(options), queryClient);
     }

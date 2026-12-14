@@ -97,7 +97,7 @@ export const useReschedule = <TError = ErrorType<unknown>,
     /**
  * @summary Добавить занятие; 409, если аудитория, группа или преподаватель заняты
  */
-export const create3 = (
+export const createLesson = (
     createLessonRequest: BodyType<CreateLessonRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -114,13 +114,13 @@ export const create3 = (
 
 
 
-export const getCreate3MutationKey = () => ['create3'] as const;
+export const getCreateLessonMutationKey = () => ['createLesson'] as const;
 
-export const getCreate3MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create3>>, TError,Create3MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof create3>>, TError,Create3MutationVariables, TContext> => {
+export const getCreateLessonMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLesson>>, TError,CreateLessonMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLesson>>, TError,CreateLessonMutationVariables, TContext> => {
 
-const mutationKey = getCreate3MutationKey();
+const mutationKey = getCreateLessonMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -130,10 +130,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create3>>, Create3MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLesson>>, CreateLessonMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  create3(data,requestOptions)
+          return  createLesson(data,requestOptions)
         }
 
 
@@ -143,26 +143,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Create3MutationResult = NonNullable<Awaited<ReturnType<typeof create3>>>
-    export type Create3MutationBody = BodyType<CreateLessonRequest>
-    export type Create3MutationError = ErrorType<unknown>
-    export type Create3MutationVariables = {data: BodyType<CreateLessonRequest>}
+    export type CreateLessonMutationResult = NonNullable<Awaited<ReturnType<typeof createLesson>>>
+    export type CreateLessonMutationBody = BodyType<CreateLessonRequest>
+    export type CreateLessonMutationError = ErrorType<unknown>
+    export type CreateLessonMutationVariables = {data: BodyType<CreateLessonRequest>}
 
     /** @summary Добавить занятие; 409, если аудитория, группа или преподаватель заняты */
-export const useCreate3 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create3>>, TError,Create3MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useCreateLesson = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLesson>>, TError,CreateLessonMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create3>>,
+        Awaited<ReturnType<typeof createLesson>>,
         TError,
-        Create3MutationVariables,
+        CreateLessonMutationVariables,
         TContext
       > => {
-      return useMutation(getCreate3MutationOptions(options), queryClient);
+      return useMutation(getCreateLessonMutationOptions(options), queryClient);
     }
     /**
  * @summary Удалить занятие
  */
-export const delete4 = (
+export const deleteLesson = (
     lessonId: number,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -177,13 +177,13 @@ export const delete4 = (
 
 
 
-export const getDelete4MutationKey = () => ['delete4'] as const;
+export const getDeleteLessonMutationKey = () => ['deleteLesson'] as const;
 
-export const getDelete4MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete4>>, TError,Delete4MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof delete4>>, TError,Delete4MutationVariables, TContext> => {
+export const getDeleteLessonMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLesson>>, TError,DeleteLessonMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteLesson>>, TError,DeleteLessonMutationVariables, TContext> => {
 
-const mutationKey = getDelete4MutationKey();
+const mutationKey = getDeleteLessonMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -193,10 +193,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delete4>>, Delete4MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteLesson>>, DeleteLessonMutationVariables> = (props) => {
           const {lessonId} = props ?? {};
 
-          return  delete4(lessonId,requestOptions)
+          return  deleteLesson(lessonId,requestOptions)
         }
 
 
@@ -206,19 +206,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Delete4MutationResult = NonNullable<Awaited<ReturnType<typeof delete4>>>
+    export type DeleteLessonMutationResult = NonNullable<Awaited<ReturnType<typeof deleteLesson>>>
 
-    export type Delete4MutationError = ErrorType<unknown>
-    export type Delete4MutationVariables = {lessonId: number}
+    export type DeleteLessonMutationError = ErrorType<unknown>
+    export type DeleteLessonMutationVariables = {lessonId: number}
 
     /** @summary Удалить занятие */
-export const useDelete4 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete4>>, TError,Delete4MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useDeleteLesson = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteLesson>>, TError,DeleteLessonMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof delete4>>,
+        Awaited<ReturnType<typeof deleteLesson>>,
         TError,
-        Delete4MutationVariables,
+        DeleteLessonMutationVariables,
         TContext
       > => {
-      return useMutation(getDelete4MutationOptions(options), queryClient);
+      return useMutation(getDeleteLessonMutationOptions(options), queryClient);
     }

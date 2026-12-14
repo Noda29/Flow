@@ -5,12 +5,8 @@
  * OpenAPI spec version: v1
  */
 
-export type ListParams = {
-  /**
-   * @minLength 0
-   * @maxLength 100
-   */
-  q?: string;
+export type NotificationsParams = {
+  unreadOnly?: boolean;
   /** @minimum 0 */
   page?: number;
   /**

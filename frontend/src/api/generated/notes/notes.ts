@@ -24,9 +24,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  ListParams,
   NoteRequest,
   NoteResponse,
+  NotesParams,
   PageResponseNoteSummaryResponse
 } from '../model';
 
@@ -53,7 +53,10 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const get = (
+/**
+ * @summary Своя заметка целиком (404, если заметка чужая)
+ */
+export const getNote = (
     noteId: number,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -68,68 +71,72 @@ export const get = (
 
 
 
-export const getGetQueryKey = (noteId: number,) => {
+export const getGetNoteQueryKey = (noteId: number,) => {
     const queryKey = [
     `/api/notes/${noteId}`
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof get>>, ErrorType<unknown>>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getNote>>, ErrorType<unknown>>;
     }
 
 
-export const getGetQueryOptions = <TData = Awaited<ReturnType<typeof get>>, TError = ErrorType<unknown>>(noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof get>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getGetNoteQueryOptions = <TData = Awaited<ReturnType<typeof getNote>>, TError = ErrorType<unknown>>(noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNote>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetQueryKey(noteId);
+  const queryKey =  queryOptions?.queryKey ?? getGetNoteQueryKey(noteId);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof get>>> = ({ signal }) => get(noteId, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getNote>>> = ({ signal }) => getNote(noteId, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: noteId !== null && noteId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof get>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof get>>, TError> }
+   return  { queryKey, queryFn, enabled: noteId !== null && noteId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getNote>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNote>>, TError> }
 }
 
-export type GetQueryResult = NonNullable<Awaited<ReturnType<typeof get>>>
-export type GetQueryError = ErrorType<unknown>
+export type GetNoteQueryResult = NonNullable<Awaited<ReturnType<typeof getNote>>>
+export type GetNoteQueryError = ErrorType<unknown>
 
 
-export function useGet<TData = Awaited<ReturnType<typeof get>>, TError = ErrorType<unknown>>(
- noteId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof get>>, TError, TData>> & Pick<
+/** @summary Своя заметка целиком (404, если заметка чужая) */
+export function useGetNote<TData = Awaited<ReturnType<typeof getNote>>, TError = ErrorType<unknown>>(
+ noteId: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNote>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof get>>,
+          Awaited<ReturnType<typeof getNote>>,
           TError,
-          Awaited<ReturnType<typeof get>>
+          Awaited<ReturnType<typeof getNote>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof get>>, TError> }
-export function useGet<TData = Awaited<ReturnType<typeof get>>, TError = ErrorType<unknown>>(
- noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof get>>, TError, TData>> & Pick<
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNote>>, TError> }
+/** @summary Своя заметка целиком (404, если заметка чужая) */
+export function useGetNote<TData = Awaited<ReturnType<typeof getNote>>, TError = ErrorType<unknown>>(
+ noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNote>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof get>>,
+          Awaited<ReturnType<typeof getNote>>,
           TError,
-          Awaited<ReturnType<typeof get>>
+          Awaited<ReturnType<typeof getNote>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof get>>, TError> }
-export function useGet<TData = Awaited<ReturnType<typeof get>>, TError = ErrorType<unknown>>(
- noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof get>>, TError, TData>>, request?: SecondParameter<typeof http>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNote>>, TError> }
+/** @summary Своя заметка целиком (404, если заметка чужая) */
+export function useGetNote<TData = Awaited<ReturnType<typeof getNote>>, TError = ErrorType<unknown>>(
+ noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNote>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof get>>, TError> }
-export function useGet<TData = Awaited<ReturnType<typeof get>>, TError = ErrorType<unknown>>(
- noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof get>>, TError, TData>>, request?: SecondParameter<typeof http>}
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNote>>, TError> }
+/** @summary Своя заметка целиком (404, если заметка чужая) */
+export function useGetNote<TData = Awaited<ReturnType<typeof getNote>>, TError = ErrorType<unknown>>(
+ noteId: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getNote>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof get>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNote>>, TError> } {
 
-  const queryOptions = getGetQueryOptions(noteId,options)
+  const queryOptions = getGetNoteQueryOptions(noteId,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof get>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getNote>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -139,7 +146,10 @@ export function useGet<TData = Awaited<ReturnType<typeof get>>, TError = ErrorTy
 
 
 
-export const update = (
+/**
+ * @summary Изменить свою заметку (полная замена)
+ */
+export const updateNote = (
     noteId: number,
     noteRequest: BodyType<NoteRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
@@ -157,13 +167,13 @@ export const update = (
 
 
 
-export const getUpdateMutationKey = () => ['update'] as const;
+export const getUpdateNoteMutationKey = () => ['updateNote'] as const;
 
-export const getUpdateMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update>>, TError,UpdateMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof update>>, TError,UpdateMutationVariables, TContext> => {
+export const getUpdateNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNote>>, TError,UpdateNoteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateNote>>, TError,UpdateNoteMutationVariables, TContext> => {
 
-const mutationKey = getUpdateMutationKey();
+const mutationKey = getUpdateNoteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -173,10 +183,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof update>>, UpdateMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateNote>>, UpdateNoteMutationVariables> = (props) => {
           const {noteId,data} = props ?? {};
 
-          return  update(noteId,data,requestOptions)
+          return  updateNote(noteId,data,requestOptions)
         }
 
 
@@ -186,22 +196,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type UpdateMutationResult = NonNullable<Awaited<ReturnType<typeof update>>>
-    export type UpdateMutationBody = BodyType<NoteRequest>
-    export type UpdateMutationError = ErrorType<unknown>
-    export type UpdateMutationVariables = {noteId: number;data: BodyType<NoteRequest>}
+    export type UpdateNoteMutationResult = NonNullable<Awaited<ReturnType<typeof updateNote>>>
+    export type UpdateNoteMutationBody = BodyType<NoteRequest>
+    export type UpdateNoteMutationError = ErrorType<unknown>
+    export type UpdateNoteMutationVariables = {noteId: number;data: BodyType<NoteRequest>}
 
-    export const useUpdate = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update>>, TError,UpdateMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+    /** @summary Изменить свою заметку (полная замена) */
+export const useUpdateNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateNote>>, TError,UpdateNoteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof update>>,
+        Awaited<ReturnType<typeof updateNote>>,
         TError,
-        UpdateMutationVariables,
+        UpdateNoteMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdateMutationOptions(options), queryClient);
+      return useMutation(getUpdateNoteMutationOptions(options), queryClient);
     }
-    export const _delete = (
+    /**
+ * @summary Удалить свою заметку
+ */
+export const deleteNote = (
     noteId: number,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -216,13 +230,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-export const getDeleteMutationKey = () => ['_delete'] as const;
+export const getDeleteNoteMutationKey = () => ['deleteNote'] as const;
 
-export const getDeleteMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,_DeleteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,_DeleteMutationVariables, TContext> => {
+export const getDeleteNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNote>>, TError,DeleteNoteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteNote>>, TError,DeleteNoteMutationVariables, TContext> => {
 
-const mutationKey = getDeleteMutationKey();
+const mutationKey = getDeleteNoteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -232,10 +246,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof _delete>>, _DeleteMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteNote>>, DeleteNoteMutationVariables> = (props) => {
           const {noteId} = props ?? {};
 
-          return  _delete(noteId,requestOptions)
+          return  deleteNote(noteId,requestOptions)
         }
 
 
@@ -245,26 +259,27 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type _DeleteMutationResult = NonNullable<Awaited<ReturnType<typeof _delete>>>
+    export type DeleteNoteMutationResult = NonNullable<Awaited<ReturnType<typeof deleteNote>>>
 
-    export type _DeleteMutationError = ErrorType<unknown>
-    export type _DeleteMutationVariables = {noteId: number}
+    export type DeleteNoteMutationError = ErrorType<unknown>
+    export type DeleteNoteMutationVariables = {noteId: number}
 
-    export const useDelete = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof _delete>>, TError,_DeleteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+    /** @summary Удалить свою заметку */
+export const useDeleteNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteNote>>, TError,DeleteNoteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof _delete>>,
+        Awaited<ReturnType<typeof deleteNote>>,
         TError,
-        _DeleteMutationVariables,
+        DeleteNoteMutationVariables,
         TContext
       > => {
-      return useMutation(getDeleteMutationOptions(options), queryClient);
+      return useMutation(getDeleteNoteMutationOptions(options), queryClient);
     }
     /**
  * @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте
  */
-export const list = (
-    params?: ListParams,
+export const notes = (
+    params?: NotesParams,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
 
@@ -279,72 +294,72 @@ export const list = (
 
 
 
-export const getListQueryKey = (params?: ListParams,) => {
+export const getNotesQueryKey = (params?: NotesParams,) => {
     const queryKey = [
     `/api/notes`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof list>>, ErrorType<unknown>>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof notes>>, ErrorType<unknown>>;
     }
 
 
-export const getListQueryOptions = <TData = Awaited<ReturnType<typeof list>>, TError = ErrorType<unknown>>(params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getNotesQueryOptions = <TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(params?: NotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getNotesQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list>>> = ({ signal }) => list(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof notes>>> = ({ signal }) => notes(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> }
 }
 
-export type ListQueryResult = NonNullable<Awaited<ReturnType<typeof list>>>
-export type ListQueryError = ErrorType<unknown>
+export type NotesQueryResult = NonNullable<Awaited<ReturnType<typeof notes>>>
+export type NotesQueryError = ErrorType<unknown>
 
 
 /** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = ErrorType<unknown>>(
- params: undefined |  ListParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
+ params: undefined |  NotesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list>>,
+          Awaited<ReturnType<typeof notes>>,
           TError,
-          Awaited<ReturnType<typeof list>>
+          Awaited<ReturnType<typeof notes>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> }
 /** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = ErrorType<unknown>>(
- params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>> & Pick<
+export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
+ params?: NotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list>>,
+          Awaited<ReturnType<typeof notes>>,
           TError,
-          Awaited<ReturnType<typeof list>>
+          Awaited<ReturnType<typeof notes>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> }
 /** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = ErrorType<unknown>>(
- params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
+ params?: NotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> }
 /** @summary Мои заметки, недавно изменённые сверху; q ищет подстроку в названии и тексте */
-export function useList<TData = Awaited<ReturnType<typeof list>>, TError = ErrorType<unknown>>(
- params?: ListParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useNotes<TData = Awaited<ReturnType<typeof notes>>, TError = ErrorType<unknown>>(
+ params?: NotesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notes>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> } {
 
-  const queryOptions = getListQueryOptions(params,options)
+  const queryOptions = getNotesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notes>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -354,7 +369,10 @@ export function useList<TData = Awaited<ReturnType<typeof list>>, TError = Error
 
 
 
-export const create = (
+/**
+ * @summary Создать заметку; courseId только свой курс (иначе 403)
+ */
+export const createNote = (
     noteRequest: BodyType<NoteRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -371,13 +389,13 @@ export const create = (
 
 
 
-export const getCreateMutationKey = () => ['create'] as const;
+export const getCreateNoteMutationKey = () => ['createNote'] as const;
 
-export const getCreateMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,CreateMutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,CreateMutationVariables, TContext> => {
+export const getCreateNoteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNote>>, TError,CreateNoteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof createNote>>, TError,CreateNoteMutationVariables, TContext> => {
 
-const mutationKey = getCreateMutationKey();
+const mutationKey = getCreateNoteMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -387,10 +405,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create>>, CreateMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createNote>>, CreateNoteMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  create(data,requestOptions)
+          return  createNote(data,requestOptions)
         }
 
 
@@ -400,18 +418,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreateMutationResult = NonNullable<Awaited<ReturnType<typeof create>>>
-    export type CreateMutationBody = BodyType<NoteRequest>
-    export type CreateMutationError = ErrorType<unknown>
-    export type CreateMutationVariables = {data: BodyType<NoteRequest>}
+    export type CreateNoteMutationResult = NonNullable<Awaited<ReturnType<typeof createNote>>>
+    export type CreateNoteMutationBody = BodyType<NoteRequest>
+    export type CreateNoteMutationError = ErrorType<unknown>
+    export type CreateNoteMutationVariables = {data: BodyType<NoteRequest>}
 
-    export const useCreate = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create>>, TError,CreateMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+    /** @summary Создать заметку; courseId только свой курс (иначе 403) */
+export const useCreateNote = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createNote>>, TError,CreateNoteMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create>>,
+        Awaited<ReturnType<typeof createNote>>,
         TError,
-        CreateMutationVariables,
+        CreateNoteMutationVariables,
         TContext
       > => {
-      return useMutation(getCreateMutationOptions(options), queryClient);
+      return useMutation(getCreateNoteMutationOptions(options), queryClient);
     }

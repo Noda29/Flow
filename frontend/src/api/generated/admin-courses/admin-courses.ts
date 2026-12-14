@@ -24,9 +24,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminCoursesParams,
   CourseResponse,
   CreateCourseRequest,
-  List2Params,
   PageResponseCourseResponse,
   ReassignTeacherRequest
 } from '../model';
@@ -123,8 +123,8 @@ export const useReassign = <TError = ErrorType<unknown>,
     /**
  * @summary Список курсов (по группе, затем предмету)
  */
-export const list2 = (
-    params?: List2Params,
+export const adminCourses = (
+    params?: AdminCoursesParams,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
 
@@ -139,72 +139,72 @@ export const list2 = (
 
 
 
-export const getList2QueryKey = (params?: List2Params,) => {
+export const getAdminCoursesQueryKey = (params?: AdminCoursesParams,) => {
     const queryKey = [
     `/api/admin/courses`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof list2>>, ErrorType<unknown>>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof adminCourses>>, ErrorType<unknown>>;
     }
 
 
-export const getList2QueryOptions = <TData = Awaited<ReturnType<typeof list2>>, TError = ErrorType<unknown>>(params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getAdminCoursesQueryOptions = <TData = Awaited<ReturnType<typeof adminCourses>>, TError = ErrorType<unknown>>(params?: AdminCoursesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCourses>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getList2QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getAdminCoursesQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list2>>> = ({ signal }) => list2(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminCourses>>> = ({ signal }) => adminCourses(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list2>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminCourses>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCourses>>, TError> }
 }
 
-export type List2QueryResult = NonNullable<Awaited<ReturnType<typeof list2>>>
-export type List2QueryError = ErrorType<unknown>
+export type AdminCoursesQueryResult = NonNullable<Awaited<ReturnType<typeof adminCourses>>>
+export type AdminCoursesQueryError = ErrorType<unknown>
 
 
 /** @summary Список курсов (по группе, затем предмету) */
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = ErrorType<unknown>>(
- params: undefined |  List2Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>> & Pick<
+export function useAdminCourses<TData = Awaited<ReturnType<typeof adminCourses>>, TError = ErrorType<unknown>>(
+ params: undefined |  AdminCoursesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCourses>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list2>>,
+          Awaited<ReturnType<typeof adminCourses>>,
           TError,
-          Awaited<ReturnType<typeof list2>>
+          Awaited<ReturnType<typeof adminCourses>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list2>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCourses>>, TError> }
 /** @summary Список курсов (по группе, затем предмету) */
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = ErrorType<unknown>>(
- params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>> & Pick<
+export function useAdminCourses<TData = Awaited<ReturnType<typeof adminCourses>>, TError = ErrorType<unknown>>(
+ params?: AdminCoursesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCourses>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list2>>,
+          Awaited<ReturnType<typeof adminCourses>>,
           TError,
-          Awaited<ReturnType<typeof list2>>
+          Awaited<ReturnType<typeof adminCourses>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list2>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCourses>>, TError> }
 /** @summary Список курсов (по группе, затем предмету) */
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = ErrorType<unknown>>(
- params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useAdminCourses<TData = Awaited<ReturnType<typeof adminCourses>>, TError = ErrorType<unknown>>(
+ params?: AdminCoursesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCourses>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list2>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCourses>>, TError> }
 /** @summary Список курсов (по группе, затем предмету) */
-export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = ErrorType<unknown>>(
- params?: List2Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list2>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useAdminCourses<TData = Awaited<ReturnType<typeof adminCourses>>, TError = ErrorType<unknown>>(
+ params?: AdminCoursesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof adminCourses>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list2>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCourses>>, TError> } {
 
-  const queryOptions = getList2QueryOptions(params,options)
+  const queryOptions = getAdminCoursesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list2>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof adminCourses>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -217,7 +217,7 @@ export function useList2<TData = Awaited<ReturnType<typeof list2>>, TError = Err
 /**
  * @summary Создать курс: группа + предмет + преподаватель
  */
-export const create5 = (
+export const createCourse = (
     createCourseRequest: BodyType<CreateCourseRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -234,13 +234,13 @@ export const create5 = (
 
 
 
-export const getCreate5MutationKey = () => ['create5'] as const;
+export const getCreateCourseMutationKey = () => ['createCourse'] as const;
 
-export const getCreate5MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create5>>, TError,Create5MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof create5>>, TError,Create5MutationVariables, TContext> => {
+export const getCreateCourseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCourse>>, TError,CreateCourseMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCourse>>, TError,CreateCourseMutationVariables, TContext> => {
 
-const mutationKey = getCreate5MutationKey();
+const mutationKey = getCreateCourseMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -250,10 +250,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create5>>, Create5MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCourse>>, CreateCourseMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  create5(data,requestOptions)
+          return  createCourse(data,requestOptions)
         }
 
 
@@ -263,26 +263,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Create5MutationResult = NonNullable<Awaited<ReturnType<typeof create5>>>
-    export type Create5MutationBody = BodyType<CreateCourseRequest>
-    export type Create5MutationError = ErrorType<unknown>
-    export type Create5MutationVariables = {data: BodyType<CreateCourseRequest>}
+    export type CreateCourseMutationResult = NonNullable<Awaited<ReturnType<typeof createCourse>>>
+    export type CreateCourseMutationBody = BodyType<CreateCourseRequest>
+    export type CreateCourseMutationError = ErrorType<unknown>
+    export type CreateCourseMutationVariables = {data: BodyType<CreateCourseRequest>}
 
     /** @summary Создать курс: группа + предмет + преподаватель */
-export const useCreate5 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create5>>, TError,Create5MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useCreateCourse = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCourse>>, TError,CreateCourseMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create5>>,
+        Awaited<ReturnType<typeof createCourse>>,
         TError,
-        Create5MutationVariables,
+        CreateCourseMutationVariables,
         TContext
       > => {
-      return useMutation(getCreate5MutationOptions(options), queryClient);
+      return useMutation(getCreateCourseMutationOptions(options), queryClient);
     }
     /**
  * @summary Удалить курс без занятий (409, если у курса есть занятия)
  */
-export const delete5 = (
+export const deleteCourse = (
     courseId: number,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -297,13 +297,13 @@ export const delete5 = (
 
 
 
-export const getDelete5MutationKey = () => ['delete5'] as const;
+export const getDeleteCourseMutationKey = () => ['deleteCourse'] as const;
 
-export const getDelete5MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete5>>, TError,Delete5MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof delete5>>, TError,Delete5MutationVariables, TContext> => {
+export const getDeleteCourseMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCourse>>, TError,DeleteCourseMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCourse>>, TError,DeleteCourseMutationVariables, TContext> => {
 
-const mutationKey = getDelete5MutationKey();
+const mutationKey = getDeleteCourseMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -313,10 +313,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delete5>>, Delete5MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCourse>>, DeleteCourseMutationVariables> = (props) => {
           const {courseId} = props ?? {};
 
-          return  delete5(courseId,requestOptions)
+          return  deleteCourse(courseId,requestOptions)
         }
 
 
@@ -326,19 +326,19 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Delete5MutationResult = NonNullable<Awaited<ReturnType<typeof delete5>>>
+    export type DeleteCourseMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCourse>>>
 
-    export type Delete5MutationError = ErrorType<unknown>
-    export type Delete5MutationVariables = {courseId: number}
+    export type DeleteCourseMutationError = ErrorType<unknown>
+    export type DeleteCourseMutationVariables = {courseId: number}
 
     /** @summary Удалить курс без занятий (409, если у курса есть занятия) */
-export const useDelete5 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete5>>, TError,Delete5MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useDeleteCourse = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCourse>>, TError,DeleteCourseMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof delete5>>,
+        Awaited<ReturnType<typeof deleteCourse>>,
         TError,
-        Delete5MutationVariables,
+        DeleteCourseMutationVariables,
         TContext
       > => {
-      return useMutation(getDelete5MutationOptions(options), queryClient);
+      return useMutation(getDeleteCourseMutationOptions(options), queryClient);
     }

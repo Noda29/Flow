@@ -58,7 +58,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 /**
  * @summary Изменить своё событие
  */
-export const update1 = (
+export const updateEvent = (
     eventId: number,
     editEventRequest: BodyType<EditEventRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
@@ -76,13 +76,13 @@ export const update1 = (
 
 
 
-export const getUpdate1MutationKey = () => ['update1'] as const;
+export const getUpdateEventMutationKey = () => ['updateEvent'] as const;
 
-export const getUpdate1MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update1>>, TError,Update1MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof update1>>, TError,Update1MutationVariables, TContext> => {
+export const getUpdateEventMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEvent>>, TError,UpdateEventMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateEvent>>, TError,UpdateEventMutationVariables, TContext> => {
 
-const mutationKey = getUpdate1MutationKey();
+const mutationKey = getUpdateEventMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -92,10 +92,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof update1>>, Update1MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateEvent>>, UpdateEventMutationVariables> = (props) => {
           const {eventId,data} = props ?? {};
 
-          return  update1(eventId,data,requestOptions)
+          return  updateEvent(eventId,data,requestOptions)
         }
 
 
@@ -105,26 +105,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Update1MutationResult = NonNullable<Awaited<ReturnType<typeof update1>>>
-    export type Update1MutationBody = BodyType<EditEventRequest>
-    export type Update1MutationError = ErrorType<unknown>
-    export type Update1MutationVariables = {eventId: number;data: BodyType<EditEventRequest>}
+    export type UpdateEventMutationResult = NonNullable<Awaited<ReturnType<typeof updateEvent>>>
+    export type UpdateEventMutationBody = BodyType<EditEventRequest>
+    export type UpdateEventMutationError = ErrorType<unknown>
+    export type UpdateEventMutationVariables = {eventId: number;data: BodyType<EditEventRequest>}
 
     /** @summary Изменить своё событие */
-export const useUpdate1 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof update1>>, TError,Update1MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useUpdateEvent = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateEvent>>, TError,UpdateEventMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof update1>>,
+        Awaited<ReturnType<typeof updateEvent>>,
         TError,
-        Update1MutationVariables,
+        UpdateEventMutationVariables,
         TContext
       > => {
-      return useMutation(getUpdate1MutationOptions(options), queryClient);
+      return useMutation(getUpdateEventMutationOptions(options), queryClient);
     }
     /**
  * @summary Удалить своё событие
  */
-export const delete1 = (
+export const deleteEvent = (
     eventId: number,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -139,13 +139,13 @@ export const delete1 = (
 
 
 
-export const getDelete1MutationKey = () => ['delete1'] as const;
+export const getDeleteEventMutationKey = () => ['deleteEvent'] as const;
 
-export const getDelete1MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete1>>, TError,Delete1MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof delete1>>, TError,Delete1MutationVariables, TContext> => {
+export const getDeleteEventMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEvent>>, TError,DeleteEventMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteEvent>>, TError,DeleteEventMutationVariables, TContext> => {
 
-const mutationKey = getDelete1MutationKey();
+const mutationKey = getDeleteEventMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -155,10 +155,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof delete1>>, Delete1MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteEvent>>, DeleteEventMutationVariables> = (props) => {
           const {eventId} = props ?? {};
 
-          return  delete1(eventId,requestOptions)
+          return  deleteEvent(eventId,requestOptions)
         }
 
 
@@ -168,26 +168,26 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Delete1MutationResult = NonNullable<Awaited<ReturnType<typeof delete1>>>
+    export type DeleteEventMutationResult = NonNullable<Awaited<ReturnType<typeof deleteEvent>>>
 
-    export type Delete1MutationError = ErrorType<unknown>
-    export type Delete1MutationVariables = {eventId: number}
+    export type DeleteEventMutationError = ErrorType<unknown>
+    export type DeleteEventMutationVariables = {eventId: number}
 
     /** @summary Удалить своё событие */
-export const useDelete1 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof delete1>>, TError,Delete1MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useDeleteEvent = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteEvent>>, TError,DeleteEventMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof delete1>>,
+        Awaited<ReturnType<typeof deleteEvent>>,
         TError,
-        Delete1MutationVariables,
+        DeleteEventMutationVariables,
         TContext
       > => {
-      return useMutation(getDelete1MutationOptions(options), queryClient);
+      return useMutation(getDeleteEventMutationOptions(options), queryClient);
     }
     /**
  * @summary Создать событие: PERSONAL (любой), GROUP (куратор или преподаватель группы), COLLEGE (админ)
  */
-export const create1 = (
+export const createEvent = (
     eventRequest: BodyType<EventRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
@@ -204,13 +204,13 @@ export const create1 = (
 
 
 
-export const getCreate1MutationKey = () => ['create1'] as const;
+export const getCreateEventMutationKey = () => ['createEvent'] as const;
 
-export const getCreate1MutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,Create1MutationVariables, TContext>, request?: SecondParameter<typeof http>}
-): UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,Create1MutationVariables, TContext> => {
+export const getCreateEventMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEvent>>, TError,CreateEventMutationVariables, TContext>, request?: SecondParameter<typeof http>}
+): UseMutationOptions<Awaited<ReturnType<typeof createEvent>>, TError,CreateEventMutationVariables, TContext> => {
 
-const mutationKey = getCreate1MutationKey();
+const mutationKey = getCreateEventMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -220,10 +220,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof create1>>, Create1MutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createEvent>>, CreateEventMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  create1(data,requestOptions)
+          return  createEvent(data,requestOptions)
         }
 
 
@@ -233,21 +233,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type Create1MutationResult = NonNullable<Awaited<ReturnType<typeof create1>>>
-    export type Create1MutationBody = BodyType<EventRequest>
-    export type Create1MutationError = ErrorType<unknown>
-    export type Create1MutationVariables = {data: BodyType<EventRequest>}
+    export type CreateEventMutationResult = NonNullable<Awaited<ReturnType<typeof createEvent>>>
+    export type CreateEventMutationBody = BodyType<EventRequest>
+    export type CreateEventMutationError = ErrorType<unknown>
+    export type CreateEventMutationVariables = {data: BodyType<EventRequest>}
 
     /** @summary Создать событие: PERSONAL (любой), GROUP (куратор или преподаватель группы), COLLEGE (админ) */
-export const useCreate1 = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof create1>>, TError,Create1MutationVariables, TContext>, request?: SecondParameter<typeof http>}
+export const useCreateEvent = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createEvent>>, TError,CreateEventMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof create1>>,
+        Awaited<ReturnType<typeof createEvent>>,
         TError,
-        Create1MutationVariables,
+        CreateEventMutationVariables,
         TContext
       > => {
-      return useMutation(getCreate1MutationOptions(options), queryClient);
+      return useMutation(getCreateEventMutationOptions(options), queryClient);
     }
     /**
  * @summary Занятия, дедлайны и события за период (обе даты включительно, до 62 дней)

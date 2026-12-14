@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Bell, BellOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
-  getList3QueryKey,
+  getNotificationsQueryKey,
   getUnreadCountQueryKey,
-  useList3,
+  useNotifications,
   useMarkAllRead,
   useMarkRead,
   useUnreadCount,
@@ -23,13 +23,13 @@ export function NotificationsMenu() {
   const queryClient = useQueryClient()
 
   const unread = useUnreadCount({ query: { refetchInterval: 30_000 } })
-  const list = useList3(PARAMS, { query: { enabled: open } })
+  const list = useNotifications(PARAMS, { query: { enabled: open } })
   const count = unread.data?.unread ?? 0
 
   // Both mutations change the badge and the list: refetch them afterwards.
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: getUnreadCountQueryKey() })
-    void queryClient.invalidateQueries({ queryKey: getList3QueryKey(PARAMS) })
+    void queryClient.invalidateQueries({ queryKey: getNotificationsQueryKey(PARAMS) })
   }
   const markRead = useMarkRead({ mutation: { onSuccess: refresh } })
   const markAll = useMarkAllRead({ mutation: { onSuccess: refresh } })

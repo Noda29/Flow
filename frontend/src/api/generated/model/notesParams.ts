@@ -5,8 +5,12 @@
  * OpenAPI spec version: v1
  */
 
-export type List3Params = {
-  unreadOnly?: boolean;
+export type NotesParams = {
+  /**
+   * @minLength 0
+   * @maxLength 100
+   */
+  q?: string;
   /** @minimum 0 */
   page?: number;
   /**

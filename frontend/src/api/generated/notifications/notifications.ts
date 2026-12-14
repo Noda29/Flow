@@ -24,9 +24,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  List3Params,
   MarkedResponse,
   NotificationResponse,
+  NotificationsParams,
   PageResponseNotificationResponse,
   UnreadCountResponse
 } from '../model';
@@ -183,8 +183,8 @@ export const useMarkAllRead = <TError = ErrorType<unknown>,
     /**
  * @summary Уведомления, новые сверху
  */
-export const list3 = (
-    params?: List3Params,
+export const notifications = (
+    params?: NotificationsParams,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
 
@@ -199,72 +199,72 @@ export const list3 = (
 
 
 
-export const getList3QueryKey = (params?: List3Params,) => {
+export const getNotificationsQueryKey = (params?: NotificationsParams,) => {
     const queryKey = [
     `/api/notifications`, ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof list3>>, ErrorType<unknown>>;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof notifications>>, ErrorType<unknown>>;
     }
 
 
-export const getList3QueryOptions = <TData = Awaited<ReturnType<typeof list3>>, TError = ErrorType<unknown>>(params?: List3Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export const getNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof notifications>>, TError = ErrorType<unknown>>(params?: NotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notifications>>, TError, TData>>, request?: SecondParameter<typeof http>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getList3QueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getNotificationsQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof list3>>> = ({ signal }) => list3(params, requestOptions, signal);
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof notifications>>> = ({ signal }) => notifications(params, requestOptions, signal);
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list3>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof notifications>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notifications>>, TError> }
 }
 
-export type List3QueryResult = NonNullable<Awaited<ReturnType<typeof list3>>>
-export type List3QueryError = ErrorType<unknown>
+export type NotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof notifications>>>
+export type NotificationsQueryError = ErrorType<unknown>
 
 
 /** @summary Уведомления, новые сверху */
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = ErrorType<unknown>>(
- params: undefined |  List3Params, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+export function useNotifications<TData = Awaited<ReturnType<typeof notifications>>, TError = ErrorType<unknown>>(
+ params: undefined |  NotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof notifications>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list3>>,
+          Awaited<ReturnType<typeof notifications>>,
           TError,
-          Awaited<ReturnType<typeof list3>>
+          Awaited<ReturnType<typeof notifications>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list3>>, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notifications>>, TError> }
 /** @summary Уведомления, новые сверху */
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = ErrorType<unknown>>(
- params?: List3Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>> & Pick<
+export function useNotifications<TData = Awaited<ReturnType<typeof notifications>>, TError = ErrorType<unknown>>(
+ params?: NotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notifications>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof list3>>,
+          Awaited<ReturnType<typeof notifications>>,
           TError,
-          Awaited<ReturnType<typeof list3>>
+          Awaited<ReturnType<typeof notifications>>
         > , 'initialData'
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list3>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notifications>>, TError> }
 /** @summary Уведомления, новые сверху */
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = ErrorType<unknown>>(
- params?: List3Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useNotifications<TData = Awaited<ReturnType<typeof notifications>>, TError = ErrorType<unknown>>(
+ params?: NotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notifications>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list3>>, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notifications>>, TError> }
 /** @summary Уведомления, новые сверху */
-export function useList3<TData = Awaited<ReturnType<typeof list3>>, TError = ErrorType<unknown>>(
- params?: List3Params, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof list3>>, TError, TData>>, request?: SecondParameter<typeof http>}
+export function useNotifications<TData = Awaited<ReturnType<typeof notifications>>, TError = ErrorType<unknown>>(
+ params?: NotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof notifications>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list3>>, TError> } {
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notifications>>, TError> } {
 
-  const queryOptions = getList3QueryOptions(params,options)
+  const queryOptions = getNotificationsQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof list3>>, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof notifications>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

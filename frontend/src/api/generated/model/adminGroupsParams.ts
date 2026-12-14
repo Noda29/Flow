@@ -5,7 +5,7 @@
  * OpenAPI spec version: v1
  */
 
-export type List2Params = {
+export type AdminGroupsParams = {
   /** @minimum 0 */
   page?: number;
   /**
