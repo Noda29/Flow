@@ -20,7 +20,9 @@ class ChatFactoryTest {
         assertThat(ab.getUserHigh()).isEqualTo(9L);
         assertThat(ba.getUserLow()).isEqualTo(ab.getUserLow());
         assertThat(ab.otherParticipant(4L)).isEqualTo(9L);
+        assertThat(ab.otherParticipant(9L)).isEqualTo(4L);
         assertThat(ab.isParticipant(5L)).isFalse();
+        assertThatThrownBy(() -> ab.otherParticipant(5L)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
