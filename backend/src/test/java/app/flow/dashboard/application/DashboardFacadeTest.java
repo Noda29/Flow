@@ -90,7 +90,7 @@ class DashboardFacadeTest {
 
     private static List<ChatView> chats(int count) {
         return LongStream.rangeClosed(1, count)
-                .mapToObj(id -> new ChatView(id, ChatKind.DIRECT, "Чат " + id, null, null))
+                .mapToObj(id -> new ChatView(id, ChatKind.DIRECT, "Чат " + id, null, null, 0))
                 .toList();
     }
 

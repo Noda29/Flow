@@ -69,7 +69,7 @@ class EntityIdentityContractTest {
                         () -> new PersonalTask("Повторить SQL", null, 1L, null, null, NOW)
                                 .getAssignments()
                                 .getFirst()),
-                entity("Note", () -> new Note(1L, "Ключи", "PK и FK", null, NOW)),
+                entity("Note", () -> new Note(1L, "Ключи", "PK и FK", null, false, List.of(), NOW)),
                 entity(
                         "Notification",
                         () -> new Notification(1L, NotificationType.NEW_TASK, "Новая задача", null, null, NOW)),
