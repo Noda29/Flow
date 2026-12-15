@@ -10,5 +10,7 @@ export interface NoteResponse {
   title?: string;
   content?: string;
   courseId?: number;
+  pinned?: boolean;
+  tags?: string[];
   createdAt?: string;
 }

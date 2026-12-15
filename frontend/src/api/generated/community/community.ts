@@ -56,7 +56,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 /**
- * @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с)
+ * @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с). Помечает чат прочитанным до самого нового из возвращённых сообщений (сбрасывает unread)
  */
 export const messages = (
     chatId: number,
@@ -107,7 +107,7 @@ export type MessagesQueryResult = NonNullable<Awaited<ReturnType<typeof messages
 export type MessagesQueryError = ErrorType<unknown>
 
 
-/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с) */
+/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с). Помечает чат прочитанным до самого нового из возвращённых сообщений (сбрасывает unread) */
 export function useMessages<TData = Awaited<ReturnType<typeof messages>>, TError = ErrorType<unknown>>(
  chatId: number,
     params: undefined |  MessagesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof messages>>, TError, TData>> & Pick<
@@ -119,7 +119,7 @@ export function useMessages<TData = Awaited<ReturnType<typeof messages>>, TError
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof messages>>, TError> }
-/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с) */
+/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с). Помечает чат прочитанным до самого нового из возвращённых сообщений (сбрасывает unread) */
 export function useMessages<TData = Awaited<ReturnType<typeof messages>>, TError = ErrorType<unknown>>(
  chatId: number,
     params?: MessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof messages>>, TError, TData>> & Pick<
@@ -131,13 +131,13 @@ export function useMessages<TData = Awaited<ReturnType<typeof messages>>, TError
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof messages>>, TError> }
-/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с) */
+/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с). Помечает чат прочитанным до самого нового из возвращённых сообщений (сбрасывает unread) */
 export function useMessages<TData = Awaited<ReturnType<typeof messages>>, TError = ErrorType<unknown>>(
  chatId: number,
     params?: MessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof messages>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof messages>>, TError> }
-/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с) */
+/** @summary Сообщения: без after последние, с after только новее (опрос раз в 4 с). Помечает чат прочитанным до самого нового из возвращённых сообщений (сбрасывает unread) */
 export function useMessages<TData = Awaited<ReturnType<typeof messages>>, TError = ErrorType<unknown>>(
  chatId: number,
     params?: MessagesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof messages>>, TError, TData>>, request?: SecondParameter<typeof http>}
@@ -284,7 +284,7 @@ export const useOpenDirect = <TError = ErrorType<unknown>,
       return useMutation(getOpenDirectMutationOptions(options), queryClient);
     }
     /**
- * @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями
+ * @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями; unread: чужие непрочитанные
  */
 export const chats = (
 
@@ -331,7 +331,7 @@ export type ChatsQueryResult = NonNullable<Awaited<ReturnType<typeof chats>>>
 export type ChatsQueryError = ErrorType<unknown>
 
 
-/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями */
+/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями; unread: чужие непрочитанные */
 export function useChats<TData = Awaited<ReturnType<typeof chats>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof chats>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -342,7 +342,7 @@ export function useChats<TData = Awaited<ReturnType<typeof chats>>, TError = Err
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chats>>, TError> }
-/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями */
+/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями; unread: чужие непрочитанные */
 export function useChats<TData = Awaited<ReturnType<typeof chats>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chats>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -353,12 +353,12 @@ export function useChats<TData = Awaited<ReturnType<typeof chats>>, TError = Err
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chats>>, TError> }
-/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями */
+/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями; unread: чужие непрочитанные */
 export function useChats<TData = Awaited<ReturnType<typeof chats>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chats>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof chats>>, TError> }
-/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями */
+/** @summary Мои чаты: чаты групп и личные, сначала с недавними сообщениями; unread: чужие непрочитанные */
 export function useChats<TData = Awaited<ReturnType<typeof chats>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof chats>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient

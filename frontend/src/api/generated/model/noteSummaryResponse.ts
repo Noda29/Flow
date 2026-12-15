@@ -10,5 +10,7 @@ export interface NoteSummaryResponse {
   title?: string;
   preview?: string;
   courseId?: number;
+  pinned?: boolean;
+  tags?: string[];
   updatedAt?: string;
 }

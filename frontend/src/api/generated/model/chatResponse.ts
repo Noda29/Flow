@@ -12,4 +12,5 @@ export interface ChatResponse {
   title?: string;
   lastMessage?: string;
   lastMessageAt?: string;
+  unread?: number;
 }

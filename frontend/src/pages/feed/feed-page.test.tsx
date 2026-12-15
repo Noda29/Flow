@@ -1,9 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react'
-import type { AuthorResponse, PageResponseFeedPostResponse } from '@/api/generated/model'
+import type { AuthorResponse, PageResponseCommentResponse, PageResponseFeedPostResponse } from '@/api/generated/model'
 import { mutationResult, queryResult, renderScreen } from '@/test/render'
 import { FeedPage } from './feed-page'
 
 vi.mock('@/auth/use-auth', () => ({ useAuth: () => ({ user: { id: 1 } }) }))
+
+let comments = queryResult<PageResponseCommentResponse>({ data: { items: [] } })
+const addComment = mutationResult()
+const deleteComment = mutationResult()
 
 let feed = queryResult<PageResponseFeedPostResponse>({ isPending: true })
 let authors = queryResult<AuthorResponse[]>({ data: [] })
@@ -20,6 +24,10 @@ vi.mock('@/api/generated/feed/feed', () => ({
   useFollow: () => follow,
   usePublish: () => publish,
   useDeletePost: () => mutationResult(),
+  useListComments: () => comments,
+  useAddComment: () => addComment,
+  useDeleteComment: () => deleteComment,
+  getListCommentsQueryKey: (id: number) => [`/api/feed/posts/${id}/comments`],
   getFeedQueryKey: () => ['/api/feed'],
   getRecommendationsQueryKey: () => ['/api/feed/recommendations'],
 }))
@@ -84,5 +92,45 @@ describe('FeedPage', () => {
     renderScreen(<FeedPage />)
     fireEvent.click(screen.getByRole('button', { name: 'Подписаться' }))
     expect(follow.mutate).toHaveBeenCalledWith({ authorId: 42 })
+  })
+
+  it('should_show_comment_counter_and_open_comments_when_button_is_clicked', () => {
+    feed = queryResult({ data: { items: [{ id: 10, authorId: 2, authorName: 'Азамат', body: 'Проект', comments: 2 }] } })
+    comments = queryResult({
+      data: { items: [{ id: 1, postId: 10, authorId: 5, authorName: 'Аяна', body: 'Круто!' }] },
+    })
+    renderScreen(<FeedPage />)
+    expect(screen.queryByText('Круто!')).not.toBeInTheDocument() // closed until asked
+    fireEvent.click(screen.getByRole('button', { name: 'Комментарии: 2' }))
+    expect(screen.getByText('Круто!')).toBeInTheDocument()
+  })
+
+  it('should_add_comment_with_trimmed_text', () => {
+    feed = queryResult({ data: { items: [{ id: 10, authorId: 2, authorName: 'Азамат', body: 'Проект', comments: 0 }] } })
+    comments = queryResult({ data: { items: [] } })
+    renderScreen(<FeedPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Комментарии: 0' }))
+    expect(screen.getByText('Комментариев пока нет')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Комментарий'), { target: { value: ' Здорово ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Отправить' }))
+    expect(addComment.mutate).toHaveBeenCalledWith({ postId: 10, data: { text: 'Здорово' } })
+  })
+
+  it('should_let_comment_author_and_post_author_delete_but_not_others', () => {
+    feed = queryResult({ data: { items: [{ id: 10, authorId: 2, authorName: 'Азамат', body: 'Проект', comments: 2 }] } })
+    comments = queryResult({
+      data: {
+        items: [
+          { id: 1, postId: 10, authorId: 1, authorName: 'Я', body: 'мой' },
+          { id: 2, postId: 10, authorId: 5, authorName: 'Аяна', body: 'чужой' },
+        ],
+      },
+    })
+    renderScreen(<FeedPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Комментарии: 2' }))
+    const buttons = screen.getAllByRole('button', { name: 'Удалить комментарий' })
+    expect(buttons).toHaveLength(1) // user 1 wrote only the first one and is not the post author
+    fireEvent.click(buttons[0])
+    expect(deleteComment.mutate).toHaveBeenCalledWith({ commentId: 1 })
   })
 })

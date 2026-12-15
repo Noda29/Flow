@@ -12,5 +12,6 @@ export interface FeedPostResponse {
   body?: string;
   createdAt?: string;
   likes?: number;
+  comments?: number;
   likedByMe?: boolean;
 }

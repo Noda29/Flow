@@ -115,4 +115,15 @@ describe('CalendarPage', () => {
     expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
     expect(screen.getByText('Конец должен быть позже начала')).toBeInTheDocument()
   })
+
+  it('should_show_and_prefill_description_when_event_is_edited', () => {
+    const at = new Date(2026, 4, 20, 10).toISOString()
+    items = queryResult({
+      data: [{ itemType: 'EVENT', sourceId: 8, title: 'Субботник', subtype: 'COLLEGE', description: 'Взять перчатки', startsAt: at, endsAt: new Date(2026, 4, 20, 12).toISOString() }],
+    })
+    renderScreen(<CalendarPage />)
+    expect(screen.getByText('Взять перчатки')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить: Субботник' }))
+    expect(screen.getByLabelText('Описание')).toHaveValue('Взять перчатки')
+  })
 })

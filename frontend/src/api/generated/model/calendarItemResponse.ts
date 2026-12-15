@@ -12,4 +12,9 @@ export interface CalendarItemResponse {
   subtype?: string;
   startsAt?: string;
   endsAt?: string;
+  /**
+     * Описание события; null для занятий и дедлайнов
+     * @nullable
+     */
+  description?: string | null;
 }

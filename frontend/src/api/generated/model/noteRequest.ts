@@ -17,4 +17,12 @@ export interface NoteRequest {
      */
   content?: string;
   courseId?: number;
+  pinned?: boolean;
+  /**
+     * @minItems 0
+     * @maxItems 5
+     * @items.minLength 0
+     * @items.maxLength 30
+     */
+  tags?: string[];
 }

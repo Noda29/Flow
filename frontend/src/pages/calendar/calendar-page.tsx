@@ -106,7 +106,10 @@ function ItemRow({ item, onEdit }: { item: CalendarItemResponse; onEdit: () => v
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-card bg-surface p-3 shadow-sm">
       <span className="w-28 shrink-0 text-xs text-muted-foreground">{item.startsAt === item.endsAt ? formatTime(item.startsAt) : formatTimeRange(item.startsAt, item.endsAt)}</span>
-      <span className="min-w-0 flex-1 font-medium break-words">{item.title}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium break-words">{item.title}</span>
+        {item.description && <span className="block text-xs break-words text-muted-foreground">{item.description}</span>}
+      </span>
       <Badge tone={itemTone(item)}>{EVENT_SUBTYPE_LABELS[item.subtype ?? ''] ?? item.subtype ?? 'Событие'}</Badge>
       {isEvent && (
         <>
@@ -137,7 +140,7 @@ function EventForm({ editing, onDone }: { editing: NonNullable<Editing>; onDone:
   const queryClient = useQueryClient()
   const item = editing.mode === 'edit' ? editing.item : undefined
   const [title, setTitle] = useState(item?.title ?? '')
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useState(item?.description ?? '')
   const [startsAt, setStartsAt] = useState(toLocalInput(item?.startsAt))
   const [endsAt, setEndsAt] = useState(toLocalInput(item?.endsAt))
   const refresh = async () => {
@@ -166,7 +169,7 @@ function EventForm({ editing, onDone }: { editing: NonNullable<Editing>; onDone:
       <FormField label="Название">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
       </FormField>
-      <FormField label={item ? 'Описание (заменит прежнее)' : 'Описание'}>
+      <FormField label="Описание">
         <textarea className={CONTROL_CLASS} rows={2} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} />
       </FormField>
       <div className="grid gap-3 sm:grid-cols-2">

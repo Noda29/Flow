@@ -27,7 +27,8 @@ const MESSAGES_PARAMS = { limit: 100 }
 /** docs/design/community.jpg — «Сообщество»: chats on the left, the open conversation on the right. */
 export function CommunityPage() {
   const [chatId, setChatId] = useState<number | null>(null)
-  const query = useChats()
+  // Chats are polled too, so unread badges of other chats stay current.
+  const query = useChats({ query: { refetchInterval: MESSAGES_POLL_MS } })
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] [&>*]:min-w-0">
@@ -89,6 +90,14 @@ function ChatItem({ chat, active, onOpen }: { chat: ChatResponse; active: boolea
           </span>
         </span>
         {chat.kind === 'DIRECT' && <Badge tone={active ? 'gray' : 'violet'}>Личный</Badge>}
+        {(chat.unread ?? 0) > 0 && !active && (
+          <span
+            aria-label={`Непрочитанных: ${chat.unread}`}
+            className="grid min-w-6 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
+          >
+            {chat.unread}
+          </span>
+        )}
       </button>
     </li>
   )
