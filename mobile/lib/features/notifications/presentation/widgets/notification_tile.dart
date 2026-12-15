@@ -1,0 +1,148 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/flow_badge.dart';
+import '../../data/models/flow_notification.dart';
+
+/// Icon and badge tone of a notification type (HIGH_RISK is red).
+({IconData icon, FlowTone tone}) notificationStyle(NotificationType? type) =>
+    switch (type) {
+      NotificationType.newTask => (
+        icon: Icons.assignment_outlined,
+        tone: FlowTone.violet,
+      ),
+      NotificationType.workSubmitted => (
+        icon: Icons.upload_file_outlined,
+        tone: FlowTone.orange,
+      ),
+      NotificationType.workAccepted => (
+        icon: Icons.check_circle_outline,
+        tone: FlowTone.green,
+      ),
+      NotificationType.workReturned => (
+        icon: Icons.undo,
+        tone: FlowTone.orange,
+      ),
+      NotificationType.highRisk => (
+        icon: Icons.warning_amber_rounded,
+        tone: FlowTone.red,
+      ),
+      null => (icon: Icons.notifications_none, tone: FlowTone.gray),
+    };
+
+/// One notification. Unread ones have a violet tint, a dot and a «read»
+/// button; an unread HIGH_RISK one also gets a red border.
+class NotificationTile extends StatelessWidget {
+  const NotificationTile({
+    super.key,
+    required this.notification,
+    required this.onMarkRead,
+  });
+
+  static Key markReadKey(int id) => Key('notification.read.$id');
+
+  final FlowNotification notification;
+  final VoidCallback onMarkRead;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final n = notification;
+    final unread = !n.read;
+    final style = notificationStyle(n.type);
+    final created = n.createdAt;
+
+    return Semantics(
+      label: unread ? 'Новое' : null,
+      child: Material(
+        color: unread ? AppColors.primarySoft : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadii.controlRadius,
+          side: unread && n.isImportant
+              ? const BorderSide(color: AppColors.danger, width: 1.5)
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: unread ? onMarkRead : null,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: unread ? AppColors.surface : style.tone.background,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(
+                      style.icon,
+                      size: 20,
+                      color: style.tone.foreground,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        n.title,
+                        style: text.titleSmall?.copyWith(
+                          fontWeight: unread
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (n.body != null && n.body!.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          n.body!,
+                          style: text.bodyMedium?.copyWith(
+                            color: AppColors.mutedForeground,
+                          ),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (n.type != null)
+                            FlowBadge(label: n.type!.label, tone: style.tone),
+                          if (created != null)
+                            Text(
+                              DateFormat('d MMM, HH:mm').format(created),
+                              style: text.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (unread)
+                  IconButton(
+                    key: markReadKey(n.id),
+                    tooltip: 'Отметить прочитанным',
+                    icon: const Icon(Icons.done, color: AppColors.primary),
+                    onPressed: onMarkRead,
+                  )
+                else
+                  const SizedBox(width: 8),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
