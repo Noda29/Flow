@@ -13,54 +13,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// ProgressApi without HTTP. Each `*Result` is a value, an error to throw,
-/// or a [Completer] whose future is returned (to keep the card loading).
-class FakeProgressApi implements ProgressApi {
-  Object monthResult = const MonthProgress(
-    month: '2026-12',
-    done: 0,
-    total: 0,
-    percent: 0,
-  );
-  Object weekResult = WeekLoad(
-    weekStart: DateTime(2026, 12, 14),
-    total: 0,
-    days: [
-      for (var i = 0; i < 7; i++)
-        DayLoad(day: DateTime(2026, 12, 14 + i), due: 0),
-    ],
-  );
-  Object trendResult = const <WeekTrend>[];
-  Object coursesResult = const <CourseProgress>[];
-
-  int monthCalls = 0;
-  int coursesCalls = 0;
-
-  Future<T> _answer<T>(Object result) {
-    if (result is Completer<T>) return result.future;
-    if (result is T) return Future<T>.value(result as T);
-    return Future<T>.error(result);
-  }
-
-  @override
-  Future<MonthProgress> month() {
-    monthCalls++;
-    return _answer(monthResult);
-  }
-
-  @override
-  Future<WeekLoad> week() => _answer(weekResult);
-
-  @override
-  Future<List<WeekTrend>> trend({int weeks = ProgressApi.trendWeeks}) =>
-      _answer(trendResult);
-
-  @override
-  Future<List<CourseProgress>> courses() {
-    coursesCalls++;
-    return _answer(coursesResult);
-  }
-}
+import '../fake_progress_api.dart';
 
 final _week = WeekLoad(
   weekStart: DateTime(2026, 12, 14),

@@ -27,52 +27,99 @@ final unreadCountProvider = FutureProvider.autoDispose<int>(
   retry: _noRetry,
 );
 
-/// The loaded pages of the list.
+/// The loaded part of the list for one filter, plus what is in flight.
 class NotificationsFeed {
   const NotificationsFeed({
+    required this.unreadOnly,
     required this.items,
-    required this.page,
     required this.size,
     required this.total,
     this.loadingMore = false,
     this.loadMoreError,
+    this.markingIds = const {},
+    this.markingAll = false,
   });
 
-  final List<FlowNotification> items;
+  /// The filter these items were loaded with. The screen shows the items only
+  /// while it matches the selected filter (no data of the other filter).
+  final bool unreadOnly;
 
-  /// Index of the last loaded page.
-  final int page;
+  final List<FlowNotification> items;
   final int size;
+
+  /// Items on the server for [unreadOnly]; kept in sync with local removals.
   final int total;
   final bool loadingMore;
 
   /// Error of the last «Показать ещё»; the loaded items stay on screen.
   final String? loadMoreError;
 
-  bool get hasNext => (page + 1) * size < total;
+  /// Notifications whose «прочитано» request is in flight.
+  final Set<int> markingIds;
+
+  /// «Прочитать все» is in flight.
+  final bool markingAll;
+
+  bool get hasNext => items.length < total;
+
+  bool get hasUnread => items.any((n) => !n.read);
+
+  bool isMarking(int id) => markingAll || markingIds.contains(id);
+
+  /// Page that holds the first item not loaded yet. Counting by offset (not
+  /// «last page + 1») keeps paging right after items left the «Непрочитанные»
+  /// list; overlapping items are dropped by id.
+  int get nextPage => size <= 0 ? 0 : items.length ~/ size;
 
   NotificationsFeed copyWith({
     List<FlowNotification>? items,
-    int? page,
     int? total,
-    bool loadingMore = false,
+    bool? loadingMore,
     String? loadMoreError,
+    bool clearLoadMoreError = false,
+    Set<int>? markingIds,
+    bool? markingAll,
   }) => NotificationsFeed(
+    unreadOnly: unreadOnly,
     items: items ?? this.items,
-    page: page ?? this.page,
     size: size,
     total: total ?? this.total,
-    loadingMore: loadingMore,
-    loadMoreError: loadMoreError,
+    loadingMore: loadingMore ?? this.loadingMore,
+    loadMoreError: clearLoadMoreError
+        ? null
+        : (loadMoreError ?? this.loadMoreError),
+    markingIds: markingIds ?? this.markingIds,
+    markingAll: markingAll ?? this.markingAll,
   );
 }
 
 /// Paginated list for the current filter; reloads from page 0 when the
-/// filter changes. Mutations throw [ApiException] for the screen to show.
+/// filter changes or on refresh. Mutations throw [ApiException] for the
+/// screen to show.
+///
+/// Riverpod 3 creates a new notifier on every rebuild (filter change,
+/// invalidate) and `ref.mounted` of the old one turns false, so an answer
+/// that arrives after a rebuild is dropped by [_isCurrent] instead of being
+/// mixed into the list of another filter.
 class NotificationsNotifier extends AsyncNotifier<NotificationsFeed> {
   NotificationsApi get _api => ref.read(notificationsApiProvider);
 
   NotificationsFeed? get _current => state.hasValue ? state.requireValue : null;
+
+  /// The list mutations may act on: loaded, not reloading, not failed, and
+  /// of the selected filter. While a rebuild is pending the previous value
+  /// is still in [state]; writing AsyncData over it would hide the loading.
+  NotificationsFeed? get _ready {
+    final feed = _current;
+    if (feed == null || state.isLoading || state.hasError) return null;
+    return feed.unreadOnly == ref.read(unreadOnlyProvider) ? feed : null;
+  }
+
+  /// True while this notifier still owns the list for [unreadOnly].
+  bool _isCurrent(bool unreadOnly) =>
+      ref.mounted &&
+      ref.read(unreadOnlyProvider) == unreadOnly &&
+      _current?.unreadOnly == unreadOnly;
 
   @override
   Future<NotificationsFeed> build() async {
@@ -81,8 +128,8 @@ class NotificationsNotifier extends AsyncNotifier<NotificationsFeed> {
         .watch(notificationsApiProvider)
         .list(unreadOnly: unreadOnly);
     return NotificationsFeed(
+      unreadOnly: unreadOnly,
       items: first.items,
-      page: first.page,
       size: first.size > 0 ? first.size : NotificationsApi.pageSize,
       total: first.total,
     );
@@ -90,17 +137,20 @@ class NotificationsNotifier extends AsyncNotifier<NotificationsFeed> {
 
   /// Loads the next page («Показать ещё»).
   Future<void> loadMore() async {
-    final current = _current;
+    final current = _ready;
     if (current == null || !current.hasNext || current.loadingMore) return;
-    state = AsyncData(current.copyWith(loadingMore: true));
+    final filter = current.unreadOnly;
+    state = AsyncData(
+      current.copyWith(loadingMore: true, clearLoadMoreError: true),
+    );
     try {
       final next = await _api.list(
-        unreadOnly: ref.read(unreadOnlyProvider),
-        page: current.page + 1,
+        unreadOnly: filter,
+        page: current.nextPage,
         size: current.size,
       );
-      if (!ref.mounted) return;
-      final latest = _current ?? current;
+      if (!_isCurrent(filter)) return;
+      final latest = _current!;
       final known = {for (final n in latest.items) n.id};
       state = AsyncData(
         latest.copyWith(
@@ -108,14 +158,15 @@ class NotificationsNotifier extends AsyncNotifier<NotificationsFeed> {
             ...latest.items,
             ...next.items.where((n) => !known.contains(n.id)),
           ],
-          page: next.page,
           total: next.total,
+          loadingMore: false,
         ),
       );
     } catch (error) {
-      if (!ref.mounted) return;
+      if (!_isCurrent(filter)) return;
       state = AsyncData(
-        (_current ?? current).copyWith(
+        _current!.copyWith(
+          loadingMore: false,
           loadMoreError: ApiException.messageOf(
             error,
             fallback: 'Не удалось загрузить ещё',
@@ -125,36 +176,69 @@ class NotificationsNotifier extends AsyncNotifier<NotificationsFeed> {
     }
   }
 
-  /// Marks one notification read and puts the server's copy into the list.
+  /// Marks one notification read. In «Непрочитанные» it leaves the list
+  /// (and the total), so the list keeps matching the filter.
+  /// A second call for the same id while the first is in flight is ignored.
   Future<void> markRead(int id) async {
-    final updated = await _api.markRead(id);
-    if (!ref.mounted) return;
-    final current = _current;
-    if (current != null) {
+    final current = _ready;
+    if (current == null || current.isMarking(id)) return;
+    final filter = current.unreadOnly;
+    state = AsyncData(
+      current.copyWith(markingIds: {...current.markingIds, id}),
+    );
+    try {
+      final updated = await _api.markRead(id);
+      if (!_isCurrent(filter)) return;
+      final latest = _current!;
+      final contains = latest.items.any((n) => n.id == id);
       state = AsyncData(
-        current.copyWith(
-          items: [for (final n in current.items) n.id == id ? updated : n],
+        latest.copyWith(
+          items: filter
+              ? [
+                  for (final n in latest.items)
+                    if (n.id != id) n,
+                ]
+              : [for (final n in latest.items) n.id == id ? updated : n],
+          total: filter && contains ? latest.total - 1 : latest.total,
+          markingIds: {...latest.markingIds}..remove(id),
         ),
       );
+    } catch (_) {
+      if (_isCurrent(filter)) {
+        final latest = _current!;
+        state = AsyncData(
+          latest.copyWith(markingIds: {...latest.markingIds}..remove(id)),
+        );
+      }
+      rethrow;
     }
-    ref.invalidate(unreadCountProvider);
   }
 
   /// «Прочитать все». In «Непрочитанные» nothing is left to show.
+  /// A second call while the first is in flight is ignored.
   Future<void> markAllRead() async {
-    await _api.markAllRead();
-    if (!ref.mounted) return;
-    final current = _current;
-    if (current != null) {
+    final current = _ready;
+    if (current == null || current.markingAll) return;
+    final filter = current.unreadOnly;
+    state = AsyncData(current.copyWith(markingAll: true));
+    try {
+      await _api.markAllRead();
+      if (!_isCurrent(filter)) return;
+      final latest = _current!;
       state = AsyncData(
-        ref.read(unreadOnlyProvider)
-            ? current.copyWith(items: const [], page: 0, total: 0)
-            : current.copyWith(
-                items: [for (final n in current.items) n.markedRead()],
+        filter
+            ? latest.copyWith(items: const [], total: 0, markingAll: false)
+            : latest.copyWith(
+                items: [for (final n in latest.items) n.markedRead()],
+                markingAll: false,
               ),
       );
+    } catch (_) {
+      if (_isCurrent(filter)) {
+        state = AsyncData(_current!.copyWith(markingAll: false));
+      }
+      rethrow;
     }
-    ref.invalidate(unreadCountProvider);
   }
 }
 

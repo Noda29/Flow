@@ -14,12 +14,21 @@ FlowTone riskTone(RiskLevel level) => switch (level) {
   RiskLevel.high => FlowTone.red,
 };
 
+// Date formats are created once, on first use: top-level finals are lazy in
+// Dart, so they pick up the `ru` locale that main.dart (or a test's setUpAll)
+// sets before any screen is built.
+final DateFormat _deadlineFormat = DateFormat('d MMM, HH:mm');
+final DateFormat _planDayFormat = DateFormat('d MMMM, EEE');
+final DateFormat _scoredAtFormat = DateFormat('dd.MM HH:mm');
+
 /// `12 янв., 10:00` in the app locale (ru in the app, set in main.dart).
-String formatDeadline(DateTime deadline) =>
-    DateFormat('d MMM, HH:mm').format(deadline);
+String formatDeadline(DateTime deadline) => _deadlineFormat.format(deadline);
 
 /// `2 января, чт` for a plan day.
-String formatPlanDay(DateTime day) => DateFormat('d MMMM, EEE').format(day);
+String formatPlanDay(DateTime day) => _planDayFormat.format(day);
+
+/// `30.12 08:00`: when the risk was estimated.
+String formatScoredAt(DateTime scoredAt) => _scoredAtFormat.format(scoredAt);
 
 /// Risk level pill: «Высокий риск» in red.
 class RiskBadge extends StatelessWidget {

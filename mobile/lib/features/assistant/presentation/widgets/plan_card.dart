@@ -2,13 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/flow_badge.dart';
 import '../../../../core/widgets/flow_button.dart';
 import '../../../../core/widgets/flow_card.dart';
 import '../../application/assistant_providers.dart';
 import '../../data/models/study_plan.dart';
 import 'assistant_widgets.dart';
+import 'fresh_state_view.dart';
 
 /// «План учёбы»: order (by risk / by deadline), number of days and tasks
 /// per day; any change reloads `GET /api/assistant/plan`.
@@ -69,7 +69,7 @@ class PlanCard extends ConsumerWidget {
             onSelected: notifier.setPerDay,
           ),
           const SizedBox(height: 12),
-          AsyncStateView<StudyPlan>(
+          FreshStateView<StudyPlan>(
             value: ref.watch(studyPlanProvider),
             isEmpty: (plan) => plan.isEmpty,
             emptyTitle: 'Планировать нечего',

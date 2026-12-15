@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/flow_badge.dart';
 import '../../../../core/widgets/flow_button.dart';
 import '../../../../core/widgets/flow_card.dart';
@@ -10,6 +9,7 @@ import '../../application/assistant_providers.dart';
 import '../../data/models/assistant_command.dart';
 import '../../data/models/risk.dart';
 import 'assistant_widgets.dart';
+import 'fresh_state_view.dart';
 
 /// «Что умеет Флоу»: command buttons and the assistant's last answer.
 class CommandsCard extends ConsumerWidget {
@@ -17,6 +17,7 @@ class CommandsCard extends ConsumerWidget {
 
   static Key commandKey(String id) => Key('assistant.command.$id');
   static const Key replyKey = Key('assistant.reply');
+  static const Key errorKey = Key('assistant.commandError');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,7 +29,7 @@ class CommandsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AsyncStateView<List<AssistantCommand>>(
+          FreshStateView<List<AssistantCommand>>(
             value: ref.watch(assistantCommandsProvider),
             isEmpty: (commands) => commands.isEmpty,
             emptyTitle: 'Команд пока нет',
@@ -68,6 +69,7 @@ class CommandsCard extends ConsumerWidget {
               liveRegion: true,
               child: Text(
                 command.error!,
+                key: errorKey,
                 style: text.bodyMedium?.copyWith(color: AppColors.danger),
               ),
             ),

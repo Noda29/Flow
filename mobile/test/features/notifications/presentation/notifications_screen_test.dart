@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flow_mobile/core/api/api_exception.dart';
-import 'package:flow_mobile/core/api/page_response.dart';
 import 'package:flow_mobile/core/theme/app_theme.dart';
 import 'package:flow_mobile/core/widgets/async_state_view.dart';
 import 'package:flow_mobile/features/notifications/data/models/flow_notification.dart';
@@ -14,6 +13,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../fake_notifications_api.dart';
+
 FlowNotification _n(int id, {bool read = false, NotificationType? type}) =>
     FlowNotification(
       id: id,
@@ -23,61 +24,6 @@ FlowNotification _n(int id, {bool read = false, NotificationType? type}) =>
       createdAt: DateTime(2026, 12, 15, 9, 30),
       read: read,
     );
-
-/// NotificationsApi without HTTP: an in-memory server with [all] items.
-class FakeNotificationsApi implements NotificationsApi {
-  FakeNotificationsApi(this.all);
-
-  List<FlowNotification> all;
-  Object? listError;
-  Object? markError;
-  Completer<void>? listGate;
-
-  final List<({bool unreadOnly, int page})> listCalls = [];
-  final List<int> markReadCalls = [];
-  int markAllCalls = 0;
-
-  @override
-  Future<PageResponse<FlowNotification>> list({
-    bool unreadOnly = false,
-    int page = 0,
-    int size = NotificationsApi.pageSize,
-  }) async {
-    listCalls.add((unreadOnly: unreadOnly, page: page));
-    if (listGate != null) await listGate!.future;
-    if (listError != null) throw listError!;
-    final source = [
-      for (final n in all)
-        if (!unreadOnly || !n.read) n,
-    ];
-    return PageResponse(
-      items: source.skip(page * size).take(size).toList(),
-      page: page,
-      size: size,
-      total: source.length,
-    );
-  }
-
-  @override
-  Future<int> unreadCount() async => all.where((n) => !n.read).length;
-
-  @override
-  Future<FlowNotification> markRead(int id) async {
-    markReadCalls.add(id);
-    if (markError != null) throw markError!;
-    final updated = all.firstWhere((n) => n.id == id).markedRead();
-    all = [for (final n in all) n.id == id ? updated : n];
-    return updated;
-  }
-
-  @override
-  Future<int> markAllRead() async {
-    markAllCalls++;
-    final marked = all.where((n) => !n.read).length;
-    all = [for (final n in all) n.markedRead()];
-    return marked;
-  }
-}
 
 void main() {
   setUpAll(() async {

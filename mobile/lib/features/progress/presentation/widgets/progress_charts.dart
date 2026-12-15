@@ -7,6 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/models/progress_models.dart';
 
+// Date formats are created once, on first use: top-level finals are lazy in
+// Dart, so they pick up the `ru` locale that main.dart (or a test's setUpAll)
+// sets before any screen is built.
+final DateFormat _monthFormat = DateFormat('LLLL');
+final DateFormat _weekdayFormat = DateFormat('EEE');
+final DateFormat _dayMonthFormat = DateFormat('dd.MM');
+
 /// Upper bound of a count axis: at least 4 and divisible by 4, so the axis
 /// always has 4 whole steps and never a zero range (all-zero data is fine).
 int niceAxisMax(int maxValue) => maxValue <= 4 ? 4 : ((maxValue + 3) ~/ 4) * 4;
@@ -95,9 +102,7 @@ class MonthRing extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final s = progress.summary;
     final start = progress.monthStart;
-    final monthName = start == null
-        ? 'месяц'
-        : DateFormat('LLLL').format(start);
+    final monthName = start == null ? 'месяц' : _monthFormat.format(start);
 
     return Semantics(
       label: 'Выполнено ${s.done} из ${s.total}, ${s.percent}%',
@@ -161,7 +166,6 @@ class WeekLoadChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = week.chartDays;
-    final weekday = DateFormat('EEE');
     final maxDue = days.fold<int>(0, (m, d) => math.max(m, d.due));
     final maxY = niceAxisMax(maxDue);
     final interval = (maxY / 4).toDouble();
@@ -170,8 +174,9 @@ class WeekLoadChart extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
-          label: [for (final d in days) '${weekday.format(d.day!)}: ${d.due}']
-              .join(', '),
+          label: [
+            for (final d in days) '${_weekdayFormat.format(d.day!)}: ${d.due}',
+          ].join(', '),
           child: SizedBox(
             height: 190,
             child: BarChart(
@@ -188,7 +193,7 @@ class WeekLoadChart extends StatelessWidget {
                   leftInterval: interval,
                   bottomInterval: 1,
                   bottomLabel: (i) => i >= 0 && i < days.length
-                      ? weekday.format(days[i].day!)
+                      ? _weekdayFormat.format(days[i].day!)
                       : null,
                 ),
                 barGroups: [
@@ -242,7 +247,6 @@ class TrendChart extends StatelessWidget {
       weeks.fold<int>(0, (m, w) => math.max(m, w.safeDue)),
     );
     final interval = (maxY / 4).toDouble();
-    final dayMonth = DateFormat('dd.MM');
 
     LineChartBarData line(int Function(WeekTrend w) valueOf, Color color) =>
         LineChartBarData(
@@ -283,7 +287,7 @@ class TrendChart extends StatelessWidget {
             bottomLabel: (i) {
               if (i < 0 || i >= n) return null;
               final start = weeks[i].weekStart;
-              return start == null ? '' : dayMonth.format(start);
+              return start == null ? '' : _dayMonthFormat.format(start);
             },
           ),
           lineBarsData: [
