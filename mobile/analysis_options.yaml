@@ -1,0 +1,18 @@
+# Static analysis for FLOW Mobile. `flutter analyze` must report "No issues found!".
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+
+linter:
+  rules:
+    avoid_print: true
+    prefer_single_quotes: true
+    prefer_final_locals: true
+    prefer_final_fields: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    always_declare_return_types: true
