@@ -31,6 +31,10 @@ import '../../data/models/flow_notification.dart';
       null => (icon: Icons.notifications_none, tone: FlowTone.gray),
     };
 
+/// `15 дек., 09:30`. Created once on first use (after main.dart has set the
+/// `ru` locale), not on every build.
+final DateFormat _createdFormat = DateFormat('d MMM, HH:mm');
+
 /// One notification. Unread ones have a violet tint, a dot and a «read»
 /// button; an unread HIGH_RISK one also gets a red border.
 class NotificationTile extends StatelessWidget {
@@ -38,12 +42,17 @@ class NotificationTile extends StatelessWidget {
     super.key,
     required this.notification,
     required this.onMarkRead,
+    this.marking = false,
   });
 
   static Key markReadKey(int id) => Key('notification.read.$id');
+  static Key markingKey(int id) => Key('notification.marking.$id');
 
   final FlowNotification notification;
   final VoidCallback onMarkRead;
+
+  /// The «read» request is in flight: taps are ignored until it ends.
+  final bool marking;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +74,7 @@ class NotificationTile extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: unread ? onMarkRead : null,
+          onTap: unread && !marking ? onMarkRead : null,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
             child: Row(
@@ -121,7 +130,7 @@ class NotificationTile extends StatelessWidget {
                             FlowBadge(label: n.type!.label, tone: style.tone),
                           if (created != null)
                             Text(
-                              DateFormat('d MMM, HH:mm').format(created),
+                              _createdFormat.format(created),
                               style: text.bodySmall,
                             ),
                         ],
@@ -129,7 +138,16 @@ class NotificationTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (unread)
+                if (unread && marking)
+                  Padding(
+                    key: markingKey(n.id),
+                    padding: const EdgeInsets.all(14),
+                    child: const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else if (unread)
                   IconButton(
                     key: markReadKey(n.id),
                     tooltip: 'Отметить прочитанным',

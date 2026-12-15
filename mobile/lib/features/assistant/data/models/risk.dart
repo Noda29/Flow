@@ -64,8 +64,12 @@ class Risk {
   final RiskScorer? scorer;
   final DateTime? scoredAt;
 
-  /// [probability] in whole percent, clamped to 0..100.
-  int get percent => (probability.clamp(0, 1) * 100).round();
+  /// [probability] in whole percent, clamped to 0..100. NaN (`round()` would
+  /// throw on it) counts as 0; ±infinity is clamped like any other value.
+  int get percent {
+    if (probability.isNaN) return 0;
+    return (probability.clamp(0.0, 1.0) * 100).round();
+  }
 
   factory Risk.fromJson(Map<String, dynamic> json) => Risk(
     assignmentId: (json['assignmentId'] as num?)?.toInt() ?? 0,

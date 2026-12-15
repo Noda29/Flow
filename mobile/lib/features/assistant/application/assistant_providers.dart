@@ -89,7 +89,9 @@ class AssistantCommandNotifier extends Notifier<CommandState> {
         ..invalidate(studyPlanProvider);
     } catch (error) {
       if (!ref.mounted) return;
+      // The previous successful answer stays on screen under the error.
       state = CommandState(
+        reply: state.reply,
         error: ApiException.messageOf(error, fallback: failedMessage),
       );
     }

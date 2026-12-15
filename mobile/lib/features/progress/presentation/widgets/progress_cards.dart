@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +9,7 @@ import '../../../../core/widgets/flow_badge.dart';
 import '../../../../core/widgets/flow_card.dart';
 import '../../application/progress_providers.dart';
 import '../../data/models/progress_models.dart';
+import 'fresh_state_view.dart';
 import 'progress_charts.dart';
 
 /// «Мой прогресс»: tasks done this month.
@@ -17,7 +20,7 @@ class MonthCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return FlowCard(
       title: 'Мой прогресс',
-      child: AsyncStateView<MonthProgress>(
+      child: FreshStateView<MonthProgress>(
         value: ref.watch(monthProgressProvider),
         onRetry: () => ref.invalidate(monthProgressProvider),
         loading: const Skeleton(height: 120),
@@ -31,19 +34,29 @@ class MonthCard extends ConsumerWidget {
 class WeekCard extends ConsumerWidget {
   const WeekCard({super.key});
 
+  static const Key totalKey = Key('progress.week.total');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final week = ref.watch(weekLoadProvider);
-    final total = week.hasValue ? week.requireValue.total : null;
+    // The counter belongs to the chart: no chart (loading, error, no days)
+    // → no «дедлайнов: 0» that would look like real data.
+    final shown =
+        week.hasValue &&
+        !week.isLoading &&
+        !week.hasError &&
+        week.requireValue.chartDays.isNotEmpty;
+    final total = shown ? math.max(0, week.requireValue.total) : null;
     return FlowCard(
       title: 'Статистика недели',
       trailing: total == null
           ? null
           : Text(
-              'дедлайнов: ${total < 0 ? 0 : total}',
+              'дедлайнов: $total',
+              key: totalKey,
               style: Theme.of(context).textTheme.bodySmall,
             ),
-      child: AsyncStateView<WeekLoad>(
+      child: FreshStateView<WeekLoad>(
         value: week,
         isEmpty: (w) => w.chartDays.isEmpty,
         emptyTitle: 'Нет данных за неделю',
@@ -64,7 +77,7 @@ class TrendCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return FlowCard(
       title: 'Сдано вовремя по неделям',
-      child: AsyncStateView<List<WeekTrend>>(
+      child: FreshStateView<List<WeekTrend>>(
         value: ref.watch(weekTrendProvider),
         isEmpty: (weeks) => weeks.isEmpty,
         emptyTitle: 'Пока нет данных за прошлые недели',
@@ -132,7 +145,7 @@ class CoursesCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return FlowCard(
       title: 'Успеваемость по предметам',
-      child: AsyncStateView<List<CourseProgress>>(
+      child: FreshStateView<List<CourseProgress>>(
         value: ref.watch(courseProgressProvider),
         isEmpty: (courses) => courses.isEmpty,
         emptyTitle: 'Предметов пока нет',

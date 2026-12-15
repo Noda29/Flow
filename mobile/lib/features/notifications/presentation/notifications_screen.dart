@@ -17,27 +17,55 @@ class NotificationsScreen extends ConsumerWidget {
   static const Key unreadFilter = Key('notifications.filter.unread');
   static const Key readAllButton = Key('notifications.readAll');
   static const Key loadMoreButton = Key('notifications.loadMore');
+  static const Key refreshingBar = Key('notifications.refreshing');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final unreadOnly = ref.watch(unreadOnlyProvider);
     final unreadCount = ref.watch(unreadCountProvider);
-    final count = unreadCount.hasValue ? unreadCount.requireValue : 0;
+    final list = ref.watch(notificationsProvider);
+    final feed = list.hasValue ? list.requireValue : null;
+    final count = unreadCount.hasValue && !unreadCount.hasError
+        ? unreadCount.requireValue
+        : null;
+    // The list of the selected filter is on screen and settled.
+    final listReady =
+        feed != null &&
+        !list.isLoading &&
+        !list.hasError &&
+        feed.unreadOnly == unreadOnly;
+    // The counter may fail to load while the list did not: unread items on
+    // screen are reason enough to offer «Прочитать все».
+    final canReadAll = (count ?? 0) > 0 || (listReady && feed.hasUnread);
+    final markingAll = feed?.markingAll ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Уведомления'),
         actions: [
-          if (count > 0)
-            TextButton(
+          // An icon, not a text button: «Прочитать все» next to the back
+          // arrow and the title does not fit a 360 px app bar.
+          if (canReadAll)
+            IconButton(
               key: readAllButton,
-              onPressed: () => _run(
-                context,
-                () => ref.read(notificationsProvider.notifier).markAllRead(),
-              ),
-              child: const Text('Прочитать все'),
+              tooltip: 'Прочитать все',
+              onPressed: markingAll || !listReady
+                  ? null
+                  : () => _run(
+                      context,
+                      ref,
+                      () => ref
+                          .read(notificationsProvider.notifier)
+                          .markAllRead(),
+                    ),
+              icon: markingAll
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.done_all),
             ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
         ],
       ),
       body: Column(
@@ -58,7 +86,9 @@ class NotificationsScreen extends ConsumerWidget {
                 ),
                 _FilterButton(
                   key: unreadFilter,
-                  label: count > 0 ? 'Непрочитанные · $count' : 'Непрочитанные',
+                  label: (count ?? 0) > 0
+                      ? 'Непрочитанные · $count'
+                      : 'Непрочитанные',
                   selected: unreadOnly,
                   onPressed: () =>
                       ref.read(unreadOnlyProvider.notifier).set(true),
@@ -89,8 +119,14 @@ class NotificationsScreen extends ConsumerWidget {
   }
 }
 
-/// Runs a mutation and shows its error in a SnackBar.
-Future<void> _run(BuildContext context, Future<void> Function() action) async {
+/// Runs a mutation, shows its error in a SnackBar and reloads the unread
+/// counter either way (the server may have changed even if the list moved on
+/// to another filter meanwhile).
+Future<void> _run(
+  BuildContext context,
+  WidgetRef ref,
+  Future<void> Function() action,
+) async {
   final messenger = ScaffoldMessenger.of(context);
   try {
     await action();
@@ -105,6 +141,8 @@ Future<void> _run(BuildContext context, Future<void> Function() action) async {
         ),
       ),
     );
+  } finally {
+    if (context.mounted) ref.invalidate(unreadCountProvider);
   }
 }
 
@@ -132,6 +170,12 @@ class _FilterButton extends StatelessWidget {
   );
 }
 
+/// Picks the state of the list. Unlike [AsyncStateView], old data never
+/// hides a newer loading or error state:
+/// * loading after a filter switch → skeleton (the old items are of the
+///   other filter);
+/// * loading on refresh of the same filter → items plus a progress bar;
+/// * error (also after a refresh) → ErrorView with «Повторить».
 class _Body extends ConsumerWidget {
   const _Body({required this.unreadOnly});
 
@@ -140,34 +184,13 @@ class _Body extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(notificationsProvider);
+    final feed = value.hasValue ? value.requireValue : null;
+    final sameFilter = feed != null && feed.unreadOnly == unreadOnly;
 
-    if (value.hasValue) {
-      final feed = value.requireValue;
-      if (feed.items.isEmpty) {
-        return _FullHeight(
-          child: EmptyView(
-            title: unreadOnly ? 'Непрочитанных нет' : 'Уведомлений нет',
-            message: unreadOnly ? 'Вы всё прочитали.' : null,
-            icon: Icons.notifications_off_outlined,
-          ),
-        );
-      }
-      final notifier = ref.read(notificationsProvider.notifier);
-      return ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        itemCount: feed.items.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
-        itemBuilder: (context, i) {
-          if (i == feed.items.length) return _Footer(feed: feed);
-          final n = feed.items[i];
-          return NotificationTile(
-            key: ValueKey('notification.${n.id}'),
-            notification: n,
-            onMarkRead: () => _run(context, () => notifier.markRead(n.id)),
-          );
-        },
-      );
+    if (value.isLoading) {
+      return sameFilter
+          ? _FeedView(feed: feed, unreadOnly: unreadOnly, refreshing: true)
+          : const LoadingView(rows: 5, rowHeight: 76);
     }
     if (value.hasError) {
       return _FullHeight(
@@ -180,7 +203,66 @@ class _Body extends ConsumerWidget {
         ),
       );
     }
-    return const LoadingView(rows: 5, rowHeight: 76);
+    if (!sameFilter) return const LoadingView(rows: 5, rowHeight: 76);
+    return _FeedView(feed: feed, unreadOnly: unreadOnly);
+  }
+}
+
+class _FeedView extends ConsumerWidget {
+  const _FeedView({
+    required this.feed,
+    required this.unreadOnly,
+    this.refreshing = false,
+  });
+
+  final NotificationsFeed feed;
+  final bool unreadOnly;
+  final bool refreshing;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final Widget content;
+    if (feed.items.isEmpty) {
+      content = _FullHeight(
+        child: EmptyView(
+          title: unreadOnly ? 'Непрочитанных нет' : 'Уведомлений нет',
+          message: unreadOnly ? 'Вы всё прочитали.' : null,
+          icon: Icons.notifications_off_outlined,
+        ),
+      );
+    } else {
+      final notifier = ref.read(notificationsProvider.notifier);
+      content = ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        itemCount: feed.items.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (context, i) {
+          if (i == feed.items.length) return _Footer(feed: feed);
+          final n = feed.items[i];
+          return NotificationTile(
+            key: ValueKey('notification.${n.id}'),
+            notification: n,
+            marking: feed.isMarking(n.id),
+            onMarkRead: () => _run(context, ref, () => notifier.markRead(n.id)),
+          );
+        },
+      );
+    }
+    if (!refreshing) return content;
+    return Stack(
+      children: [
+        content,
+        const Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: LinearProgressIndicator(
+            key: NotificationsScreen.refreshingBar,
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -208,7 +290,7 @@ class _Footer extends ConsumerWidget {
           ),
         FlowButton(
           key: NotificationsScreen.loadMoreButton,
-          label: 'Показать ещё',
+          label: feed.loadMoreError != null ? 'Повторить' : 'Показать ещё',
           variant: FlowButtonVariant.soft,
           loading: feed.loadingMore,
           expand: true,

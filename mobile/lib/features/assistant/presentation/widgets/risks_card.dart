@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/flow_card.dart';
 import '../../application/assistant_providers.dart';
 import '../../data/models/risk.dart';
 import 'assistant_widgets.dart';
+import 'fresh_state_view.dart';
 
 /// «Риск срыва дедлайнов»: open tasks with probability, level and deadline.
 class RisksCard extends ConsumerWidget {
@@ -16,7 +15,7 @@ class RisksCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return FlowCard(
       title: 'Риск срыва дедлайнов',
-      child: AsyncStateView<List<Risk>>(
+      child: FreshStateView<List<Risk>>(
         value: ref.watch(risksProvider),
         isEmpty: (risks) => risks.isEmpty,
         emptyTitle: 'Открытых задач нет',
@@ -50,8 +49,7 @@ class RiskTile extends StatelessWidget {
     final scoredAt = risk.scoredAt;
     final explanation = [
       if (risk.scorer != null) 'Оценка: ${risk.scorer!.label}',
-      if (scoredAt != null)
-        'обновлена ${DateFormat('dd.MM HH:mm').format(scoredAt)}',
+      if (scoredAt != null) 'обновлена ${formatScoredAt(scoredAt)}',
     ].join(' · ');
 
     return SurfaceRow(
