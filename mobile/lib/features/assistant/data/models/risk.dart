@@ -1,0 +1,96 @@
+/// `RiskResponseLevel`: how likely the student is to miss the deadline.
+enum RiskLevel {
+  low('LOW', 'Низкий риск'),
+  medium('MEDIUM', 'Средний риск'),
+  high('HIGH', 'Высокий риск');
+
+  const RiskLevel(this.code, this.label);
+
+  /// Value in JSON: `LOW` / `MEDIUM` / `HIGH`.
+  final String code;
+
+  /// Russian label for the UI (same as the web `RISK_LEVELS`).
+  final String label;
+
+  /// The level for [code], or null when the value is not a risk level.
+  static RiskLevel? tryParse(String? code) {
+    for (final level in values) {
+      if (level.code == code) return level;
+    }
+    return null;
+  }
+}
+
+/// `RiskResponseScorer`: which model produced the estimate.
+enum RiskScorer {
+  ruleBased('RULE_BASED', 'по правилам'),
+  onnx('ONNX', 'ML-модель');
+
+  const RiskScorer(this.code, this.label);
+
+  final String code;
+  final String label;
+
+  static RiskScorer? tryParse(String? code) {
+    for (final scorer in values) {
+      if (scorer.code == code) return scorer;
+    }
+    return null;
+  }
+}
+
+/// `RiskResponse` of `GET /api/assistant/risks`: one open task of the student,
+/// the list is sorted by the server with the riskiest first.
+class Risk {
+  const Risk({
+    required this.assignmentId,
+    required this.taskId,
+    required this.title,
+    required this.probability,
+    required this.level,
+    this.deadline,
+    this.scorer,
+    this.scoredAt,
+  });
+
+  final int assignmentId;
+  final int taskId;
+  final String title;
+
+  /// Probability of missing the deadline, 0..1.
+  final double probability;
+  final RiskLevel level;
+  final DateTime? deadline;
+  final RiskScorer? scorer;
+  final DateTime? scoredAt;
+
+  /// [probability] in whole percent, clamped to 0..100.
+  int get percent => (probability.clamp(0, 1) * 100).round();
+
+  factory Risk.fromJson(Map<String, dynamic> json) => Risk(
+    assignmentId: (json['assignmentId'] as num?)?.toInt() ?? 0,
+    taskId: (json['taskId'] as num?)?.toInt() ?? 0,
+    title: json['title'] as String? ?? '',
+    probability: (json['probability'] as num?)?.toDouble() ?? 0,
+    // Same fallback as the web page: an unknown level is shown as low.
+    level: RiskLevel.tryParse(json['level'] as String?) ?? RiskLevel.low,
+    deadline: _parseInstant(json['deadline']),
+    scorer: RiskScorer.tryParse(json['scorer'] as String?),
+    scoredAt: _parseInstant(json['scoredAt']),
+  );
+
+  Map<String, dynamic> toJson() => {
+    'assignmentId': assignmentId,
+    'taskId': taskId,
+    'title': title,
+    'deadline': deadline?.toUtc().toIso8601String(),
+    'probability': probability,
+    'level': level.code,
+    'scorer': scorer?.code,
+    'scoredAt': scoredAt?.toUtc().toIso8601String(),
+  };
+}
+
+/// ISO-8601 instant (UTC on the wire) shown in local time.
+DateTime? _parseInstant(Object? value) =>
+    value is String ? DateTime.tryParse(value)?.toLocal() : null;
