@@ -18,7 +18,7 @@ class CalendarItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final description = item.description;
-    final card = FlowCard(
+    return FlowCard(
       onTap: onTap,
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -57,8 +57,5 @@ class CalendarItemCard extends StatelessWidget {
         ],
       ),
     );
-    // A screen reader calls the row a button: FlowCard itself does not say
-    // that it can be pressed.
-    return Semantics(container: true, button: true, child: card);
   }
 }
