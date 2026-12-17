@@ -35,6 +35,10 @@ String pluralTasks(int n) {
   return 'задач';
 }
 
+/// Genitive form after «из»: «из 1 задачи», «из 4 задач».
+String pluralTasksOf(int n) =>
+    n % 10 == 1 && n % 100 != 11 ? 'задачи' : 'задач';
+
 /// «Все задачи ›» in a card header.
 class MoreLink extends StatelessWidget {
   const MoreLink({super.key, required this.label, required this.route});
@@ -83,9 +87,7 @@ class HeroCard extends StatelessWidget {
         children: [
           Text(
             firstName.isEmpty ? 'Привет!' : 'Привет, $firstName!',
-            style: text.titleMedium?.copyWith(
-              color: AppColors.mutedForeground,
-            ),
+            style: text.titleMedium?.copyWith(color: AppColors.mutedForeground),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -530,9 +532,10 @@ class EventsCard extends StatelessWidget {
                               Text(
                                 e.startsAt == null
                                     ? ''
-                                    : DateFormat('MMM', 'ru').format(
-                                        e.startsAt!,
-                                      ),
+                                    : DateFormat(
+                                        'MMM',
+                                        'ru',
+                                      ).format(e.startsAt!),
                                 style: text.bodySmall,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -565,9 +568,8 @@ class EventsCard extends StatelessWidget {
                               if (e.subtype != null)
                                 Text(
                                   _eventSubtypeLabels[e.subtype] ??
-                                      EntityStyles.lessonTypeOf(
-                                        e.subtype,
-                                      ).label,
+                                      EntityStyles.lessonTypeOf(e.subtype)
+                                          .label,
                                   style: text.bodySmall,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -586,11 +588,7 @@ class EventsCard extends StatelessWidget {
 
 /// «Мой прогресс»: tasks done this month.
 class ProgressCard extends StatelessWidget {
-  const ProgressCard({
-    super.key,
-    required this.progress,
-    this.showMore = true,
-  });
+  const ProgressCard({super.key, required this.progress, this.showMore = true});
 
   final DashboardProgress? progress;
 
@@ -634,7 +632,7 @@ class ProgressCard extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text(
                   '${p.safeDone} из ${p.safeTotal} '
-                  '${pluralTasks(p.safeTotal)} выполнено в этом месяце',
+                  '${pluralTasksOf(p.safeTotal)} выполнено в этом месяце',
                   style: text.bodySmall,
                 ),
               ],

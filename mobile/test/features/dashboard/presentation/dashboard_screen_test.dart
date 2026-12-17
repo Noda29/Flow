@@ -30,8 +30,7 @@ final _student = Dashboard(
     DashboardLesson(
       startsAt: DateTime(2026, 12, 17, 10),
       endsAt: DateTime(2026, 12, 17, 11, 30),
-      subjectName:
-          'Объектно-ориентированное программирование на Java и Kotlin',
+      subjectName: 'Объектно-ориентированное программирование на Java и Kotlin',
       type: 'LECTURE',
       roomCode: '209',
     ),
@@ -103,9 +102,7 @@ void main() {
             .first,
       );
 
-  testWidgets('should_show_skeleton_when_dashboard_is_loading', (
-    tester,
-  ) async {
+  testWidgets('should_show_skeleton_when_dashboard_is_loading', (tester) async {
     await pumpScreen(tester, FakeDashboardApi(Completer<Dashboard>()));
 
     expect(find.byType(Skeleton), findsWidgets);
