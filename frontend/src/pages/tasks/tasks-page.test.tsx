@@ -10,12 +10,15 @@ let my = queryResult<PageResponseStudentTaskResponse>({ isPending: true })
 let authored = queryResult<PageResponseAuthoredTaskResponse>({ isPending: true })
 const useMy = vi.fn((_params?: unknown) => my)
 const advance = mutationResult()
+const createGroup = mutationResult()
+const createTeacher = mutationResult()
 vi.mock('@/api/generated/tasks/tasks', () => ({
   useMy: (params: unknown) => useMy(params),
   useAuthored: () => authored,
   useAdvance: () => advance,
   useCreatePersonal: () => mutationResult(),
-  useCreateTeacherTask: () => mutationResult(),
+  useCreateTeacherTask: () => createTeacher,
+  useCreateGroupTask: () => createGroup,
   useDetails: () => queryResult({ isPending: true }),
   useAccept: () => mutationResult(),
   useSendBack: () => mutationResult(),
@@ -24,7 +27,13 @@ vi.mock('@/api/generated/tasks/tasks', () => ({
   getAuthoredQueryKey: () => ['/api/tasks/authored'],
   getDetailsQueryKey: (id: number) => [`/api/tasks/${id}`],
 }))
-vi.mock('@/api/generated/schedule/schedule', () => ({ useMyCourses: () => queryResult({ data: [] }) }))
+vi.mock('@/api/generated/schedule/schedule', () => ({
+  useMyCourses: () => queryResult({ data: [{ id: 4, subjectName: 'ООП', groupCode: 'D-23-2' }] }),
+}))
+vi.mock('@/api/generated/grades/grades', () => ({
+  useGrades: () =>
+    queryResult({ data: [{ student: { id: 11, fullName: 'Айгерим' } }, { student: { id: 12, fullName: 'Бакыт' } }, { student: { id: 13, fullName: 'Вика' } }] }),
+}))
 
 describe('TasksPage', () => {
   beforeEach(() => {
@@ -97,5 +106,24 @@ describe('TasksPage', () => {
     role = 'CURATOR'
     renderScreen(<TasksPage />)
     expect(screen.getByText('Для вашей роли задач нет')).toBeInTheDocument()
+  })
+
+  it('should_require_two_students_and_send_ids_when_teacher_creates_group_task', () => {
+    role = 'TEACHER'
+    authored = queryResult({ data: { items: [] } })
+    renderScreen(<TasksPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Новая задача/ }))
+    fireEvent.change(screen.getByLabelText('Вид задачи'), { target: { value: 'group' } })
+    fireEvent.change(screen.getByLabelText('Курс'), { target: { value: '4' } })
+    fireEvent.change(screen.getByLabelText('Название'), { target: { value: 'Лендинг' } })
+    fireEvent.change(screen.getByLabelText('Срок'), { target: { value: '2030-01-01T10:00' } })
+    fireEvent.click(screen.getByLabelText('Айгерим'))
+    expect(screen.getByRole('button', { name: 'Создать' })).toBeDisabled() // a team needs 2+
+    fireEvent.click(screen.getByLabelText('Вика'))
+    fireEvent.click(screen.getByRole('button', { name: 'Создать' }))
+    expect(createGroup.mutate).toHaveBeenCalledWith({
+      data: expect.objectContaining({ title: 'Лендинг', courseId: 4, studentIds: [11, 13] }),
+    })
+    expect(createTeacher.mutate).not.toHaveBeenCalled()
   })
 })
