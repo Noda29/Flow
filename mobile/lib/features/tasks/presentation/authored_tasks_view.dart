@@ -52,9 +52,7 @@ class AuthoredTasksView extends ConsumerWidget {
               return AuthoredTaskTile(
                 key: ValueKey('authored.${task.taskId}'),
                 task: task,
-                onOpen: () =>
-                    Navigator.of(context)
-                        .push(TaskDetailsScreen.route(task.taskId)),
+                onOpen: () => TaskDetailsScreen.open(context, task.taskId),
               );
             },
           ),

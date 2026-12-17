@@ -10,9 +10,13 @@ import '../task_format.dart';
 import 'task_snack_bar.dart';
 
 /// Opens the «Новая задача» form (a personal task of the student).
+///
+/// On the root navigator, above the tab bar: a sheet on the shell's own
+/// navigator would stay on top of the next tab after a tab switch.
 Future<void> showCreateTaskSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: AppColors.surface,

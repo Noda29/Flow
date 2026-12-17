@@ -129,9 +129,7 @@ class _TasksBody extends ConsumerWidget {
             return TaskTile(
               key: ValueKey('task.${task.taskId}'),
               task: task,
-              onOpen: () =>
-                  Navigator.of(context)
-                      .push(TaskDetailsScreen.route(task.taskId)),
+              onOpen: () => TaskDetailsScreen.open(context, task.taskId),
             );
           },
         ),

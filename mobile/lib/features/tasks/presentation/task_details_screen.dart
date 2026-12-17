@@ -25,10 +25,17 @@ class TaskDetailsScreen extends ConsumerWidget {
 
   final int taskId;
 
-  /// Opened from the lists with `Navigator.of(context).push(...)`.
   static Route<void> route(int taskId) => MaterialPageRoute<void>(
     builder: (_) => TaskDetailsScreen(taskId: taskId),
   );
+
+  /// Opens the card from the lists, on the ROOT navigator: above the tab bar.
+  ///
+  /// The shell's tab pages carry no key, so a tab switch only updates the page
+  /// in place and a card pushed on the shell's own navigator would stay on top
+  /// of the new tab. Over the tab bar no tab can be tapped while it is open.
+  static Future<void> open(BuildContext context, int taskId) =>
+      Navigator.of(context, rootNavigator: true).push(route(taskId));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
