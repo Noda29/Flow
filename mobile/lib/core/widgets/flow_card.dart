@@ -53,21 +53,29 @@ class FlowCard extends StatelessWidget {
       );
     }
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        borderRadius: AppRadii.cardRadius,
-        boxShadow: AppShadows.card,
-      ),
-      child: Material(
-        color: color,
-        shape: const RoundedRectangleBorder(
+    final tappable = onTap != null;
+    return Semantics(
+      // A card that can be pressed is one element and a button for a screen
+      // reader, as a ListTile or a FlowButton is; the InkWell alone gives it
+      // only the tap. Null leaves a card without onTap as it was.
+      container: tappable,
+      button: tappable ? true : null,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
           borderRadius: AppRadii.cardRadius,
-          side: BorderSide(color: AppColors.cardBorder),
+          boxShadow: AppShadows.card,
         ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: content),
+        child: Material(
+          color: color,
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.cardRadius,
+            side: BorderSide(color: AppColors.cardBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(padding: padding, child: content),
+          ),
         ),
       ),
     );
