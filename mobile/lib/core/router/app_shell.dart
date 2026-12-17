@@ -80,7 +80,11 @@ class AppShell extends ConsumerWidget {
     final index = selectedTabIndex(tabs, location);
 
     return Scaffold(
-      body: child,
+      // The screens' own messenger: a screen's SnackBar is shown in the
+      // screen's Scaffold, above its own buttons (a FloatingActionButton
+      // makes room for it). The app's messenger would show it in this
+      // Scaffold, over them.
+      body: ScaffoldMessenger(child: child),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index,
         onDestinationSelected: (i) => context.go(tabs[i].path),
