@@ -177,10 +177,7 @@ class _GroupGrades extends ConsumerWidget {
             style: text.titleSmall,
             children: [
               if (course.groupCode != null)
-                TextSpan(
-                  text: ' · ${course.groupCode}',
-                  style: text.bodySmall,
-                ),
+                TextSpan(text: ' · ${course.groupCode}', style: text.bodySmall),
             ],
           ),
           maxLines: 2,

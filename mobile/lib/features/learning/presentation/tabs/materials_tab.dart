@@ -102,9 +102,7 @@ class _MaterialRow extends StatelessWidget {
   Future<void> _copy(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: material.url));
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Ссылка скопирована')),
-    );
+    messenger.showSnackBar(const SnackBar(content: Text('Ссылка скопирована')));
   }
 
   @override

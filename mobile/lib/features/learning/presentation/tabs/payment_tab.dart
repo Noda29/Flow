@@ -186,8 +186,9 @@ class _PayFormState extends ConsumerState<PayForm> {
     super.dispose();
   }
 
-  double? get _value =>
-      double.tryParse(_amount.text.trim().replaceAll(' ', '').replaceAll(',', '.'));
+  double? get _value => double.tryParse(
+    _amount.text.trim().replaceAll(' ', '').replaceAll(',', '.'),
+  );
 
   bool get _valid {
     final v = _value;

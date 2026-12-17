@@ -16,7 +16,8 @@ String formatMoney(double amount, [String currency = 'KGS']) {
   return '$number ${currencyLabel(currency)}';
 }
 
-String formatTime(DateTime? d) => d == null ? '' : DateFormat.Hm('ru').format(d);
+String formatTime(DateTime? d) =>
+    d == null ? '' : DateFormat.Hm('ru').format(d);
 
 String formatDayMonth(DateTime? d) =>
     d == null ? '' : DateFormat('d MMMM', 'ru').format(d);
@@ -52,7 +53,8 @@ class LessonTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final style = EntityStyles.lessonTypeOf(lesson.type);
-    final time = '${formatTime(lesson.startsAt)} – ${formatTime(lesson.endsAt)}';
+    final time =
+        '${formatTime(lesson.startsAt)} – ${formatTime(lesson.endsAt)}';
     return LearningTile(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

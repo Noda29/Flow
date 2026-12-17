@@ -133,11 +133,21 @@ void main() {
   }
 
   Future<void> openTab(WidgetTester tester, String label) async {
-    await tester.tap(find.widgetWithText(Tab, label));
+    final tab = find.widgetWithText(Tab, label);
+    // The tab bar is scrollable: at 360 px the later tabs start off-screen.
+    await tester.ensureVisible(tab);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(tab);
     // The TabBarView slide is a finite animation; skeletons may pulse, so
     // pump a fixed time instead of pumpAndSettle.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
+    // Providers resolve after the frame that built them, and tabs chain
+    // loads (courses → grade / materials of the selected course), so each
+    // link of the chain needs its own frame to render.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump();
+    }
   }
 
   testWidgets('should_show_payment_tab_only_when_user_is_student', (
@@ -153,7 +163,10 @@ void main() {
       find.widgetWithText(Tab, 'Оплата'),
       100,
       scrollable: find
-          .descendant(of: find.byType(TabBar), matching: find.byType(Scrollable))
+          .descendant(
+            of: find.byType(TabBar),
+            matching: find.byType(Scrollable),
+          )
           .first,
     );
     expect(find.widgetWithText(Tab, 'Оплата'), findsOneWidget);
@@ -179,27 +192,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('should_request_week_and_move_by_seven_days_when_week_is_chosen', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      Scaffold(body: ScheduleTab(today: DateTime(2026, 12, 17))),
-    );
+  testWidgets(
+    'should_request_week_and_move_by_seven_days_when_week_is_chosen',
+    (tester) async {
+      await pump(
+        tester,
+        Scaffold(body: ScheduleTab(today: DateTime(2026, 12, 17))),
+      );
 
-    expect(find.text('Занятий нет'), findsOneWidget);
-    expect(api.scheduleCalls.last.date, DateTime(2026, 12, 17));
-    expect(api.scheduleCalls.last.period, SchedulePeriod.day);
+      expect(find.text('Занятий нет'), findsOneWidget);
+      expect(api.scheduleCalls.last.date, DateTime(2026, 12, 17));
+      expect(api.scheduleCalls.last.period, SchedulePeriod.day);
 
-    await tester.tap(find.byKey(ScheduleTab.weekButton));
-    await tester.pump();
-    expect(find.text('Расписание на неделю'), findsOneWidget);
-    expect(api.scheduleCalls.last.period, SchedulePeriod.week);
+      await tester.tap(find.byKey(ScheduleTab.weekButton));
+      await tester.pump();
+      expect(find.text('Расписание на неделю'), findsOneWidget);
+      expect(api.scheduleCalls.last.period, SchedulePeriod.week);
 
-    await tester.tap(find.byKey(ScheduleTab.nextButton));
-    await tester.pump();
-    expect(api.scheduleCalls.last.date, DateTime(2026, 12, 24));
-  });
+      await tester.tap(find.byKey(ScheduleTab.nextButton));
+      await tester.pump();
+      expect(api.scheduleCalls.last.date, DateTime(2026, 12, 24));
+    },
+  );
 
   testWidgets('should_show_error_and_retry_when_schedule_fails', (
     tester,
@@ -217,7 +231,10 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Базы данных: нормальные формы и индексы'), findsOneWidget);
+    expect(
+      find.text('Базы данных: нормальные формы и индексы'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('should_show_skeleton_when_courses_are_loading', (tester) async {
@@ -268,11 +285,7 @@ void main() {
       ..coursesResult = [_courses.first]
       ..groupGradesResult = const [
         StudentGrade(studentName: 'Даудбек', gradedWorks: 0),
-        StudentGrade(
-          studentName: 'Эльдар',
-          gradedWorks: 2,
-          finalPercent: 55,
-        ),
+        StudentGrade(studentName: 'Эльдар', gradedWorks: 2, finalPercent: 55),
       ];
     await pump(tester, const LearningScreen(), auth: _Teacher.new);
     await openTab(tester, 'Оценки');
@@ -289,6 +302,19 @@ void main() {
     await pump(tester, const LearningScreen());
     await openTab(tester, 'Материалы');
 
+    // The chip row is a lazy horizontal list: the second chip is built only
+    // after scrolling to it at 360 px.
+    expect(find.byType(ChoiceChip), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.widgetWithText(ChoiceChip, 'Английский язык'),
+      100,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.byType(ChoiceChip), findsNWidgets(2));
     expect(find.text('Материалов пока нет'), findsOneWidget);
   });
@@ -328,10 +354,7 @@ void main() {
 
     expect(find.text('К оплате'), findsOneWidget);
     expect(find.text(formatMoney(37000)), findsWidgets);
-    expect(
-      find.text('Обучение за осенний семестр 2026 года'),
-      findsOneWidget,
-    );
+    expect(find.text('Обучение за осенний семестр 2026 года'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.enterText(find.byKey(PayForm.amountField), '1500,5');
