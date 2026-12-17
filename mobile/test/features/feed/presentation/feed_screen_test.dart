@@ -330,9 +330,43 @@ void main() {
       final api = FakeFeedApi(posts: [postOf(2, likedByMe: true), postOf(1)]);
       await pumpFeed(tester, api);
 
-      expect(inPost(1, find.byTooltip('Поставить лайк')), findsOneWidget);
-      expect(inPost(2, find.byTooltip('Убрать лайк')), findsOneWidget);
+      // Not find.byTooltip: it knows the Tooltip of flutter/material, and
+      // this one gives nothing to screen readers (the button names itself).
+      Finder tooltip(String message) => find.byWidgetPredicate(
+        (widget) => widget is Tooltip && widget.message == message,
+      );
+      expect(inPost(1, tooltip('Поставить лайк')), findsOneWidget);
+      expect(inPost(2, tooltip('Убрать лайк')), findsOneWidget);
     });
+
+    testWidgets(
+      'should_read_what_the_buttons_do_and_count_to_a_screen_reader',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final api = FakeFeedApi(
+          posts: [
+            postOf(2, likes: 3, likedByMe: true),
+            postOf(1, likes: 2, comments: 5),
+          ],
+        );
+        await pumpFeed(tester, api);
+
+        // Not a bare «2»: what pressing does, and what the number counts.
+        for (final (id, label) in [
+          (1, 'Поставить лайк. Лайков: 2'),
+          (2, 'Убрать лайк. Лайков: 3'),
+          (1, 'Комментарии: 5'),
+        ]) {
+          final button = inPost(id, find.bySemanticsLabel(label));
+          expect(button, findsOneWidget, reason: label);
+          expect(
+            tester.getSemantics(button),
+            isSemantics(isButton: true, hasTapAction: true),
+          );
+        }
+        semantics.dispose();
+      },
+    );
 
     testWidgets(
       'should_put_the_heart_back_and_say_why_when_the_server_refuses',
@@ -352,6 +386,36 @@ void main() {
         expect(find.text('Пост 1 не найден'), findsOneWidget);
       },
     );
+  });
+
+  group('messages', () {
+    testWidgets('should_not_cover_the_write_button_inside_the_app_tabs', (
+      tester,
+    ) async {
+      final api = FakeFeedApi(posts: [postOf(1, likes: 2)])
+        ..failWith(
+          'like',
+          const ApiException(message: 'Пост 1 не найден', statusCode: 404),
+        );
+      // As in the app: the Scaffold of the tabs holds the feed's Scaffold.
+      await pumpFeed(
+        tester,
+        api,
+        home: const Scaffold(
+          body: FeedScreen(),
+          bottomNavigationBar: SizedBox(height: 80),
+        ),
+      );
+
+      await tester.tap(find.byKey(PostCard.likeKeyOf(1)));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1)); // the message slides in
+
+      expect(find.text('Пост 1 не найден'), findsOneWidget);
+      final message = tester.getRect(find.byType(SnackBar));
+      final button = tester.getRect(find.byKey(FeedScreen.composeButton));
+      expect(message.overlaps(button), isFalse);
+    });
   });
 
   group('deleting a post', () {

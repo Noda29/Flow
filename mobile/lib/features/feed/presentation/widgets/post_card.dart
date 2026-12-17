@@ -46,6 +46,7 @@ class _PostCardState extends State<PostCard> {
     final post = widget.post;
     final text = Theme.of(context).textTheme;
     final time = formatPostTime(post.createdAt);
+    final likeAction = post.likedByMe ? 'Убрать лайк' : 'Поставить лайк';
 
     return FlowCard(
       child: Column(
@@ -96,7 +97,8 @@ class _PostCardState extends State<PostCard> {
                 key: PostCard.likeKeyOf(post.id),
                 icon: post.likedByMe ? Icons.favorite : Icons.favorite_border,
                 count: post.likes,
-                tooltip: post.likedByMe ? 'Убрать лайк' : 'Поставить лайк',
+                tooltip: likeAction,
+                semanticsLabel: '$likeAction. Лайков: ${post.likes}',
                 color: post.likedByMe
                     ? AppColors.danger
                     : AppColors.mutedForeground,

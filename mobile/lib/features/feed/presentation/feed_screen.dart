@@ -24,7 +24,7 @@ import 'widgets/recommended_authors.dart';
 /// follows), newest first, under a row of recommended authors. A post can be
 /// liked, its comments opened and written, and the student's own posts
 /// deleted; a button writes a new one.
-class FeedScreen extends ConsumerStatefulWidget {
+class FeedScreen extends StatelessWidget {
   const FeedScreen({super.key});
 
   static const Key composeButton = Key('feed.compose');
@@ -32,10 +32,22 @@ class FeedScreen extends ConsumerStatefulWidget {
   static const Key emptyKey = Key('feed.empty');
 
   @override
-  ConsumerState<FeedScreen> createState() => _FeedScreenState();
+  Widget build(BuildContext context) {
+    // The feed's own messenger. The app's one shows a SnackBar in the Scaffold
+    // of the tabs, over «Написать»: that button lives in the feed's Scaffold
+    // and makes room only for a SnackBar of its own Scaffold.
+    return const ScaffoldMessenger(child: _FeedView());
+  }
 }
 
-class _FeedScreenState extends ConsumerState<FeedScreen> {
+class _FeedView extends ConsumerStatefulWidget {
+  const _FeedView();
+
+  @override
+  ConsumerState<_FeedView> createState() => _FeedViewState();
+}
+
+class _FeedViewState extends ConsumerState<_FeedView> {
   final ScrollController _scroll = ScrollController();
 
   @override
