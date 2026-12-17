@@ -8,6 +8,12 @@ spring:
   flyway:
     enabled: true
 
+server:
+  # Behind the Railway / Docker proxy: Tomcat's RemoteIpValve takes the client address and https scheme from
+  # X-Forwarded-For / X-Forwarded-Proto, but only when the request comes from an internal (private-network) proxy,
+  # so a client cannot spoof them. The login throttle needs the real client address.
+  forward-headers-strategy: native
+
 management:
   endpoints:
     web:
@@ -34,8 +40,12 @@ flow:
       issuer: flow
       ttl: 8h
       remember-me-ttl: 14d
+    # Brute-force protection of POST /api/auth/login, per client address + email (in memory, see LoginThrottle).
+    login-throttle:
+      max-failures: 10
+      window: 5m
   bootstrap:
     admin:
-      # Optional. Creates the first ADMIN on startup while the users table is empty.
+      # Optional. Creates the first ADMIN on startup while the database has no ADMIN user yet.
       email: ${FLOW_ADMIN_EMAIL:}
       password: ${FLOW_ADMIN_PASSWORD:}
