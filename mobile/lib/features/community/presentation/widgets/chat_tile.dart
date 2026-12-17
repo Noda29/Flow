@@ -23,7 +23,7 @@ class ChatTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final time = formatChatTime(chat.lastMessageAt);
 
-    return FlowCard(
+    final card = FlowCard(
       onTap: onOpen,
       padding: const EdgeInsets.all(12),
       child: Row(
@@ -87,6 +87,9 @@ class ChatTile extends StatelessWidget {
         ],
       ),
     );
+    // A screen reader calls the chat a button: FlowCard itself does not say
+    // that it can be pressed.
+    return Semantics(container: true, button: true, child: card);
   }
 }
 

@@ -199,6 +199,19 @@ void main() {
       expect(api.messagesCalls.single.chatId, 1);
     });
 
+    testWidgets('should_tell_a_screen_reader_that_a_chat_is_a_button', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpCommunity(tester, FakeCommunityApi(chats: [chatOf(1)]));
+
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('chat.1'))),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('should_clear_the_badge_when_the_chat_is_opened', (
       tester,
     ) async {
