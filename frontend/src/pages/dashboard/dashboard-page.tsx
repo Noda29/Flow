@@ -2,6 +2,8 @@ import { AlertTriangle, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { useDashboard } from '@/api/generated/dashboard/dashboard'
 import type { DashboardResponse, DashboardResponseSectionsItem } from '@/api/generated/model'
+import { canAccess } from '@/auth/roles'
+import { useAuth } from '@/auth/use-auth'
 import { ProgressRing } from '@/components/charts/progress-ring'
 import { LessonRow } from '@/components/lesson-row'
 import { Mascot } from '@/components/mascot'
@@ -14,6 +16,7 @@ import { ChatsWidget, EventsWidget, TasksWidget } from './widgets'
 /** docs/design/dashboard.jpg — «Главная». All blocks come from one request (DashboardFacade). */
 export function DashboardPage() {
   const query = useDashboard()
+  const { role } = useAuth()
 
   if (query.isPending) return <DashboardSkeleton />
   if (query.isError || !query.data) return <ErrorState onRetry={() => query.refetch()} />
@@ -25,7 +28,12 @@ export function DashboardPage() {
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-3 [&>*]:min-w-0">
       <Hero className="xl:col-span-2" />
 
-      {has('SCHEDULE') ? <ScheduleWidget lessons={d.todaySchedule ?? []} /> : <ProgressWidget d={d} />}
+      {/* Only roles with their own progress (PROGRESS section) get the card: /progress is closed to the rest. */}
+      {has('SCHEDULE') ? (
+        <ScheduleWidget lessons={d.todaySchedule ?? []} />
+      ) : (
+        has('PROGRESS') && <ProgressWidget d={d} />
+      )}
 
       {has('MY_TASKS') && <TasksWidget tasks={d.myTasks ?? []} />}
       {has('AUTHORED_TASKS') && <TasksWidget authored={d.authoredTasks ?? []} />}
@@ -33,7 +41,8 @@ export function DashboardPage() {
       {has('UPCOMING') && <EventsWidget events={d.upcoming ?? []} />}
       {has('SCHEDULE') && has('PROGRESS') && <ProgressWidget d={d} />}
 
-      <AssistantBanner highRisk={has('RISKS') ? (d.highRiskTasks ?? 0) : 0} />
+      {/* /assistant is a student screen: for other roles «Начать чат» would only bounce back here. */}
+      {canAccess(role, 'assistant') && <AssistantBanner highRisk={has('RISKS') ? (d.highRiskTasks ?? 0) : 0} />}
     </div>
   )
 }

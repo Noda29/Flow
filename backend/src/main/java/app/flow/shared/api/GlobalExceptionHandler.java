@@ -4,6 +4,7 @@ import app.flow.shared.error.AuthenticationFailedException;
 import app.flow.shared.error.ConflictException;
 import app.flow.shared.error.ForbiddenException;
 import app.flow.shared.error.NotFoundException;
+import app.flow.shared.error.TooManyRequestsException;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -63,6 +64,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     ProblemDetail handleConflict(ConflictException ex) {
         return problem(HttpStatus.CONFLICT, "Конфликт", ex.getMessage());
+    }
+
+    /** Too many attempts (e.g. failed logins): 429 plus {@code Retry-After} in whole seconds. */
+    @ExceptionHandler(TooManyRequestsException.class)
+    ResponseEntity<ProblemDetail> handleTooManyRequests(TooManyRequestsException ex) {
+        long seconds = Math.max(1, (ex.getRetryAfter().toMillis() + 999) / 1000);
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(seconds))
+                .body(problem(HttpStatus.TOO_MANY_REQUESTS, "Слишком много попыток", ex.getMessage()));
     }
 
     /** A database constraint caught what the code did not (e.g. two concurrent requests with the same email). */

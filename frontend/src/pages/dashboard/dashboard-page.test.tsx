@@ -1,7 +1,11 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import type { DashboardResponse } from '@/api/generated/model'
+import type { Role } from '@/auth/roles'
 import { DashboardPage } from './dashboard-page'
+
+let role: Role | undefined = 'STUDENT'
+vi.mock('@/auth/use-auth', () => ({ useAuth: () => ({ role }) }))
 
 let response: { data?: DashboardResponse; isPending: boolean; isError: boolean } = { isPending: true, isError: false }
 vi.mock('@/api/generated/dashboard/dashboard', () => ({
@@ -33,6 +37,7 @@ describe('DashboardPage', () => {
   })
 
   it('should_show_student_blocks_and_risk_when_role_is_student', () => {
+    role = 'STUDENT'
     response = {
       isPending: false,
       isError: false,
@@ -55,9 +60,11 @@ describe('DashboardPage', () => {
     expect(screen.queryByRole('heading', { name: 'Задачи группам' })).not.toBeInTheDocument()
     // the «Мой прогресс» card appears exactly once (mockup had duplicates)
     expect(screen.getAllByRole('heading', { name: 'Мой прогресс' })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: /Начать чат/ })).toHaveAttribute('href', '/assistant')
   })
 
   it('should_show_authored_tasks_and_hide_progress_when_role_is_teacher', () => {
+    role = 'TEACHER'
     response = {
       isPending: false,
       isError: false,
@@ -75,5 +82,24 @@ describe('DashboardPage', () => {
     expect(screen.getByText('5 из 5')).toBeInTheDocument() // «17 из 5» is impossible
     expect(screen.queryByRole('heading', { name: 'Мои задачи' })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Мой прогресс' })).not.toBeInTheDocument()
+    // the assistant is a student screen: no dead «Начать чат» for other roles
+    expect(screen.queryByRole('link', { name: /Начать чат/ })).not.toBeInTheDocument()
+  })
+
+  it('should_hide_progress_and_assistant_when_role_is_admin', () => {
+    role = 'ADMIN'
+    response = {
+      isPending: false,
+      isError: false,
+      data: {
+        role: 'ADMIN',
+        sections: ['UPCOMING'],
+        upcoming: [],
+      },
+    }
+    renderPage()
+    expect(screen.queryByRole('heading', { name: 'Мой прогресс' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Подробнее' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Начать чат/ })).not.toBeInTheDocument()
   })
 })

@@ -98,6 +98,32 @@ jobs:
       - name: Build
         run: npm run build
 
+  mobile:
+    name: Mobile analyze, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Same Flutter version and action SHA as build-apk.yml; analyze and test need no JDK or Android SDK.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Unit and widget tests
+        run: flutter test
+
   docker-build:
     name: Docker build
     # Runs only after "Backend verify" and "Frontend lint, test, build" are green,

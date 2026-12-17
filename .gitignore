@@ -10,6 +10,9 @@ dist/
 .DS_Store
 skills/
 
+# Local security audit export: the repository is public, so it must not be committed.
+docs/security-audit.pdf
+
 # ML
 ml/.venv/
 ml/__pycache__/

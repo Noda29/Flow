@@ -35,6 +35,12 @@ class DemoSeedIT {
     /** Curator, three teachers, eight students. */
     private static final long DEMO_USERS = 12;
 
+    /** The previous week, the current one and four weeks ahead. */
+    private static final long SEEDED_WEEKS = DemoDataSeeder.WEEKS_BEFORE + 1L + DemoDataSeeder.WEEKS_AFTER;
+
+    /** Aidar teaches six of the ten weekly pairs (databases and OOP). */
+    private static final long AIDAR_LESSONS_PER_WEEK = 6;
+
     private static final List<String> HONOUR_STUDENTS =
             List.of("eldar@flow.edu", "begaim@flow.edu", "daudbek@flow.edu", "azamat@flow.edu");
 
@@ -72,7 +78,7 @@ class DemoSeedIT {
         assertThat(count("SELECT count(*) FROM users WHERE email LIKE '%@flow.edu'"))
                 .isEqualTo(DEMO_USERS);
         assertThat(count("SELECT count(*) FROM course_offerings")).isEqualTo(4);
-        assertThat(count("SELECT count(*) FROM lessons")).isEqualTo(10);
+        assertThat(count("SELECT count(*) FROM lessons")).isEqualTo(SEEDED_WEEKS * DemoDataSeeder.LESSONS_PER_WEEK);
         assertThat(count("SELECT count(*) FROM course_materials")).isEqualTo(9);
         assertThat(count("SELECT count(*) FROM payment_entries WHERE kind = 'CHARGE'"))
                 .isEqualTo(8);
@@ -137,7 +143,21 @@ class DemoSeedIT {
         assertThat(subjects).containsExactlyInAnyOrder("Базы данных", "Объектно-ориентированное программирование");
         assertThat(count("""
                         SELECT count(*) FROM lessons l JOIN users u ON u.id = l.teacher_id
-                        WHERE u.email = 'aidar@flow.edu'""")).isEqualTo(6);
+                        WHERE u.email = 'aidar@flow.edu'""")).isEqualTo(SEEDED_WEEKS * AIDAR_LESSONS_PER_WEEK);
+    }
+
+    @Test
+    void should_scheduleFromPreviousWeekToFourWeeksAhead_when_seeded() {
+        // Days after seeding the timetable must not run dry (issue: demo data drifted before the defence).
+        assertThat(count("""
+                        SELECT count(DISTINCT date_trunc('week', starts_at AT TIME ZONE 'Asia/Bishkek'))
+                        FROM lessons""")).isEqualTo(SEEDED_WEEKS);
+        assertThat(count("SELECT count(*) FROM lessons WHERE starts_at < now() - interval '6 days'"))
+                .isPositive();
+        assertThat(count("SELECT count(*) FROM lessons WHERE starts_at > now() + interval '3 weeks'"))
+                .isPositive();
+        assertThat(count("SELECT count(*) FROM lessons WHERE lesson_type = 'EXAM'"))
+                .isEqualTo(1);
     }
 
     @Test
