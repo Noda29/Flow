@@ -42,7 +42,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Fills the database with a small, realistic college: group {@value #GROUP_CODE} with a curator, three teachers,
- * eight students, a week of lessons, materials, payments, tasks in every state, notes, posts and events.
+ * eight students, six weeks of lessons (one before the current week, four after it), materials, payments, tasks in
+ * every state, notes, posts and events.
  *
  * <p>The students form two cohorts: four "regular" ones with mixed scores and open deadlines (the main student shows
  * the ML risk and unpaid tuition), and four honour students who finished every course task with the maximum score.
@@ -66,6 +67,12 @@ public class DemoDataSeeder {
     private static final LocalTime FIRST_PAIR = LocalTime.of(9, 0);
     private static final LocalTime SECOND_PAIR = LocalTime.of(10, 40);
     private static final Duration PAIR_LENGTH = Duration.ofMinutes(90);
+    /** Weeks of timetable before the current week. */
+    static final int WEEKS_BEFORE = 1;
+    /** Weeks of timetable after the current week. */
+    static final int WEEKS_AFTER = 4;
+    /** Lessons in one seeded week: two pairs a day, Monday to Friday. */
+    static final int LESSONS_PER_WEEK = 10;
 
     private final UserAdminService users;
     private final StudyGroupAdminService groups;
@@ -181,9 +188,21 @@ public class DemoDataSeeder {
                 lab);
     }
 
-    /** Two pairs a day, Monday to Friday of the current week (college time zone). */
+    /**
+     * The same weekly timetable from {@value #WEEKS_BEFORE} week before the current one to {@value #WEEKS_AFTER} weeks
+     * after it (college time zone), so the schedule is not empty a few days after seeding. The weeks never overlap,
+     * so the EXCLUDE constraints on room, group and teacher hold.
+     */
     private void seedSchedule(Courses c) {
-        LocalDate monday = LocalDate.now(clock.withZone(zone)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate thisMonday =
+                LocalDate.now(clock.withZone(zone)).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        for (int week = -WEEKS_BEFORE; week <= WEEKS_AFTER; week++) {
+            seedWeek(c, thisMonday.plusWeeks(week), week == 0);
+        }
+    }
+
+    /** Two pairs a day, Monday to Friday. The Friday OOP pair is the midterm exam only in the current week. */
+    private void seedWeek(Courses c, LocalDate monday, boolean examWeek) {
         lesson(c.db(), c.room101(), LessonType.LECTURE, monday, FIRST_PAIR, "Реляционная модель и ключи");
         lesson(c.oop(), c.lab(), LessonType.PRACTICE, monday, SECOND_PAIR, "Инкапсуляция и конструкторы");
         lesson(c.math(), c.room204(), LessonType.LECTURE, monday.plusDays(1), FIRST_PAIR, "Пределы функций");
@@ -193,7 +212,11 @@ public class DemoDataSeeder {
         lesson(c.math(), c.room204(), LessonType.PRACTICE, monday.plusDays(3), FIRST_PAIR, "Производные");
         lesson(c.english(), c.room204(), LessonType.PRACTICE, monday.plusDays(3), SECOND_PAIR, "Academic writing");
         lesson(c.db(), c.lab(), LessonType.PRACTICE, monday.plusDays(4), FIRST_PAIR, "Оконные функции SQL");
-        lesson(c.oop(), c.room101(), LessonType.EXAM, monday.plusDays(4), SECOND_PAIR, "Промежуточный экзамен");
+        if (examWeek) {
+            lesson(c.oop(), c.room101(), LessonType.EXAM, monday.plusDays(4), SECOND_PAIR, "Промежуточный экзамен");
+        } else {
+            lesson(c.oop(), c.room101(), LessonType.PRACTICE, monday.plusDays(4), SECOND_PAIR, "Разбор задач по ООП");
+        }
     }
 
     private void lesson(Long courseId, Long roomId, LessonType type, LocalDate day, LocalTime start, String topic) {
