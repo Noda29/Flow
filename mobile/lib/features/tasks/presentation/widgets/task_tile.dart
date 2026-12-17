@@ -49,8 +49,8 @@ class TaskTile extends StatelessWidget {
     final score = task.score;
     final max = task.maxScore;
 
-    return _OpenableCard(
-      onOpen: onOpen,
+    return FlowCard(
+      onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -141,8 +141,8 @@ class AuthoredTaskTile extends StatelessWidget {
     final caption = _caption(task.subjectName, task.kind);
     final deadline = task.deadline;
 
-    return _OpenableCard(
-      onOpen: onOpen,
+    return FlowCard(
+      onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -183,24 +183,6 @@ class AuthoredTaskTile extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// A card that opens the task. A screen reader calls it a button: FlowCard
-/// itself does not say that it can be pressed.
-class _OpenableCard extends StatelessWidget {
-  const _OpenableCard({required this.onOpen, required this.child});
-
-  final VoidCallback onOpen;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      button: true,
-      child: FlowCard(onTap: onOpen, child: child),
     );
   }
 }
