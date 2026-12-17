@@ -148,6 +148,19 @@ void main() {
     expect(find.byKey(AssignmentTile.acceptKey(5)), findsOneWidget);
   });
 
+  testWidgets('should_tell_a_screen_reader_that_a_card_is_a_button', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpTeacher(tester, FakeTasksApi(authored: [_authored(5)]));
+
+    expect(
+      tester.getSemantics(find.byKey(const ValueKey('authored.5'))),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('should_load_the_next_page_when_show_more_is_tapped', (
     tester,
   ) async {

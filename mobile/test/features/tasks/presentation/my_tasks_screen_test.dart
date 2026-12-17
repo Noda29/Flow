@@ -173,6 +173,19 @@ void main() {
       expect(find.text('Описание задачи 7'), findsOneWidget);
     });
 
+    testWidgets('should_tell_a_screen_reader_that_a_card_is_a_button', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpTasks(tester, FakeTasksApi(mine: [studentTask(7)]));
+
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('task.7'))),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('should_reload_the_list_when_it_is_pulled_down', (
       tester,
     ) async {
@@ -514,6 +527,39 @@ void main() {
 
       expect(find.text('Срок: не задан'), findsOneWidget);
       expect(find.byKey(CreateTaskSheet.clearDeadlineButton), findsNothing);
+    });
+
+    testWidgets('should_not_open_the_keyboard_again_after_the_deadline', (
+      tester,
+    ) async {
+      // A closed picker gives the focus back to the field that had it: on a
+      // phone the keyboard came up over the form after every deadline.
+      await pumpTasks(tester, FakeTasksApi());
+      await openSheet(tester);
+      await tester.showKeyboard(find.byKey(CreateTaskSheet.titleField));
+      final title = tester
+          .widget<EditableText>(
+            find.descendant(
+              of: find.byKey(CreateTaskSheet.titleField),
+              matching: find.byType(EditableText),
+            ),
+          )
+          .focusNode;
+      expect(title.hasFocus, isTrue);
+
+      await tester.tap(find.byKey(CreateTaskSheet.deadlineButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('OK'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('OK'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.textContaining('18:00'), findsOneWidget);
+      expect(title.hasFocus, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('should_show_field_error_under_the_title_when_server_rejects', (

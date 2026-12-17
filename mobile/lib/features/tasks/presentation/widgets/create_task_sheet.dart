@@ -62,6 +62,9 @@ class _CreateTaskSheetState extends ConsumerState<CreateTaskSheet> {
   }
 
   Future<void> _pickDeadline() async {
+    // A closed picker gives the focus back to the field that had it, and the
+    // keyboard would come up over the form again: the field lets it go first.
+    FocusManager.instance.primaryFocus?.unfocus();
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final date = await showDatePicker(
