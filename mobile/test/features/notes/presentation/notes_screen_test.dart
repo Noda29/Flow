@@ -166,6 +166,53 @@ void main() {
       expect(api.getCalls, isEmpty);
     });
 
+    testWidgets('should_tell_a_screen_reader_that_a_note_is_a_button', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpNotes(tester, FakeNotesApi([noteOf(7)]));
+
+      expect(
+        tester.getSemantics(find.byKey(const ValueKey('note.7'))),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
+    // Back on the list, a route gives the focus to the field that had it:
+    // on a phone the keyboard came up over the list again.
+    for (final open in ['a_note', 'a_new_note']) {
+      testWidgets('should_not_open_the_keyboard_again_after_$open', (
+        tester,
+      ) async {
+        await pumpNotes(tester, FakeNotesApi([noteOf(7)]));
+        await tester.showKeyboard(find.byKey(NotesSearchField.fieldKey));
+        final search = tester
+            .widget<EditableText>(
+              find.descendant(
+                of: find.byKey(NotesSearchField.fieldKey),
+                matching: find.byType(EditableText),
+              ),
+            )
+            .focusNode;
+        expect(search.hasFocus, isTrue);
+
+        await tester.tap(
+          open == 'a_note'
+              ? find.byKey(const ValueKey('note.7'))
+              : find.byKey(NotesScreen.createButton),
+        );
+        await transition(tester);
+        expect(find.byType(NoteEditorScreen), findsOneWidget);
+        await tester.tap(find.byType(BackButton));
+        await transition(tester);
+
+        expect(find.byType(NoteEditorScreen), findsNothing);
+        expect(search.hasFocus, isFalse);
+        expect(tester.testTextInput.isVisible, isFalse);
+      });
+    }
+
     testWidgets('should_reload_the_list_when_it_is_pulled_down', (
       tester,
     ) async {

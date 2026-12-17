@@ -29,8 +29,7 @@ class NotesScreen extends ConsumerWidget {
             key: createButton,
             tooltip: 'Новая заметка',
             icon: const Icon(Icons.add_circle_outline),
-            onPressed: () =>
-                Navigator.of(context).push(NoteEditorScreen.route()),
+            onPressed: () => _openEditor(context),
           ),
           const SizedBox(width: 4),
         ],
@@ -94,13 +93,19 @@ class _NotesBody extends ConsumerWidget {
             return NoteTile(
               key: ValueKey('note.${note.id}'),
               note: note,
-              onOpen: () =>
-                  Navigator.of(context)
-                      .push(NoteEditorScreen.route(noteId: note.id)),
+              onOpen: () => _openEditor(context, noteId: note.id),
             );
           },
         ),
       ),
     );
   }
+}
+
+/// Opens the editor of the note [noteId], or of a new note. The search field
+/// lets the focus go first: back on the list, the route would give the focus
+/// to it again, and the keyboard would come up over the list.
+Future<void> _openEditor(BuildContext context, {int? noteId}) {
+  FocusManager.instance.primaryFocus?.unfocus();
+  return Navigator.of(context).push(NoteEditorScreen.route(noteId: noteId));
 }

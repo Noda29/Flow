@@ -59,7 +59,7 @@ class _NoteTileState extends ConsumerState<NoteTile> {
     final text = Theme.of(context).textTheme;
     final updatedAt = note.updatedAt;
 
-    return FlowCard(
+    final card = FlowCard(
       onTap: widget.onOpen,
       padding: const EdgeInsets.fromLTRB(16, 8, 4, 14),
       child: Column(
@@ -128,5 +128,8 @@ class _NoteTileState extends ConsumerState<NoteTile> {
         ],
       ),
     );
+    // A screen reader calls the card a button: FlowCard itself does not say
+    // that it can be pressed.
+    return Semantics(container: true, button: true, child: card);
   }
 }
