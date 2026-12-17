@@ -19,17 +19,30 @@ DateTime _dateOf(DateTime moment) =>
 /// «Календарь»: lessons, task deadlines and events of one month, day by day.
 /// A tap on a row opens it in full; the student adds, changes and deletes
 /// their own events.
-class CalendarScreen extends ConsumerStatefulWidget {
+class CalendarScreen extends StatelessWidget {
   const CalendarScreen({super.key});
 
   static const Key todayButton = Key('calendar.today');
   static const Key newEventButton = Key('calendar.new');
 
   @override
-  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
+  Widget build(BuildContext context) {
+    // The calendar's own messenger. The app's one shows a SnackBar in the
+    // Scaffold of the tabs, over «Новое событие»: that button lives in the
+    // calendar's Scaffold and makes room only for a SnackBar of its own
+    // Scaffold.
+    return const ScaffoldMessenger(child: _CalendarView());
+  }
 }
 
-class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+class _CalendarView extends ConsumerStatefulWidget {
+  const _CalendarView();
+
+  @override
+  ConsumerState<_CalendarView> createState() => _CalendarViewState();
+}
+
+class _CalendarViewState extends ConsumerState<_CalendarView> {
   /// The day the list brings to the top, and a counter that says "do it
   /// again" when the same day is asked for twice.
   DateTime? _focusDay;

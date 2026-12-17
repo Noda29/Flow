@@ -458,7 +458,53 @@ void main() {
     });
   });
 
+  group('messages', () {
+    testWidgets('should_not_cover_the_new_event_button_inside_the_app_tabs', (
+      tester,
+    ) async {
+      final api = FakeCalendarApi(rows: [_history]);
+      // As in the app: the Scaffold of the tabs holds the calendar's Scaffold.
+      await pumpCalendar(
+        tester,
+        api,
+        home: const Scaffold(
+          body: CalendarScreen(),
+          bottomNavigationBar: SizedBox(height: 80),
+        ),
+      );
+      api.failWith('items', const ApiException(message: 'Нет связи'));
+
+      await tester.fling(
+        find.byType(SingleChildScrollView).first,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1)); // the message slides in
+
+      expect(find.text('Нет связи'), findsOneWidget);
+      final message = tester.getRect(find.byType(SnackBar));
+      final button = tester.getRect(find.byKey(CalendarScreen.newEventButton));
+      expect(message.overlaps(button), isFalse);
+    });
+  });
+
   group('a row in full', () {
+    testWidgets('should_tell_a_screen_reader_that_a_row_is_a_button', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await pumpCalendar(tester, _busyDecember());
+
+      expect(
+        tester.getSemantics(_card(_meeting)),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
+
     testWidgets('should_show_a_lesson_without_a_description_or_buttons', (
       tester,
     ) async {
