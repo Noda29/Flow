@@ -7,12 +7,14 @@ import '../../../core/widgets/async_state_view.dart';
 import '../application/community_providers.dart';
 import '../data/models/chat.dart';
 import '../data/models/chat_message.dart';
+import 'visible_polling.dart';
 import 'widgets/message_bubble.dart';
 import 'widgets/message_composer.dart';
 
 /// One chat: the messages (the newest at the bottom), the field to write a
 /// new one. Opening it reads the messages, which clears the chat's unread
-/// counter; new messages of other people arrive by polling every few seconds.
+/// counter; new messages of other people arrive by polling every few seconds
+/// while the chat can be seen.
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({super.key, required this.chat});
 
@@ -26,20 +28,15 @@ class ConversationScreen extends ConsumerStatefulWidget {
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
 
-class _ConversationScreenState extends ConsumerState<ConversationScreen> {
+class _ConversationScreenState extends ConsumerState<ConversationScreen>
+    with VisiblePolling<ConversationScreen> {
   final ScrollController _scroll = ScrollController();
-  Timer? _timer;
 
   int get _chatId => widget.chat.id;
 
   @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(
-      communityPollInterval,
-      (_) => unawaited(ref.read(chatMessagesProvider(_chatId).notifier).poll()),
-    );
-  }
+  void poll() =>
+      unawaited(ref.read(chatMessagesProvider(_chatId).notifier).poll());
 
   Future<void> _send(String text) async {
     await ref.read(chatMessagesProvider(_chatId).notifier).send(text);
@@ -57,7 +54,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   @override
   void dispose() {
-    _timer?.cancel();
     _scroll.dispose();
     super.dispose();
   }

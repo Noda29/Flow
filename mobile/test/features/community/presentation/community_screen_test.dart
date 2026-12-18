@@ -4,6 +4,7 @@ import 'package:flow_mobile/core/api/api_exception.dart';
 import 'package:flow_mobile/core/widgets/async_state_view.dart';
 import 'package:flow_mobile/features/community/application/community_providers.dart';
 import 'package:flow_mobile/features/community/data/models/chat_kind.dart';
+import 'package:flow_mobile/features/community/presentation/community_screen.dart';
 import 'package:flow_mobile/features/community/presentation/conversation_screen.dart';
 import 'package:flow_mobile/features/community/presentation/widgets/chat_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -312,6 +313,40 @@ void main() {
       await settle(tester);
       expect(api.chatsCalls, before + 2);
     });
+
+    testWidgets(
+      'should_not_poll_while_its_tab_is_hidden_and_reload_when_shown',
+      (tester) async {
+        final shown = ValueNotifier(true);
+        addTearDown(shown.dispose);
+        final api = FakeCommunityApi(chats: [chatOf(1)]);
+        await pumpCommunity(
+          tester,
+          api,
+          home: HiddenWhen(shown, child: const CommunityScreen()),
+        );
+        expect(api.chatsCalls, 1);
+
+        // Another tab is opened: the list stays, but it stops asking.
+        shown.value = false;
+        await tester.pump(); // the next frame hides the tab
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(const Duration(seconds: 4));
+          await settle(tester);
+        }
+        expect(api.chatsCalls, 1);
+
+        // Back on the tab: one reload at once, then the poll goes on.
+        api.incoming(1, 'Пока вкладка была скрыта');
+        shown.value = true;
+        await settle(tester);
+        expect(api.chatsCalls, 2);
+        expect(unreadOf(tester, 1), '1');
+        await tester.pump(const Duration(seconds: 4));
+        await settle(tester);
+        expect(api.chatsCalls, 3);
+      },
+    );
 
     testWidgets('should_keep_the_list_when_a_poll_fails', (tester) async {
       final api = FakeCommunityApi(chats: [chatOf(1, title: 'Д-23-2')]);

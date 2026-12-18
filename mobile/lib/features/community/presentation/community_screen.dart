@@ -7,13 +7,14 @@ import '../../../core/widgets/async_state_view.dart';
 import '../application/community_providers.dart';
 import '../data/models/chat.dart';
 import 'conversation_screen.dart';
+import 'visible_polling.dart';
 import 'widgets/chat_tile.dart';
 import 'widgets/community_snack_bar.dart';
 
 /// «Чаты»: the chat of the student's group and the personal ones, the most
 /// recently active first, each with the number of unread messages. The list
-/// asks the server again every few seconds while it is the screen in front,
-/// and when the student comes back from a conversation.
+/// asks the server again every few seconds while it can be seen, and once at
+/// once when it is shown again (back from a conversation or another tab).
 class CommunityScreen extends ConsumerStatefulWidget {
   const CommunityScreen({super.key});
 
@@ -21,38 +22,24 @@ class CommunityScreen extends ConsumerStatefulWidget {
   ConsumerState<CommunityScreen> createState() => _CommunityScreenState();
 }
 
-class _CommunityScreenState extends ConsumerState<CommunityScreen> {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(communityPollInterval, (_) => _poll());
-  }
-
+class _CommunityScreenState extends ConsumerState<CommunityScreen>
+    with VisiblePolling<CommunityScreen> {
   /// Does nothing while a conversation (or anything else) covers the list, or
   /// while the list is still loading for the first time.
-  void _poll() {
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+  @override
+  void poll() {
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) return;
     if (ref.read(chatsProvider).isLoading) return;
     unawaited(ref.read(chatsProvider.notifier).refresh());
   }
 
-  Future<void> _open(Chat chat) async {
-    await Navigator.of(context).push(ConversationScreen.route(chat));
-    if (mounted) unawaited(ref.read(chatsProvider.notifier).refresh());
-  }
+  Future<void> _open(Chat chat) =>
+      Navigator.of(context).push(ConversationScreen.route(chat));
 
   Future<void> _pullToRefresh() async {
     final messenger = ScaffoldMessenger.of(context);
     final updated = await ref.read(chatsProvider.notifier).refresh();
     if (!updated) showCommunityMessage(messenger, 'Не удалось обновить чаты');
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
   }
 
   @override

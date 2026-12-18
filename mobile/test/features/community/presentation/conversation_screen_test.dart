@@ -469,6 +469,42 @@ void main() {
       expect(api.chatList.single.unread, 0);
     });
 
+    testWidgets(
+      'should_not_poll_while_its_tab_is_hidden_and_catch_up_when_shown',
+      (tester) async {
+        final shown = ValueNotifier(true);
+        addTearDown(shown.dispose);
+        final api = twoMessages();
+        await pumpCommunity(
+          tester,
+          api,
+          home: HiddenWhen(
+            shown,
+            child: ConversationScreen(chat: chatOf(1, title: 'Д-23-2')),
+          ),
+        );
+        await settle(tester);
+        final calls = api.messagesCalls.length;
+
+        // Another tab is opened: the chat stays, but it stops asking.
+        shown.value = false;
+        await tester.pump(); // the next frame hides the tab
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(const Duration(seconds: 4));
+          await settle(tester);
+        }
+        expect(api.messagesCalls.length, calls);
+
+        // Back on the tab: the news at once, after the last message on screen.
+        api.incoming(1, 'Пока вкладка была скрыта');
+        shown.value = true;
+        await settle(tester);
+        expect(api.messagesCalls.length, calls + 1);
+        expect(api.messagesCalls.last, (chatId: 1, after: 11, limit: 100));
+        expect(find.text('Пока вкладка была скрыта'), findsOneWidget);
+      },
+    );
+
     testWidgets('should_not_repeat_messages_when_polls_find_nothing', (
       tester,
     ) async {
