@@ -7,9 +7,11 @@ import app.flow.community.domain.ChatMessage;
 import app.flow.community.domain.ChatMessageRepository;
 import app.flow.community.domain.ChatReadRepository;
 import app.flow.community.domain.ChatRepository;
+import app.flow.community.domain.event.DirectMessageSent;
 import app.flow.identity.application.UserQueryService;
 import app.flow.identity.application.UserView;
 import app.flow.learning.application.CourseQueryService;
+import app.flow.shared.domain.DomainEventPublisher;
 import app.flow.shared.error.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
@@ -39,6 +41,7 @@ public class CommunityService {
     private final ChatReadRepository reads;
     private final UserQueryService users;
     private final CourseQueryService courses;
+    private final DomainEventPublisher events;
     private final Clock clock;
     private final ChatFactory factory = new ChatFactory();
 
@@ -48,12 +51,14 @@ public class CommunityService {
             ChatReadRepository reads,
             UserQueryService users,
             CourseQueryService courses,
+            DomainEventPublisher events,
             Clock clock) {
         this.chats = chats;
         this.messages = messages;
         this.reads = reads;
         this.users = users;
         this.courses = courses;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -131,10 +136,14 @@ public class CommunityService {
         return found.stream().map(m -> view(m, names)).toList();
     }
 
+    /** Saves the message; in a direct chat the other participant is notified after commit. */
     @Transactional
     public MessageView send(Long userId, Long chatId, String body) {
-        requireMember(userId, chatId);
+        Chat chat = requireMember(userId, chatId);
         ChatMessage saved = messages.save(new ChatMessage(chatId, userId, body, clock.instant()));
+        chat.recipientOfMessageFrom(userId)
+                .ifPresent(recipient -> events.publish(new DirectMessageSent(
+                        chatId, saved.getId(), userId, recipient, saved.getBody(), saved.getCreatedAt())));
         return view(saved, names(Set.of(userId)));
     }
 

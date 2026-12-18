@@ -20,6 +20,7 @@
 | `V12__create_feed` | `posts`, `post_likes`, `follows` |
 | `V13__create_course_materials` | `course_materials` |
 | `V14__create_payment_entries` | `payment_entries` (журнал оплат) |
+| `V19__extend_notification_triggers` | Новые типы уведомлений, `notifications.chat_id` / `post_id`, частичные уникальные индексы против дублей |
 
 Итого: **21 таблица**, **2 представления**, **2 расширения**, **5 пользовательских функций**, **13 триггеров**
 (11 × `trg_set_updated_at` и 2 триггера статусов задач).
@@ -121,6 +122,8 @@ erDiagram
         varchar type
         varchar title
         bigint task_id FK
+        bigint chat_id FK
+        bigint post_id FK
         timestamptz read_at
     }
     calendar_events {
@@ -354,6 +357,8 @@ where student_id = :studentId
 | `task_risk_scores.assignment_id` | `task_assignments` | `CASCADE` | V7 | Оценка риска принадлежит назначению |
 | `notifications.recipient_id` | `users` | `CASCADE` | V8 | Уведомления получателя |
 | `notifications.task_id` | `tasks` | `CASCADE` | V8 | «Уведомление исчезает вместе с задачей» |
+| `notifications.chat_id` | `chats` | `CASCADE` | V19 | Уведомление о сообщении исчезает вместе с чатом |
+| `notifications.post_id` | `posts` | `CASCADE` | V19 | Уведомление о комментарии исчезает вместе с постом |
 | `calendar_events.owner_id` | `users` | `CASCADE` | V9 | События владельца |
 | `calendar_events.group_id` | `study_groups` | `CASCADE` | V9 | Групповые события группы |
 | `notes.owner_id` | `users` | `CASCADE` | V10 | Личные заметки |
@@ -583,6 +588,10 @@ AND o.deadline < least(b.deadline, now())
 - Генерируемые колонки `STORED`: `lessons.period`, `tasks.author_role`.
 - Частичные индексы: `ix_tasks_deadline … WHERE deadline IS NOT NULL` (V7), `ix_notifications_recipient_unread …
   WHERE read_at IS NULL` (V8, счётчик «колокольчика» опрашивается постоянно).
+- Частичные **уникальные** индексы как правило дедупликации (V19): `ux_notifications_deadline_soon (recipient_id,
+  task_id) WHERE type = 'DEADLINE_SOON'` (одно напоминание на задачу, задача по расписанию идемпотентна),
+  `ux_notifications_unread_message` / `ux_notifications_unread_comment` (одна непрочитанная строка на чат / пост).
+  Приложение вставляет такие уведомления через `INSERT … ON CONFLICT DO NOTHING`.
 - `ON DELETE SET NULL (column_list)` (PostgreSQL 15+): V3, V13.
 - `NUMERIC(p, s)` для денег, баллов и вероятностей; `TIMESTAMPTZ` для всех моментов времени.
 
@@ -611,6 +620,9 @@ AND o.deadline < least(b.deadline, now())
 | `ix_notifications_recipient_created` | `notifications (recipient_id, created_at DESC, id DESC)` | V8 | Лента уведомлений |
 | `ix_notifications_recipient_unread` | `notifications (recipient_id) WHERE read_at IS NULL` | V8 | Счётчик непрочитанных |
 | `ix_notifications_task_id` | `notifications (task_id)` | V8 | FK-индекс (каскад) |
+| `ux_notifications_deadline_soon` | `notifications (recipient_id, task_id) WHERE type = 'DEADLINE_SOON'` | V19 | Уникальность: одно напоминание о дедлайне |
+| `ux_notifications_unread_message`, `ux_notifications_unread_comment` | `notifications (recipient_id, chat_id / post_id) WHERE … AND read_at IS NULL` | V19 | Уникальность: одна непрочитанная строка на чат / пост |
+| `ix_notifications_chat_id`, `ix_notifications_post_id` | `notifications (chat_id / post_id) WHERE … IS NOT NULL` | V19 | FK-индексы (каскад) |
 | `ix_calendar_events_starts_at` | `calendar_events (starts_at)` | V9 | Календарь по периоду |
 | `ix_calendar_events_owner_id`, `ix_calendar_events_group_id` | `calendar_events` | V9 | FK-индексы |
 | `ix_notes_owner_updated` | `notes (owner_id, updated_at DESC)` | V10 | «Мои заметки», свежие сверху |

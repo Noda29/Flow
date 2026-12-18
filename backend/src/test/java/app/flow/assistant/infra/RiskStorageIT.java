@@ -103,6 +103,17 @@ class RiskStorageIT {
         assertThat(scores.openOfStudent(anna)).isEmpty();
     }
 
+    @Test
+    void should_findStudentWithOpenWork_when_estimateMissingOrOld() {
+        // The open assignment has no estimate yet; the done one never counts.
+        assertThat(scores.studentsWithStaleScores(SCORED_AT)).contains(anna);
+
+        scores.save(open, RiskScore.of(0.3, ScorerKind.RULE_BASED), SCORED_AT);
+
+        assertThat(scores.studentsWithStaleScores(SCORED_AT)).doesNotContain(anna); // made exactly at the limit
+        assertThat(scores.studentsWithStaleScores(SCORED_AT.plusSeconds(1))).contains(anna);
+    }
+
     private long id(String sql) {
         return jdbc.sql(sql).query(Long.class).single();
     }

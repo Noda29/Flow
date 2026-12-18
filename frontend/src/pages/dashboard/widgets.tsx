@@ -1,9 +1,10 @@
 import { ClipboardList, MessagesSquare } from 'lucide-react'
 import type { AuthoredTaskCard, ChatCard, EventCard, TaskCard } from '@/api/generated/model'
+import { OverdueBadge } from '@/components/overdue-badge'
 import { EmptyState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader } from '@/components/ui/card'
-import { deadlineTone, EVENT_SUBTYPE_LABELS, formatDayMonth, TASK_STATUS } from '@/lib/format'
+import { deadlineTone, EVENT_SUBTYPE_LABELS, formatDayMonth, isOverdue, TASK_STATUS } from '@/lib/format'
 import { progressSummary } from '@/lib/progress'
 import { MoreLink } from '@/components/more-link'
 
@@ -31,9 +32,12 @@ export function TasksWidget({ tasks, authored }: TasksWidgetProps) {
                     {t.author ? `От: ${t.author}` : t.subjectName}
                   </p>
                   {t.deadline && (
-                    <Badge tone={deadlineTone(t.deadline)} className="mt-1 px-2 py-0.5">
-                      Срок: {formatDayMonth(t.deadline)}
-                    </Badge>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      <Badge tone={deadlineTone(t.deadline)} className="px-2 py-0.5">
+                        Срок: {formatDayMonth(t.deadline)}
+                      </Badge>
+                      {isOverdue(t.deadline, t.status) && <OverdueBadge className="px-2 py-0.5" />}
+                    </div>
                   )}
                 </div>
                 <Badge tone={status.tone} className="shrink-0">

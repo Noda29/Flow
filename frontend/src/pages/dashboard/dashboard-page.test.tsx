@@ -45,7 +45,10 @@ describe('DashboardPage', () => {
         role: 'STUDENT',
         sections: ['SCHEDULE', 'MY_TASKS', 'CHATS', 'UPCOMING', 'PROGRESS', 'RISKS'],
         todaySchedule: [],
-        myTasks: [{ taskId: 1, title: 'Сдать отчёт', status: 'IN_PROGRESS', deadline: '2030-01-01T10:00:00Z' }],
+        myTasks: [
+          { taskId: 1, title: 'Сдать отчёт', status: 'IN_PROGRESS', deadline: '2030-01-01T10:00:00Z' },
+          { taskId: 2, title: 'Старый долг', status: 'TODO', deadline: '2020-01-01T10:00:00Z' },
+        ],
         chats: [],
         upcoming: [],
         monthProgress: { done: 17, total: 5, percent: 340 },
@@ -55,6 +58,9 @@ describe('DashboardPage', () => {
     renderPage()
     expect(screen.getByRole('heading', { name: 'Мои задачи' })).toBeInTheDocument()
     expect(screen.getByText('Сдать отчёт')).toBeInTheDocument()
+    // only the task whose deadline has passed gets the badge
+    expect(screen.getAllByText('Просрочено')).toHaveLength(1)
+    expect(screen.getByText('Просрочено').closest('li')).toHaveTextContent('Старый долг')
     expect(screen.getByText('В процессе')).toBeInTheDocument()
     expect(screen.getByText(/2 задачи с высоким риском/)).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Задачи группам' })).not.toBeInTheDocument()

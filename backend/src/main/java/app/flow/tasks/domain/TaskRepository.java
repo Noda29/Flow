@@ -1,5 +1,6 @@
 package app.flow.tasks.domain;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -44,6 +45,12 @@ public interface TaskRepository {
     List<TaskAssignment> findAssignmentsOfTasks(Collection<Long> taskIds);
 
     Optional<TaskAssignment> findAssignmentById(Long assignmentId);
+
+    /**
+     * Assignments in one of the {@code statuses} whose task deadline lies in {@code (after, until]}, with their task
+     * loaded, nearest deadline first (deadline reminders).
+     */
+    List<TaskAssignment> findAssignmentsDueBetween(Set<TaskStatus> statuses, Instant after, Instant until);
 
     /** Every task of a course with its assignments loaded, oldest first (used for course grades). */
     List<Task> findByCourseWithAssignments(Long courseOfferingId);

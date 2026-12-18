@@ -66,6 +66,23 @@ class JdbcRiskScoreRepository implements RiskScoreRepository {
     }
 
     @Override
+    public List<Long> studentsWithStaleScores(Instant staleBefore) {
+        return jdbc.sql("""
+                        SELECT DISTINCT a.student_id
+                        FROM task_assignments a
+                                 JOIN tasks t ON t.id = a.task_id
+                                 LEFT JOIN task_risk_scores r ON r.assignment_id = a.id
+                        WHERE a.status <> 'DONE'
+                          AND t.deadline IS NOT NULL
+                          AND (r.scored_at IS NULL OR r.scored_at < :staleBefore)
+                        ORDER BY a.student_id
+                        """)
+                .param("staleBefore", Timestamp.from(staleBefore))
+                .query(Long.class)
+                .list();
+    }
+
+    @Override
     public List<StoredRisk> openOfStudent(Long studentId) {
         return jdbc.sql("""
                         SELECT r.assignment_id, t.id AS task_id, t.title, t.deadline,

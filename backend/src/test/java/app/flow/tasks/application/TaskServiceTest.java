@@ -24,6 +24,7 @@ import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskRepository;
 import app.flow.tasks.domain.TaskStatus;
 import app.flow.tasks.domain.TeacherTask;
+import app.flow.tasks.domain.event.AssignmentGraded;
 import app.flow.tasks.domain.event.AssignmentStatusChanged;
 import app.flow.tasks.domain.event.TaskCreated;
 import java.math.BigDecimal;
@@ -231,18 +232,43 @@ class TaskServiceTest {
     }
 
     @Test
-    void should_publishNothing_when_scoreChangesOrTransitionRefused() {
+    void should_publishNothing_when_transitionRefused() {
         TeacherTask task = teacherTask();
         when(tasks.findById(1L)).thenReturn(Optional.of(task));
-        assertThatThrownBy(() -> service.accept(TEACHER, 1L, ANNA)).isInstanceOf(ConflictException.class);
-        verify(events, never()).publish(any());
 
+        assertThatThrownBy(() -> service.accept(TEACHER, 1L, ANNA)).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service.grade(TEACHER, 1L, ANNA, BigDecimal.ONE))
+                .isInstanceOf(ConflictException.class);
+
+        verify(events, never()).publish(any());
+    }
+
+    @Test
+    void should_publishGradeOnlyWhenScoreChanges_when_authorGradesTwice() {
+        TeacherTask task = teacherTask();
+        when(tasks.findById(1L)).thenReturn(Optional.of(task));
         service.advance(ANNA, 1L);
         service.advance(ANNA, 1L);
         service.accept(TEACHER, 1L, ANNA);
-        service.grade(TEACHER, 1L, ANNA, BigDecimal.ONE);
 
-        assertThat(publishedEvents()).hasSize(3); // two advances and the acceptance, not the score
+        service.grade(TEACHER, 1L, ANNA, new BigDecimal("8"));
+        service.grade(TEACHER, 1L, ANNA, new BigDecimal("8.00")); // same score: nothing new to tell
+        service.grade(TEACHER, 1L, ANNA, new BigDecimal("9"));
+
+        List<AssignmentGraded> graded = publishedEvents().stream()
+                .filter(AssignmentGraded.class::isInstance)
+                .map(AssignmentGraded.class::cast)
+                .toList();
+        assertThat(graded)
+                .extracting(AssignmentGraded::score)
+                .usingElementComparator(BigDecimal::compareTo)
+                .containsExactly(new BigDecimal("8"), new BigDecimal("9"));
+        assertThat(graded).allSatisfy(e -> {
+            assertThat(e.studentId()).isEqualTo(ANNA);
+            assertThat(e.graderId()).isEqualTo(TEACHER);
+            assertThat(e.maxScore()).isEqualByComparingTo(BigDecimal.TEN);
+            assertThat(e.occurredAt()).isEqualTo(NOW);
+        });
     }
 
     private List<DomainEvent> publishedEvents() {

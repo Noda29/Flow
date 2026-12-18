@@ -5,7 +5,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/flow_badge.dart';
 import '../../data/models/flow_notification.dart';
 
-/// Icon and badge tone of a notification type (HIGH_RISK is red).
+/// Icon and badge tone of a notification type (HIGH_RISK and DEADLINE_SOON
+/// are red); an unknown type (null) gets a neutral bell.
 ({IconData icon, FlowTone tone}) notificationStyle(NotificationType? type) =>
     switch (type) {
       NotificationType.newTask => (
@@ -27,6 +28,19 @@ import '../../data/models/flow_notification.dart';
       NotificationType.highRisk => (
         icon: Icons.warning_amber_rounded,
         tone: FlowTone.red,
+      ),
+      NotificationType.taskGraded => (
+        icon: Icons.grade_outlined,
+        tone: FlowTone.green,
+      ),
+      NotificationType.deadlineSoon => (icon: Icons.alarm, tone: FlowTone.red),
+      NotificationType.newMessage => (
+        icon: Icons.chat_bubble_outline,
+        tone: FlowTone.violet,
+      ),
+      NotificationType.newComment => (
+        icon: Icons.mode_comment_outlined,
+        tone: FlowTone.violet,
       ),
       null => (icon: Icons.notifications_none, tone: FlowTone.gray),
     };

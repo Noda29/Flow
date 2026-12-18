@@ -9,6 +9,7 @@ import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskRepository;
 import app.flow.tasks.domain.TaskStatus;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -166,6 +167,25 @@ public class TaskQueryService {
         return tasks.findAssignmentById(assignmentId)
                 .map(a -> a.getTask().getId())
                 .orElseThrow(() -> new NotFoundException("Назначение " + assignmentId + " не найдено"));
+    }
+
+    /**
+     * Work still on the student's side ({@code TODO}, {@code IN_PROGRESS}) whose deadline is later than {@code now}
+     * and at most {@code window} away. Handed-in and finished work is left out: there is nothing to remind about.
+     */
+    @Transactional(readOnly = true)
+    public List<DueAssignmentView> dueWithin(Duration window) {
+        Instant now = clock.instant();
+        return tasks
+                .findAssignmentsDueBetween(EnumSet.of(TaskStatus.TODO, TaskStatus.IN_PROGRESS), now, now.plus(window))
+                .stream()
+                .map(a -> new DueAssignmentView(
+                        a.getTask().getId(),
+                        a.getId(),
+                        a.getStudentId(),
+                        a.getTask().getTitle(),
+                        a.getTask().getDeadline()))
+                .toList();
     }
 
     private static Set<TaskStatus> statusFilter(Boolean done) {

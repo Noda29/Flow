@@ -1,3 +1,4 @@
+import 'package:flow_mobile/features/tasks/data/models/task_kind.dart';
 import 'package:flow_mobile/features/tasks/presentation/task_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,6 +51,29 @@ void main() {
         formatDayMonthTime(DateTime(2026, 12, 5, 9, 30)),
         '5 декабря, 09:30',
       );
+    });
+  });
+
+  group('isOverdue', () {
+    final now = DateTime(2026, 12, 13, 12);
+    final past = DateTime(2026, 12, 13, 10);
+
+    test(
+      'should_be_overdue_when_deadline_passed_and_work_is_not_handed_in',
+      () {
+        expect(isOverdue(past, TaskStatus.todo, now: now), isTrue);
+        expect(isOverdue(past, TaskStatus.inProgress, now: now), isTrue);
+      },
+    );
+
+    test('should_not_be_overdue_when_handed_in_done_or_deadline_ahead', () {
+      expect(isOverdue(past, TaskStatus.submitted, now: now), isFalse);
+      expect(isOverdue(past, TaskStatus.done, now: now), isFalse);
+      expect(
+        isOverdue(DateTime(2026, 12, 14), TaskStatus.todo, now: now),
+        isFalse,
+      );
+      expect(isOverdue(null, TaskStatus.todo, now: now), isFalse);
     });
   });
 }

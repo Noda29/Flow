@@ -4,7 +4,11 @@ enum NotificationType {
   workSubmitted('WORK_SUBMITTED', 'Работа сдана'),
   workAccepted('WORK_ACCEPTED', 'Работа принята'),
   workReturned('WORK_RETURNED', 'Работа возвращена'),
-  highRisk('HIGH_RISK', 'Риск сорвать срок');
+  highRisk('HIGH_RISK', 'Риск сорвать срок'),
+  taskGraded('TASK_GRADED', 'Оценка'),
+  deadlineSoon('DEADLINE_SOON', 'Скоро дедлайн'),
+  newMessage('NEW_MESSAGE', 'Сообщение'),
+  newComment('NEW_COMMENT', 'Комментарий');
 
   const NotificationType(this.code, this.label);
 

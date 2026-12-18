@@ -1,5 +1,6 @@
 package app.flow.notification.domain;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -49,9 +50,64 @@ public class NotificationFactory {
                 now);
     }
 
+    /** {@code maxScore} may be null (a task without a maximum): then only the score is shown. */
+    public Notification taskGraded(
+            Long studentId, Long taskId, String taskTitle, BigDecimal score, BigDecimal maxScore, Instant now) {
+        String points = maxScore == null ? number(score) : number(score) + " из " + number(maxScore);
+        return new Notification(
+                studentId,
+                NotificationType.TASK_GRADED,
+                "Выставлена оценка",
+                quoted(taskTitle) + ": " + points,
+                taskId,
+                now);
+    }
+
+    public Notification deadlineSoon(Long studentId, Long taskId, String taskTitle, Instant now) {
+        return new Notification(
+                studentId,
+                NotificationType.DEADLINE_SOON,
+                "Скоро дедлайн",
+                quoted(taskTitle) + ": до срока меньше суток",
+                taskId,
+                now);
+    }
+
+    public Notification newMessage(Long recipientId, Long chatId, String senderName, String text, Instant now) {
+        return new Notification(
+                recipientId,
+                NotificationType.NEW_MESSAGE,
+                "Новое сообщение",
+                senderName + ": " + shortened(text),
+                null,
+                chatId,
+                null,
+                now);
+    }
+
+    public Notification newComment(Long postAuthorId, Long postId, String commenterName, String text, Instant now) {
+        return new Notification(
+                postAuthorId,
+                NotificationType.NEW_COMMENT,
+                "Новый комментарий к вашему посту",
+                commenterName + ": " + shortened(text),
+                null,
+                null,
+                postId,
+                now);
+    }
+
     private static String quoted(String title) {
-        String shortTitle =
-                title.length() > MAX_TITLE_IN_TEXT ? title.substring(0, MAX_TITLE_IN_TEXT - 1) + "…" : title;
-        return "«" + shortTitle + "»";
+        return "«" + shortened(title) + "»";
+    }
+
+    private static String shortened(String text) {
+        String oneLine = text.strip().replaceAll("\\s+", " ");
+        return oneLine.length() > MAX_TITLE_IN_TEXT ? oneLine.substring(0, MAX_TITLE_IN_TEXT - 1) + "…" : oneLine;
+    }
+
+    // 85.00 -> "85", 87.50 -> "87,5": the way scores are written in Russian.
+    private static String number(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString().replace('.', ',');
     }
 }

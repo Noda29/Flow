@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/flow_badge.dart';
@@ -37,3 +38,21 @@ FlowBadge deadlineBadge(DateTime deadline, {required String status}) =>
           ? FlowTone.gray
           : EntityStyles.deadlineTone(deadline),
     );
+
+/// «Просрочено»: the deadline has passed and the work is still on the
+/// student's side (not started or in progress). Handed-in and finished work is
+/// never overdue for the student.
+bool isOverdue(DateTime? deadline, String status, {DateTime? now}) {
+  if (deadline == null) return false;
+  if (status != TaskStatus.todo && status != TaskStatus.inProgress) {
+    return false;
+  }
+  return deadline.isBefore(now ?? DateTime.now());
+}
+
+/// Red «Просрочено» badge, shown next to the deadline when [isOverdue].
+const FlowBadge overdueBadge = FlowBadge(
+  label: 'Просрочено',
+  tone: FlowTone.red,
+  icon: Icons.error_outline,
+);

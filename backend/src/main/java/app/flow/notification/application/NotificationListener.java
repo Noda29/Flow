@@ -1,7 +1,10 @@
 package app.flow.notification.application;
 
 import app.flow.assistant.domain.event.RiskBecameHigh;
+import app.flow.community.domain.event.DirectMessageSent;
+import app.flow.feed.domain.event.PostCommented;
 import app.flow.shared.domain.DomainEvent;
+import app.flow.tasks.domain.event.AssignmentGraded;
 import app.flow.tasks.domain.event.AssignmentStatusChanged;
 import app.flow.tasks.domain.event.TaskCreated;
 import org.slf4j.Logger;
@@ -43,6 +46,24 @@ class NotificationListener {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void on(RiskBecameHigh event) {
         safely(event, () -> service.onRiskBecameHigh(event));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void on(AssignmentGraded event) {
+        safely(event, () -> service.onAssignmentGraded(event));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void on(DirectMessageSent event) {
+        safely(event, () -> service.onDirectMessage(event));
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void on(PostCommented event) {
+        safely(event, () -> service.onPostCommented(event));
     }
 
     private static void safely(DomainEvent event, Runnable action) {

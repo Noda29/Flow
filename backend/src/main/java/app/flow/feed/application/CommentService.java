@@ -4,9 +4,11 @@ import app.flow.feed.domain.Post;
 import app.flow.feed.domain.PostComment;
 import app.flow.feed.domain.PostCommentRepository;
 import app.flow.feed.domain.PostRepository;
+import app.flow.feed.domain.event.PostCommented;
 import app.flow.identity.application.UserQueryService;
 import app.flow.identity.application.UserView;
 import app.flow.shared.application.PageResult;
+import app.flow.shared.domain.DomainEventPublisher;
 import app.flow.shared.error.ForbiddenException;
 import app.flow.shared.error.NotFoundException;
 import java.time.Clock;
@@ -16,19 +18,26 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Flat comments under feed posts. */
+/** Flat comments under feed posts. A new comment publishes {@link PostCommented} (the post's author is notified). */
 @Service
 public class CommentService {
 
     private final PostRepository posts;
     private final PostCommentRepository comments;
     private final UserQueryService users;
+    private final DomainEventPublisher events;
     private final Clock clock;
 
-    public CommentService(PostRepository posts, PostCommentRepository comments, UserQueryService users, Clock clock) {
+    public CommentService(
+            PostRepository posts,
+            PostCommentRepository comments,
+            UserQueryService users,
+            DomainEventPublisher events,
+            Clock clock) {
         this.posts = posts;
         this.comments = comments;
         this.users = users;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -51,8 +60,10 @@ public class CommentService {
 
     @Transactional
     public CommentView add(Long userId, Long postId, String text) {
-        requirePost(postId);
+        Post post = requirePost(postId);
         PostComment saved = comments.save(new PostComment(postId, userId, text, clock.instant()));
+        events.publish(new PostCommented(
+                postId, saved.getId(), post.getAuthorId(), userId, saved.getBody(), saved.getCreatedAt()));
         return view(saved, users.getById(userId).fullName());
     }
 

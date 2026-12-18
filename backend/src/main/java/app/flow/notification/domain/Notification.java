@@ -42,6 +42,12 @@ public class Notification {
     @Column(name = "task_id", updatable = false)
     private Long taskId;
 
+    @Column(name = "chat_id", updatable = false)
+    private Long chatId;
+
+    @Column(name = "post_id", updatable = false)
+    private Long postId;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -53,11 +59,38 @@ public class Notification {
 
     public Notification(
             Long recipientId, NotificationType type, String title, String body, Long taskId, Instant createdAt) {
+        this(recipientId, type, title, body, taskId, null, null, createdAt);
+    }
+
+    /**
+     * Full form, used by {@link NotificationFactory}. Same rules as the CHECKs of the table: a chat only for
+     * {@code NEW_MESSAGE}, a post only for {@code NEW_COMMENT}, a task for the types that are about a task.
+     */
+    Notification(
+            Long recipientId,
+            NotificationType type,
+            String title,
+            String body,
+            Long taskId,
+            Long chatId,
+            Long postId,
+            Instant createdAt) {
         this.recipientId = Objects.requireNonNull(recipientId, "recipientId must not be null");
         this.type = Objects.requireNonNull(type, "type must not be null");
         this.title = requireText(title, "title", TITLE_MAX_LENGTH);
         this.body = optionalText(body, "body", BODY_MAX_LENGTH);
+        if (type.requiresTask() && taskId == null) {
+            throw new IllegalArgumentException(type + " must refer to a task");
+        }
+        if ((type == NotificationType.NEW_MESSAGE) != (chatId != null)) {
+            throw new IllegalArgumentException("only NEW_MESSAGE refers to a chat, and it always does");
+        }
+        if ((type == NotificationType.NEW_COMMENT) != (postId != null)) {
+            throw new IllegalArgumentException("only NEW_COMMENT refers to a post, and it always does");
+        }
         this.taskId = taskId;
+        this.chatId = chatId;
+        this.postId = postId;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt must not be null");
     }
 
@@ -98,6 +131,14 @@ public class Notification {
 
     public Long getTaskId() {
         return taskId;
+    }
+
+    public Long getChatId() {
+        return chatId;
+    }
+
+    public Long getPostId() {
+        return postId;
     }
 
     public Instant getCreatedAt() {

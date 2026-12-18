@@ -8,6 +8,7 @@ import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskRepository;
 import app.flow.tasks.domain.TaskStatus;
 import app.flow.tasks.domain.TeacherTask;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
@@ -87,6 +88,21 @@ interface JpaTaskRepository extends JpaRepository<Task, Long>, TaskRepository {
     @Override
     @Query("select a from TaskAssignment a join fetch a.task where a.id = :id")
     Optional<TaskAssignment> findAssignmentById(@Param("id") Long assignmentId);
+
+    @Override
+    default List<TaskAssignment> findAssignmentsDueBetween(Set<TaskStatus> statuses, Instant after, Instant until) {
+        return queryAssignmentsDueBetween(requireNonEmpty(statuses), after, until);
+    }
+
+    @Query("""
+            select a from TaskAssignment a join fetch a.task t
+            where a.status in :statuses and t.deadline > :after and t.deadline <= :until
+            order by t.deadline, a.id
+            """)
+    List<TaskAssignment> queryAssignmentsDueBetween(
+            @Param("statuses") Collection<TaskStatus> statuses,
+            @Param("after") Instant after,
+            @Param("until") Instant until);
 
     @Override
     @Query("""

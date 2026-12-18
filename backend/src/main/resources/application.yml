@@ -33,6 +33,19 @@ flow:
     model-location: classpath:models/risk.onnx
     # skl2onnx with zipmap=False names the [n, 2] probability tensor like this.
     probability-output: output_probability
+  # @Scheduled jobs (SchedulingConfig). Integration tests switch them off and call the jobs directly.
+  scheduling:
+    enabled: true
+  assistant:
+    # Risk depends on the hours left until the deadline, so estimates are refreshed even when tasks do not change.
+    risk-refresh:
+      interval: PT4H
+      stale-after: PT4H
+  notification:
+    # «Скоро дедлайн»: one reminder per student and task (a unique index keeps the job idempotent).
+    deadline-reminder:
+      interval: PT1H
+      window: PT24H
   security:
     jwt:
       # Required, at least 32 bytes. Never commit a real value.
