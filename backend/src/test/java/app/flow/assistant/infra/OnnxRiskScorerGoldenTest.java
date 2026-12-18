@@ -18,7 +18,7 @@ import org.springframework.core.io.FileSystemResource;
  * {@code ml/golden/golden.json} within 1e-4. Both files come from the ML team; until they exist the test is skipped
  * (reported as skipped, not passed).
  *
- * <p>Expected golden format: {@code [{"features": [10 numbers in RiskFeatures.NAMES order], "probability": p}, ...]}.
+ * <p>Expected golden format: {@code [{"features": [15 numbers in RiskFeatures.NAMES order], "probability": p}, ...]}.
  */
 class OnnxRiskScorerGoldenTest {
 

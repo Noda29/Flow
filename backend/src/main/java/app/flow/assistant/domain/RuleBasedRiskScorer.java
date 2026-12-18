@@ -42,6 +42,12 @@ public class RuleBasedRiskScorer implements RiskScorer {
         points += 1.0 * (1 - f.pastScoreRatio());
         // Team work depends on others.
         points += 0.2 * f.isGroup();
+        // Engagement: missed lessons (1.0 = attended everything, the default without marks) and a recent run of
+        // absences, capped like the load. Both add nothing for a student who attends.
+        points += 1.5 * (1 - f.attendanceRate30d());
+        points += 0.2 * Math.min(f.recentAbsentCount(), 5);
+        // Work sent back by the teacher has to be redone before the same deadline.
+        points += 0.4 * Math.min(f.reworkCount(), 3);
         return RiskScore.of(sigmoid(points), ScorerKind.RULE_BASED);
     }
 

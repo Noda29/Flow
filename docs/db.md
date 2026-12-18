@@ -1,7 +1,7 @@
 # FLOW: база данных
 
 Документ описывает схему PostgreSQL 16 проекта FLOW так, как её создают Flyway-миграции
-`backend/src/main/resources/db/migration/V1…V21`. Каждое утверждение ниже опирается на конкретную миграцию
+`backend/src/main/resources/db/migration/V1…V22`. Каждое утверждение ниже опирается на конкретную миграцию
 (номер указан в скобках) или на класс бэкенда, который эту схему использует.
 
 | Миграция | Что создаёт |
@@ -27,6 +27,7 @@
 | `V19__extend_notification_triggers` | Новые типы уведомлений, `notifications.chat_id` / `post_id`, частичные уникальные индексы против дублей |
 | `V20__create_attendance_records` | `attendance_records` (посещаемость: одна отметка на студента и занятие) |
 | `V21__add_location_and_topic_to_calendar_items_view` | `v_calendar_items` отдаёт аудиторию (`location`) и тему (`topic`) занятия для экспорта в `.ics` |
+| `V22__expand_v_task_features_v2` | `v_task_features` v2: 15 признаков ML вместо 10 (посещаемость, возвраты на доработку, пары до дедлайна, история по курсу) |
 
 Итого: **25 таблиц**, **2 представления**, **2 расширения**, **5 пользовательских функций**, **14 триггеров**
 (12 × `trg_set_updated_at` и 2 триггера статусов задач).
@@ -242,7 +243,7 @@ erDiagram
 
 | Представление | Миграция | Из каких таблиц | Кто читает |
 | --- | --- | --- | --- |
-| `v_task_features` | V7 | `task_assignments`, `tasks`, `task_status_history` | `JdbcRiskFeatureSource` (инференс ML), `JdbcProgressQueries.weeklyTrend`, `ml/` (контракт признаков) |
+| `v_task_features` | V7, пересоздано в V22 | `task_assignments`, `tasks`, `task_status_history`, `users`, `lessons`, `attendance_records` | `JdbcRiskFeatureSource` (инференс ML), `JdbcProgressQueries.weeklyTrend`, `ml/` (контракт признаков) |
 | `v_calendar_items` | V7, пересоздано в V9, дополнено в V15 и V21 | `lessons`, `course_offerings`, `subjects`, `rooms`, `tasks`, `task_assignments`, `calendar_events` | `JdbcCalendarQueries` (календарь, блок «Ближайшее» на дашборде, экспорт `.ics`) |
 
 ---
@@ -558,9 +559,10 @@ ON CONFLICT DO NOTHING
 
 ### 3.4. Представления и нативная аналитика
 
-#### `v_task_features` (V7): единый источник признаков ML
+#### `v_task_features` (V7 → V22): единый источник признаков ML
 
-Одна строка на назначение с дедлайном: 10 признаков + метка `missed_deadline`.
+Одна строка на назначение с дедлайном: 15 признаков (v2, V22) + метка `missed_deadline`. Признаки 1–10 появились в V7,
+11–15 добавлены в V22 в конец списка признаков; `missed_deadline` осталась последней колонкой.
 
 | # | Признак | Как вычисляется |
 | --- | --- | --- |
@@ -574,28 +576,43 @@ ON CONFLICT DO NOTHING
 | 8 | `parallel_load` | другие открытые назначения студента с дедлайном в пределах ±3 дней |
 | 9 | `past_late_ratio` | доля прошлых назначений студента, сорванных по дедлайну (0 без истории) |
 | 10 | `past_score_ratio` | средний `score / max_score` прошлых оценённых работ (1 без истории) |
+| 11 | `attendance_rate_30d` | `(PRESENT + LATE) / (все отметки − EXCUSED)` за 30 дней до среза (1 без отметок) |
+| 12 | `recent_absent_count` | число `ABSENT` за 14 дней до среза (0 без отметок) |
+| 13 | `rework_count` | переходы `SUBMITTED → IN_PROGRESS` этого назначения до среза (работу вернули на доработку) |
+| 14 | `lessons_until_deadline` | занятия группы студента на `[now(), deadline]` (0, если дедлайн прошёл) |
+| 15 | `course_past_score_ratio` | средний `score / max_score` прошлых работ **по этому курсу**; иначе `past_score_ratio`, иначе 1 |
 
 Метка: `missed_deadline = 1`, если работа принята (`DONE`) позже дедлайна или не принята к моменту, когда дедлайн
 прошёл; `0`, если принята вовремя; `NULL`, пока дедлайн не наступил и работа не принята.
 
-**Защита от утечки будущего.** Исторические признаки 9 и 10 берут только «прошлые» назначения:
+**Защита от утечки будущего.** Все исторические признаки (9–13, 15) смотрят только до «среза»
+`cutoff = least(b.deadline, now())`: для открытой задачи это «сейчас», для прошедшей это её дедлайн.
 
 ```sql
-AND o.deadline < least(b.deadline, now())
+AND o.deadline < b.cutoff                                         -- 9, 10, 15: прошлые назначения
+AND l.starts_at >= b.cutoff - INTERVAL '30 days' AND l.starts_at < b.cutoff   -- 11, 12: отметки посещаемости
+AND h.changed_at <= b.cutoff                                      -- 13: возвраты на доработку
 ```
+
+V22 вычисляет историю через `LEFT JOIN LATERAL` (один подзапрос на строку для пары «доля просрочек / средний
+балл», ещё один для курса и один для посещаемости), а не повторяет коррелированные подзапросы для каждого признака.
+Представление пересоздаётся через `DROP VIEW` + `CREATE VIEW`: `CREATE OR REPLACE VIEW` умеет только дописывать
+колонки после существующих, то есть поставил бы новые признаки после `missed_deadline`. От представления в БД ничего
+не зависит, поэтому `DROP` без `CASCADE` безопасен (и упадёт, если зависимость появится).
 
 То есть дедлайн другого назначения должен уже пройти и лежать раньше дедлайна текущей строки. Обучающая строка не
 видит исходы, которые на момент её дедлайна ещё не были известны. Момент принятия работы берётся из
 `task_status_history` (первый переход в `DONE`), а не из текущего статуса.
 
-Ограничение, о котором стоит сказать честно: признаки `hours_left`, `hours_in_status` и `status_rank` считаются
-относительно `now()` и текущего статуса. Для инференса по открытым задачам это и нужно, но для обучения на реальной
+Ограничение, о котором стоит сказать честно: признаки `hours_left`, `hours_in_status`, `status_rank` и
+`lessons_until_deadline` считаются относительно `now()` и текущего статуса. Для инференса по открытым задачам это и нужно, но для обучения на реальной
 истории понадобились бы снимки признаков на момент прогноза. Сейчас модель обучена на синтетике (`ml/generate.py`),
 поэтому это ограничение на текущие метрики не влияет.
 
 **Контракт.** Порядок колонок совпадает с `ml/features.json` и `RiskFeatures.NAMES`; `JdbcRiskFeatureSource` строит
 `SELECT` из `RiskFeatures.NAMES`. Тест `RiskFeaturesContractIT` сверяет имена, порядок и тип `double precision`
-колонок представления через `information_schema`. Тест `AnalyticsViewsIT` проверяет значения на известных данных.
+колонок представления через `information_schema`. Тест `AnalyticsViewsIT` проверяет значения на известных данных,
+включая каждый признак v2 и то, что отметки и возвраты после среза не попадают в признаки.
 
 #### `v_calendar_items` (V7 → V9 → V15 → V21): одна лента времени
 
@@ -687,7 +704,7 @@ NULL для дедлайнов и событий). По ним `GET /api/calenda
 | `ix_course_materials_course_created` | `course_materials (course_id, created_at DESC, id DESC)` | V13 | Вкладка «Материалы» |
 | `ix_course_materials_author_id`, `ix_course_materials_lesson_id` | `course_materials` | V13 | FK-индексы |
 | `ix_payment_entries_student_created` | `payment_entries (student_id, created_at DESC, id DESC)` | V14 | Журнал оплат и расчёт баланса |
-| `ix_attendance_records_student_id` | `attendance_records (student_id)` | V20 | «Моя посещаемость» и FK-индекс (каскад) |
+| `ix_attendance_records_student_id` | `attendance_records (student_id)` | V20 | «Моя посещаемость», признаки посещаемости в `v_task_features` (V22) и FK-индекс (каскад) |
 | `ix_attendance_records_marked_by` | `attendance_records (marked_by)` | V20 | FK-индекс (`RESTRICT` при удалении пользователя) |
 
 Каждый FK покрыт индексом: собственным `ix_*` или первым столбцом `UNIQUE`/PK/GiST (например,

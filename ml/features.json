@@ -8,5 +8,10 @@
   "weight",
   "parallel_load",
   "past_late_ratio",
-  "past_score_ratio"
+  "past_score_ratio",
+  "attendance_rate_30d",
+  "recent_absent_count",
+  "rework_count",
+  "lessons_until_deadline",
+  "course_past_score_ratio"
 ]

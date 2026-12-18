@@ -15,7 +15,7 @@ import org.springframework.core.io.ClassPathResource;
 /** Without a real model (the ML team delivers it) the scorer must degrade, never break the application. */
 class OnnxRiskScorerTest {
 
-    private static final RiskFeatures FEATURES = new RiskFeatures(1L, 14, 168, 1, 10, 0, 1, 1, 0, 0, 1);
+    private static final RiskFeatures FEATURES = new RiskFeatures(1L, 14, 168, 1, 10, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1);
 
     @Test
     void should_beUnavailable_when_modelFileMissing() {
