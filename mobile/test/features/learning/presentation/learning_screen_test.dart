@@ -5,11 +5,14 @@ import 'package:flow_mobile/core/api/page_response.dart';
 import 'package:flow_mobile/core/auth/auth_notifier.dart';
 import 'package:flow_mobile/core/auth/auth_state.dart';
 import 'package:flow_mobile/core/auth/user.dart';
+import 'package:flow_mobile/core/theme/app_colors.dart';
 import 'package:flow_mobile/core/theme/app_theme.dart';
 import 'package:flow_mobile/core/widgets/async_state_view.dart';
 import 'package:flow_mobile/features/learning/data/learning_api.dart';
+import 'package:flow_mobile/features/learning/data/models/attendance_models.dart';
 import 'package:flow_mobile/features/learning/data/models/learning_models.dart';
 import 'package:flow_mobile/features/learning/presentation/learning_screen.dart';
+import 'package:flow_mobile/features/learning/presentation/tabs/attendance_tab.dart';
 import 'package:flow_mobile/features/learning/presentation/tabs/payment_tab.dart';
 import 'package:flow_mobile/features/learning/presentation/tabs/schedule_tab.dart';
 import 'package:flow_mobile/features/learning/presentation/widgets/learning_widgets.dart';
@@ -45,11 +48,103 @@ class _Teacher extends AuthNotifier {
   );
 }
 
+class _Curator extends AuthNotifier {
+  @override
+  AuthState build() => const Authenticated(
+    User(
+      id: 30,
+      email: 'curator@flow.edu',
+      fullName: 'Нуриза Эльбакиева',
+      role: UserRole.curator,
+    ),
+  );
+}
+
+final _myAttendance = MyAttendance(
+  overall: const AttendanceSummary(
+    total: 5,
+    present: 3,
+    late: 1,
+    absent: 1,
+    percent: 80,
+  ),
+  courses: const [
+    CourseAttendanceSummary(
+      courseId: 1,
+      subjectName: 'Объектно-ориентированное программирование на Java и Kotlin',
+      teacherName: 'Айдар Асакеев',
+      summary: AttendanceSummary(total: 3, present: 2, absent: 1, percent: 67),
+    ),
+    CourseAttendanceSummary(
+      courseId: 2,
+      subjectName: 'Английский язык',
+      summary: AttendanceSummary(total: 2, present: 1, late: 1, percent: 100),
+    ),
+  ],
+  history: [
+    AttendanceHistoryEntry(
+      lessonId: 11,
+      courseId: 2,
+      subjectName: 'Английский язык',
+      type: 'PRACTICE',
+      status: 'LATE',
+      startsAt: DateTime(2026, 12, 15, 10, 40),
+      note: 'Опоздание на 15 минут',
+    ),
+    AttendanceHistoryEntry(
+      lessonId: 10,
+      courseId: 1,
+      subjectName: 'Объектно-ориентированное программирование на Java и Kotlin',
+      type: 'LECTURE',
+      status: 'ABSENT',
+      startsAt: DateTime(2026, 12, 14, 9),
+    ),
+  ],
+);
+
+final _courseAttendance = CourseAttendance(
+  courseId: 1,
+  lessons: [
+    HeldLesson(
+      lessonId: 10,
+      type: 'LECTURE',
+      markedCount: 1,
+      startsAt: DateTime(2026, 12, 14, 9),
+    ),
+  ],
+  students: const [
+    StudentAttendance(
+      studentId: 1,
+      fullName: 'Абдуллаева Бегаим',
+      summary: AttendanceSummary(total: 1, present: 1, percent: 100),
+    ),
+    StudentAttendance(
+      studentId: 2,
+      fullName: 'Асанов Тимур',
+      summary: AttendanceSummary(),
+    ),
+  ],
+);
+
+const _lessonSheet = LessonAttendance(
+  lessonId: 10,
+  students: [
+    StudentMark(
+      studentId: 1,
+      fullName: 'Абдуллаева Бегаим',
+      status: 'LATE',
+      note: 'автобус',
+    ),
+    StudentMark(studentId: 2, fullName: 'Асанов Тимур'),
+  ],
+);
+
 const _courses = [
   Course(
     id: 1,
     subjectName: 'Объектно-ориентированное программирование на Java и Kotlin',
     groupCode: 'D-23-2',
+    teacherId: 9,
     teacherName: 'Айдар Асакеев',
   ),
   Course(id: 2, subjectName: 'Английский язык', groupCode: 'D-23-2'),
@@ -387,5 +482,152 @@ void main() {
 
     expect(find.text('Долга нет'), findsOneWidget);
     expect(find.byType(PayForm), findsNothing);
+  });
+
+  testWidgets('should_reach_attendance_tab_when_tab_bar_is_scrolled_at_360px', (
+    tester,
+  ) async {
+    api.myAttendanceResult = _myAttendance;
+    await pump(tester, const LearningScreen());
+    await openTab(tester, 'Посещаемость');
+
+    expect(find.text('Общая посещаемость'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'should_show_percent_per_course_and_history_when_student_opens_attendance',
+    (tester) async {
+      api.myAttendanceResult = _myAttendance;
+      await pump(tester, const Scaffold(body: AttendanceTab(isStudent: true)));
+
+      expect(find.text('80%'), findsOneWidget);
+      expect(find.text('67%'), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // The outer vertical list; the course filter chips scroll horizontally.
+      await tester.scrollUntilVisible(
+        find.text('Опоздал'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Опоздание на 15 минут'), findsOneWidget);
+      expect(find.text('Отсутствовал'), findsOneWidget);
+
+      // Filter the history by a course: the other course's lessons disappear.
+      // The chip row is a lazy horizontal list, so scroll it to the chip first.
+      final all = find.widgetWithText(ChoiceChip, 'Все');
+      await tester.ensureVisible(all);
+      final english = find.widgetWithText(ChoiceChip, 'Английский язык');
+      await tester.scrollUntilVisible(
+        english,
+        100,
+        scrollable: find.descendant(
+          of: find.byKey(AttendanceTab.historyFilter),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.ensureVisible(english);
+      await tester.pump();
+      await tester.tap(english);
+      await tester.pump();
+      expect(find.text('Отсутствовал'), findsNothing);
+      expect(find.text('Опоздал'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('should_show_retry_when_attendance_fails_to_load', (
+    tester,
+  ) async {
+    api.myAttendanceResult = const ApiException(message: 'Сервер не отвечает');
+    await pump(tester, const Scaffold(body: AttendanceTab(isStudent: true)));
+
+    expect(find.text('Сервер не отвечает'), findsOneWidget);
+    expect(find.text('Повторить'), findsOneWidget);
+  });
+
+  testWidgets('should_show_empty_state_when_student_has_no_courses', (
+    tester,
+  ) async {
+    await pump(tester, const Scaffold(body: AttendanceTab(isStudent: true)));
+
+    expect(find.text('Курсов пока нет'), findsOneWidget);
+  });
+
+  testWidgets('should_send_marks_of_whole_group_when_teacher_saves_sheet', (
+    tester,
+  ) async {
+    api
+      ..coursesResult = [_courses.first]
+      ..courseAttendanceResult = _courseAttendance
+      ..lessonAttendanceResult = _lessonSheet;
+    await pump(
+      tester,
+      const Scaffold(body: AttendanceTab(isStudent: false)),
+      auth: _Teacher.new,
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+
+    expect(find.text('Абдуллаева Бегаим'), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    // Timur is not marked yet: mark him absent, keep Begaim's LATE and note.
+    final timurAbsent = find.descendant(
+      of: find.ancestor(
+        of: find.text('Асанов Тимур').first,
+        matching: find.byType(LearningTile),
+      ),
+      matching: find.widgetWithText(ChoiceChip, 'Отсутствовал'),
+    );
+    await tester.ensureVisible(timurAbsent);
+    await tester.tap(timurAbsent);
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(LessonSheet.saveButton));
+    await tester.tap(find.byKey(LessonSheet.saveButton));
+    await tester.pump();
+    await tester.pump();
+
+    expect(api.markCalls, hasLength(1));
+    final sent = api.markCalls.single;
+    expect(sent.lessonId, 10);
+    expect(sent.marks.map((m) => (m.studentId, m.status, m.note)).toList(), [
+      (1, 'LATE', 'автобус'),
+      (2, 'ABSENT', null),
+    ]);
+  });
+
+  testWidgets('should_show_read_only_sheet_when_curator_opens_attendance', (
+    tester,
+  ) async {
+    api
+      ..coursesResult = [_courses.first]
+      ..courseAttendanceResult = _courseAttendance
+      ..lessonAttendanceResult = _lessonSheet;
+    await pump(
+      tester,
+      const Scaffold(body: AttendanceTab(isStudent: false)),
+      auth: _Curator.new,
+    );
+    for (var i = 0; i < 3; i++) {
+      await tester.pump();
+    }
+
+    expect(find.text('Не отмечен'), findsOneWidget);
+    expect(find.text('Опоздал'), findsOneWidget);
+    expect(find.byKey(LessonSheet.saveButton), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('should_colour_percent_by_thresholds_when_attendance_is_shown', () {
+    expect(attendanceTone(80), FlowTone.green);
+    expect(attendanceTone(79), FlowTone.orange);
+    expect(attendanceTone(60), FlowTone.orange);
+    expect(attendanceTone(59), FlowTone.red);
+    expect(attendanceTone(null), FlowTone.gray);
+    expect(formatPercent(null), '—');
   });
 }

@@ -1,4 +1,12 @@
-import { deadlineTone, formatMoney, formatWeekRange, isOverdue, toIsoDate } from './format'
+import {
+  attendanceTone,
+  deadlineTone,
+  formatMoney,
+  formatPercent,
+  formatWeekRange,
+  isOverdue,
+  toIsoDate,
+} from './format'
 
 describe('format', () => {
   it('should_show_monday_to_sunday_when_date_is_a_sunday', () => {
@@ -44,5 +52,24 @@ describe('formatMoney', () => {
   })
   it('should_keep_code_when_currency_is_unknown', () => {
     expect(formatMoney(12.5, 'USD')).toBe('12,5 USD')
+  })
+})
+
+describe('attendance', () => {
+  it('should_color_percent_by_thresholds_when_attendance_is_shown', () => {
+    expect(attendanceTone(100)).toBe('green')
+    expect(attendanceTone(80)).toBe('green')
+    expect(attendanceTone(79)).toBe('orange')
+    expect(attendanceTone(60)).toBe('orange')
+    expect(attendanceTone(59)).toBe('red')
+    expect(attendanceTone(0)).toBe('red')
+    expect(attendanceTone(null)).toBe('gray')
+  })
+
+  it('should_show_dash_when_percent_is_unknown', () => {
+    expect(formatPercent(75)).toBe('75%')
+    expect(formatPercent(0)).toBe('0%')
+    expect(formatPercent(null)).toBe('—')
+    expect(formatPercent(undefined)).toBe('—')
   })
 })

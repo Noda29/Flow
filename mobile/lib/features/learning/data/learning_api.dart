@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
+import 'models/attendance_models.dart';
 import 'models/learning_models.dart';
 
 /// Requests of «Обучение». Contract: frontend/src/api/generated/
-/// `schedule/`, `grades/`, `course-materials/` and `payments/`.
+/// `schedule/`, `grades/`, `course-materials/`, `attendance/` and `payments/`.
 class LearningApi {
   const LearningApi(this._client);
 
@@ -45,6 +46,39 @@ class LearningApi {
   Future<List<CourseMaterial>> materials(int courseId) async => _list(
     await _client.get('/api/courses/$courseId/materials'),
     CourseMaterial.fromJson,
+  );
+
+  /// `GET /api/attendance/my` (students only): summary per course + history.
+  Future<MyAttendance> myAttendance() async =>
+      MyAttendance.fromJson(_map(await _client.get('/api/attendance/my')));
+
+  /// `GET /api/courses/{id}/attendance`: held lessons and every student's
+  /// summary (teacher of the course, curator of the group).
+  Future<CourseAttendance> courseAttendance(int courseId) async =>
+      CourseAttendance.fromJson(
+        _map(await _client.get('/api/courses/$courseId/attendance')),
+      );
+
+  /// `GET /api/lessons/{id}/attendance`: the whole group with marks.
+  Future<LessonAttendance> lessonAttendance(int lessonId) async =>
+      LessonAttendance.fromJson(
+        _map(await _client.get('/api/lessons/$lessonId/attendance')),
+      );
+
+  /// `PUT /api/lessons/{id}/attendance {marks}` (teacher of the course):
+  /// creates or updates the listed marks; repeating it changes nothing.
+  Future<LessonAttendance> markAttendance(
+    int lessonId,
+    List<AttendanceMark> marks,
+  ) async => LessonAttendance.fromJson(
+    _map(
+      await _client.put(
+        '/api/lessons/$lessonId/attendance',
+        body: {
+          'marks': [for (final m in marks) m.toJson()],
+        },
+      ),
+    ),
   );
 
   /// `GET /api/payments/my?page&size` (students only).

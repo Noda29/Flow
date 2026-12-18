@@ -4,6 +4,7 @@ import app.flow.identity.application.UserQueryService;
 import app.flow.identity.application.UserView;
 import app.flow.identity.domain.Role;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -34,6 +35,11 @@ public class StaffDirectory {
             throw new IllegalArgumentException("Пользователь " + userId + " не " + roleNameRu);
         }
         return user;
+    }
+
+    /** Ids of the students who are in the group now. */
+    public List<Long> studentIdsOfGroup(Long groupId) {
+        return userQueryService.findStudentIdsOfGroup(groupId);
     }
 
     public boolean hasStudentsInGroup(Long groupId) {

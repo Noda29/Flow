@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/learning_api.dart';
+import '../data/models/attendance_models.dart';
 import '../data/models/learning_models.dart';
 
 /// No automatic retry: a failed tab shows ErrorView with «Повторить» at once.
@@ -42,3 +43,24 @@ final myPaymentsProvider = FutureProvider.autoDispose<MyPayments>(
   (ref) => ref.watch(learningApiProvider).myPayments(),
   retry: _noRetry,
 );
+
+/// «Посещаемость» of a student.
+final myAttendanceProvider = FutureProvider.autoDispose<MyAttendance>(
+  (ref) => ref.watch(learningApiProvider).myAttendance(),
+  retry: _noRetry,
+);
+
+/// «Посещаемость» of a course for its teacher or the group's curator.
+final courseAttendanceProvider = FutureProvider.autoDispose
+    .family<CourseAttendance, int>(
+      (ref, courseId) =>
+          ref.watch(learningApiProvider).courseAttendance(courseId),
+      retry: _noRetry,
+    );
+
+final lessonAttendanceProvider = FutureProvider.autoDispose
+    .family<LessonAttendance, int>(
+      (ref, lessonId) =>
+          ref.watch(learningApiProvider).lessonAttendance(lessonId),
+      retry: _noRetry,
+    );

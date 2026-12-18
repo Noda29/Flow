@@ -117,6 +117,11 @@ public abstract class Lesson {
         this.topic = optionalText(newTopic, "topic", TOPIC_MAX_LENGTH);
     }
 
+    /** Whether the lesson has begun at {@code now} (attendance can be marked from the first minute). */
+    public boolean hasStartedBy(Instant now) {
+        return !startsAt.isAfter(now);
+    }
+
     public Duration duration() {
         return Duration.between(startsAt, endsAt);
     }

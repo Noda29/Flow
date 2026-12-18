@@ -14,7 +14,7 @@ ML-модели. Учебный проект для экзамена по ООП
 | Часть | Технологии |
 | --- | --- |
 | Бэкенд | Java 21, Spring Boot 4.2.0 (Web, Data JPA, Security + JWT HS256 через `oauth2-resource-server`, Validation, Actuator), springdoc-openapi 3.2.1, Maven Wrapper |
-| База данных | PostgreSQL 16 (расширения `btree_gist`, `pg_trgm`), схема только через Flyway: 19 миграций `V1`–`V19`, `ddl-auto=validate` |
+| База данных | PostgreSQL 16 (расширения `btree_gist`, `pg_trgm`), схема только через Flyway: 20 миграций `V1`–`V20`, `ddl-auto=validate` |
 | Сайт | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Recharts, клиент API генерируется из OpenAPI (orval), PWA (`vite-plugin-pwa`), Vitest, oxlint |
 | Мобильное приложение | Flutter (Dart 3.14), Riverpod, go_router, dio, fl_chart, `flutter_secure_storage` для токена; без кодогенерации |
 | Аналитика | Spring `JdbcClient` + нативный SQL (CTE, оконные функции, `generate_series`) |
@@ -30,7 +30,7 @@ ML-модели. Учебный проект для экзамена по ООП
 | Модуль | Что делает |
 | --- | --- |
 | `identity` | Пользователи и роли (студент, преподаватель, куратор, администратор), вход, JWT |
-| `learning` | Группы, предметы, аудитории, курсы, расписание без накладок, материалы курса, журнал оплат |
+| `learning` | Группы, предметы, аудитории, курсы, расписание без накладок, посещаемость (процент считается из отметок), материалы курса, журнал оплат |
 | `tasks` | Личные, преподавательские и групповые задачи, статусы (State + триггер БД), оценивание (Strategy) |
 | `analytics` | Экран «Прогресс»: нативный SQL по задачам и дедлайнам |
 | `assistant` | «Помощник Флоу»: риск срыва дедлайна (ONNX-модель с запасным вариантом на правилах; устаревшие оценки пересчитываются по расписанию раз в 4 часа), план занятий |

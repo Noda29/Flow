@@ -1,7 +1,7 @@
 # FLOW: база данных
 
 Документ описывает схему PostgreSQL 16 проекта FLOW так, как её создают Flyway-миграции
-`backend/src/main/resources/db/migration/V1…V14`. Каждое утверждение ниже опирается на конкретную миграцию
+`backend/src/main/resources/db/migration/V1…V20`. Каждое утверждение ниже опирается на конкретную миграцию
 (номер указан в скобках) или на класс бэкенда, который эту схему использует.
 
 | Миграция | Что создаёт |
@@ -20,10 +20,15 @@
 | `V12__create_feed` | `posts`, `post_likes`, `follows` |
 | `V13__create_course_materials` | `course_materials` |
 | `V14__create_payment_entries` | `payment_entries` (журнал оплат) |
+| `V15__add_description_to_calendar_items_view` | `v_calendar_items` отдаёт описание события |
+| `V16__add_note_pin_and_tags` | `notes.pinned`, таблица `note_tags` (теги заметок) |
+| `V17__create_post_comments` | `post_comments` (комментарии к постам) |
+| `V18__create_chat_read_markers` | `chat_read_markers` (счётчики непрочитанного) |
 | `V19__extend_notification_triggers` | Новые типы уведомлений, `notifications.chat_id` / `post_id`, частичные уникальные индексы против дублей |
+| `V20__create_attendance_records` | `attendance_records` (посещаемость: одна отметка на студента и занятие) |
 
-Итого: **21 таблица**, **2 представления**, **2 расширения**, **5 пользовательских функций**, **13 триггеров**
-(11 × `trg_set_updated_at` и 2 триггера статусов задач).
+Итого: **25 таблиц**, **2 представления**, **2 расширения**, **5 пользовательских функций**, **14 триггеров**
+(12 × `trg_set_updated_at` и 2 триггера статусов задач).
 
 ---
 
@@ -176,6 +181,14 @@ erDiagram
         varchar kind "FILE LINK"
         varchar url
     }
+    attendance_records {
+        bigint id PK
+        bigint lesson_id FK
+        bigint student_id FK "composite FK (student_id, student_role)"
+        varchar status "PRESENT ABSENT LATE EXCUSED"
+        varchar note
+        bigint marked_by FK
+    }
     payment_entries {
         bigint id PK
         bigint student_id FK "composite FK (student_id, student_role)"
@@ -219,6 +232,9 @@ erDiagram
     lessons |o--o{ course_materials : "attached to"
     users ||--o{ course_materials : "uploads"
     users ||--o{ payment_entries : "ledger"
+    lessons ||--o{ attendance_records : "attendance"
+    users ||--o{ attendance_records : "is marked"
+    users ||--o{ attendance_records : "marks"
 ```
 
 ### Представления (не таблицы, поэтому не на диаграмме)
@@ -291,7 +307,7 @@ CONSTRAINT fk_course_offerings_teacher
 ```
 
 Пара `(id, role)` уникальна, потому что уникален уже `id`; а FK по паре проходит, только если у пользователя
-действительно нужная роль. Тот же приём используется пять раз:
+действительно нужная роль. Тот же приём используется во всех таблицах, где важна роль пользователя:
 
 | Ссылающаяся таблица | Колонки FK | Требуемая роль | Миграция |
 | --- | --- | --- | --- |
@@ -301,6 +317,7 @@ CONSTRAINT fk_course_offerings_teacher
 | `task_assignments` | `(student_id, student_role)` | `STUDENT` | V5 |
 | `course_materials` | `(author_id, author_role)` | `TEACHER` | V13 |
 | `payment_entries` | `(student_id, student_role)` | `STUDENT` | V14 |
+| `attendance_records` | `(student_id, student_role)` | `STUDENT` | V20 |
 
 Второй вариант того же приёма проверяет **принадлежность к одному курсу**:
 
@@ -335,6 +352,29 @@ where student_id = :studentId
 `chk_payment_entries_currency` (`currency = 'KGS'`: складывать разные валюты в один баланс бессмысленно),
 `NUMERIC(12, 2)` для денег (без ошибок округления `float`). Правило «нельзя заплатить больше долга» проверяется в
 `PaymentBalance.requirePayable` под advisory-локом (раздел 3.3).
+
+### 2.4.1. Почему в `attendance_records` нет процента посещаемости
+
+V20 хранит только факты: одна строка = отметка одного студента на одном занятии (`PRESENT`, `LATE`, `EXCUSED`,
+`ABSENT`). Процент, как и баланс оплат, производное значение: хранимый процент зависел бы от других строк
+(транзитивная зависимость, нарушение 3НФ) и расходился бы с отметками после каждого исправления. Он считается при
+чтении доменным объектом `AttendanceSummary`:
+
+```
+процент = (присутствовал + опоздал) / (всего отмечено − уважительные) × 100   (округление до целого)
+```
+
+Уважительный пропуск не считается ни посещением, ни прогулом; если засчитываемых отметок нет, процент `null`
+(на экране «—»). Как статус влияет на процент, решает сам `AttendanceStatus` (`countsAsAttended()`, `isExcused()`).
+
+Прочие правила V20:
+- `uq_attendance_records_lesson_student UNIQUE (lesson_id, student_id)`: одна отметка на студента и занятие.
+  На этом построен идемпотентный `PUT /api/lessons/{id}/attendance`: повторная отметка обновляет строку
+  (`AttendanceRecord.remark`), а не создаёт вторую. Индекс заодно обслуживает «все отметки занятия».
+- `chk_attendance_records_status`: те же четыре значения, что в Java-enum `AttendanceStatus`.
+- Что студент учится в группе занятия, проверяет `AttendanceService`, а не FK: при переводе в другую группу
+  ограничение на `users.group_id` сломало бы историю посещаемости.
+- Отмечать можно только начавшееся занятие и только преподавателю курса (`AttendanceRecord`, `CourseAccessGuard`).
 
 ### 2.5. Сводная таблица политик `ON DELETE`
 
@@ -374,6 +414,9 @@ where student_id = :studentId
 | `course_materials.(author_id, author_role)` | `users (id, role)` | `RESTRICT` | V13 | Автор материалов не удаляется |
 | `course_materials.(lesson_id, course_id)` | `lessons (id, course_offering_id)` | `SET NULL (lesson_id)` | V13 | Материал остаётся в курсе без привязки к занятию |
 | `payment_entries.(student_id, student_role)` | `users (id, role)` | `CASCADE` | V14 | Журнал оплат студента |
+| `attendance_records.lesson_id` | `lessons` | `CASCADE` | V20 | Отметки принадлежат занятию |
+| `attendance_records.(student_id, student_role)` | `users (id, role)` | `CASCADE` | V20 | Посещаемость уходит вместе со студентом |
+| `attendance_records.marked_by` | `users` | `RESTRICT` | V20 | Не теряем, кто поставил отметку |
 
 **Логика выбора.** `RESTRICT` стоит на «учебном каркасе» (группы, предметы, аудитории, курсы, занятия,
 преподаватели): его потеря разрушила бы расписание и оценки, поэтому БД требует явного удаления зависимостей.
@@ -394,6 +437,8 @@ where student_id = :studentId
 - **`BEST_N` требует N:** `chk_course_grading_policies_best_n` (V6).
 - **URL материалов:** `chk_course_materials_url_http CHECK (url ~* '^https?://')` (V13).
 - **Вероятность риска в [0, 1]:** `chk_task_risk_scores_probability` (V7).
+- **Одна отметка посещаемости на студента и занятие:** `uq_attendance_records_lesson_student` (V20); пустой
+  комментарий запрещён `chk_attendance_records_note_not_blank`.
 
 ---
 
@@ -444,9 +489,9 @@ CREATE INDEX ix_notes_search_trgm ON notes USING gin ((title || ' ' || coalesce(
 
 #### `trg_set_updated_at` (V2, далее во всех миграциях)
 
-Одна функция `set_updated_at()` (`NEW.updated_at := now()`) и триггер `BEFORE UPDATE … FOR EACH ROW` на 11 таблицах:
+Одна функция `set_updated_at()` (`NEW.updated_at := now()`) и триггер `BEFORE UPDATE … FOR EACH ROW` на 12 таблицах:
 `study_groups`, `users` (V2), `subjects`, `rooms`, `course_offerings`, `lessons` (V3), `tasks`, `task_assignments`
-(V5), `course_grading_policies` (V6), `calendar_events` (V9), `notes` (V10).
+(V5), `course_grading_policies` (V6), `calendar_events` (V9), `notes` (V10), `attendance_records` (V20).
 Колонка `updated_at` намеренно **не маппится** в JPA (см. javadoc `User`, `Lesson`, `Task`): ею владеет БД, и время
 изменения верно даже при обновлении в обход приложения.
 
@@ -637,6 +682,8 @@ AND o.deadline < least(b.deadline, now())
 | `ix_course_materials_course_created` | `course_materials (course_id, created_at DESC, id DESC)` | V13 | Вкладка «Материалы» |
 | `ix_course_materials_author_id`, `ix_course_materials_lesson_id` | `course_materials` | V13 | FK-индексы |
 | `ix_payment_entries_student_created` | `payment_entries (student_id, created_at DESC, id DESC)` | V14 | Журнал оплат и расчёт баланса |
+| `ix_attendance_records_student_id` | `attendance_records (student_id)` | V20 | «Моя посещаемость» и FK-индекс (каскад) |
+| `ix_attendance_records_marked_by` | `attendance_records (marked_by)` | V20 | FK-индекс (`RESTRICT` при удалении пользователя) |
 
 Каждый FK покрыт индексом: собственным `ix_*` или первым столбцом `UNIQUE`/PK/GiST (например,
 `task_assignments.task_id` покрыт `uq_task_assignments_task_student`, `lessons.room_id` покрыт GiST-индексом
@@ -652,6 +699,8 @@ AND o.deadline < least(b.deadline, now())
 | Как БД гарантирует, что `teacher_id` указывает на преподавателя? | Составной FK `(teacher_id, teacher_role) → users (id, role)` при `UNIQUE (id, role)` и `CHECK (teacher_role = 'TEACHER')`. |
 | `lessons.group_id` нарушает 3НФ? | Формально да, это контролируемая денормализация ради `EXCLUDE`. Составной FK с `ON UPDATE CASCADE` делает расхождение невозможным. |
 | Почему баланс не хранится? | Это производное значение; хранение дало бы транзитивную зависимость и риск рассинхронизации. Считается `SUM … FILTER` по индексу. |
+| Почему не хранится процент посещаемости? | Производное значение (3НФ); считается `AttendanceSummary` из отметок. Хранение разошлось бы с отметками после исправления. |
+| Как повторная отметка посещаемости не создаёт дубль? | `UNIQUE (lesson_id, student_id)` + upsert в сервисе: существующая строка обновляется. Повторный одинаковый `PUT` ничего не меняет. |
 | Что будет при двух одновременных оплатах? | Второй ждёт `pg_advisory_xact_lock` первого, затем видит новую сумму долга. |
 | Зачем дублировать матрицу статусов в БД? | Защита от обхода приложения и единый источник истории статусов. Синхронность проверяет `TaskStatusTransitionIT`. |
 | Чем `EXCLUDE` лучше проверки в коде? | Атомарен: две параллельные транзакции не пройдут обе. Проверка «SELECT, потом INSERT» гонку не исключает. |

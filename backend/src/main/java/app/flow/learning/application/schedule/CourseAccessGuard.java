@@ -32,10 +32,23 @@ public class CourseAccessGuard {
         }
     }
 
+    /**
+     * Records about the whole group of the course (e.g. attendance of every student): a reader of the course whose
+     * role may see other students' records, i.e. the teacher of the course, the curator of the group or an
+     * administrator; otherwise 403.
+     */
+    public void requireGroupRecordsReader(UserView viewer, CourseOffering course) {
+        ScheduleScopePolicy policy = policies.get(viewer.role());
+        if (!policy.seesGroupRecords()) {
+            throw new ForbiddenException("Данные всей группы видят преподаватель курса, куратор и администратор");
+        }
+        requireReader(viewer, course);
+    }
+
     /** Only the teacher of this course; otherwise 403. The role needs no lookup: the DB keeps teacher_id a TEACHER. */
     public void requireTeacher(Long viewerId, CourseOffering course) {
         if (!course.isTaughtBy(viewerId)) {
-            throw new ForbiddenException("Изменять материалы может только преподаватель курса");
+            throw new ForbiddenException("Изменять данные курса может только преподаватель курса");
         }
     }
 }

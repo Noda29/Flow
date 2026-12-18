@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/auth_notifier.dart';
 import '../../../core/auth/user.dart';
+import 'tabs/attendance_tab.dart';
 import 'tabs/grades_tab.dart';
 import 'tabs/materials_tab.dart';
 import 'tabs/payment_tab.dart';
@@ -10,7 +11,7 @@ import 'tabs/schedule_tab.dart';
 import 'tabs/subjects_tab.dart';
 
 /// «Обучение» (docs/design/learning.jpg): Расписание, Предметы, Оценки,
-/// Материалы and, for students, Оплата. On a phone the tabs are a
+/// Посещаемость, Материалы and, for students, Оплата. On a phone the tabs are a
 /// scrollable bar above the content instead of the web's side column.
 class LearningScreen extends ConsumerWidget {
   const LearningScreen({super.key});
@@ -24,6 +25,7 @@ class LearningScreen extends ConsumerWidget {
       ('Расписание', const ScheduleTab()),
       ('Предметы', const SubjectsTab()),
       ('Оценки', GradesTab(isStudent: isStudent)),
+      ('Посещаемость', AttendanceTab(isStudent: isStudent)),
       ('Материалы', const MaterialsTab()),
       if (isStudent) ('Оплата', const PaymentTab()),
     ];

@@ -28,4 +28,12 @@ public interface ScheduleScopePolicy {
     default ScheduleScope courseScope(UserView viewer, Long courseGroupId) {
         return resolve(viewer, null);
     }
+
+    /**
+     * Whether this role may see records about other students of a course it can read (e.g. the attendance of the
+     * whole group). Staff can; a student reads the course but sees only their own records.
+     */
+    default boolean seesGroupRecords() {
+        return true;
+    }
 }

@@ -91,6 +91,25 @@ class DemoSeedIT {
     }
 
     @Test
+    void should_markEveryStartedLessonForEveryStudent_when_seeded() {
+        // Lessons that had started when the seeder ran (not "now": a lesson may start while the tests run).
+        long started = count("""
+                SELECT count(*) FROM lessons
+                WHERE starts_at <= (SELECT max(created_at) FROM attendance_records)""");
+        long students = count("SELECT count(*) FROM users WHERE role = 'STUDENT' AND email LIKE '%@flow.edu'");
+
+        // The previous week has always started, so there is always something to show.
+        assertThat(started).isGreaterThanOrEqualTo(DemoDataSeeder.LESSONS_PER_WEEK);
+        assertThat(count("SELECT count(*) FROM attendance_records")).isEqualTo(started * students);
+        assertThat(count("SELECT count(*) FROM attendance_records WHERE status <> 'PRESENT'"))
+                .isPositive();
+        // The main demo student has at least one absence: the percentage is below 100.
+        assertThat(count("""
+                        SELECT count(*) FROM attendance_records a JOIN users u ON u.id = a.student_id
+                        WHERE u.email = 'student@flow.edu' AND a.status = 'ABSENT'""")).isPositive();
+    }
+
+    @Test
     void should_createBothDemoUsersAndAdmin_when_adminConfiguredWithDemoProfile() {
         // Issue #28: the demo seeder fills users first, the admin must still be bootstrapped.
         assertThat(count("SELECT count(*) FROM users WHERE email LIKE '%@flow.edu'"))

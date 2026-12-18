@@ -46,4 +46,13 @@ interface JpaLessonRepository extends JpaRepository<Lesson, Long>, LessonReposit
             """)
     List<Lesson> findForTeacherInPeriod(
             @Param("teacherId") Long teacherId, @Param("from") Instant from, @Param("to") Instant to);
+
+    @Override
+    @Query("""
+            select l from Lesson l
+            join fetch l.course c join fetch c.subject join fetch c.group join fetch l.room
+            where c.id = :courseId and l.startsAt <= :now
+            order by l.startsAt desc, l.id desc
+            """)
+    List<Lesson> findStartedForCourse(@Param("courseId") Long courseId, @Param("now") Instant now);
 }
