@@ -23,4 +23,10 @@ class StudentSchedulePolicy implements ScheduleScopePolicy {
         }
         return ScheduleScope.groups(Set.of(ownGroup));
     }
+
+    /** Classmates' attendance is personal data: a student sees only their own. */
+    @Override
+    public boolean seesGroupRecords() {
+        return false;
+    }
 }

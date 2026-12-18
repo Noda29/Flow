@@ -7,6 +7,9 @@ import app.flow.feed.application.FeedService;
 import app.flow.identity.application.CreateUserCommand;
 import app.flow.identity.application.UserAdminService;
 import app.flow.identity.domain.Role;
+import app.flow.learning.application.AttendanceMarkCommand;
+import app.flow.learning.application.AttendanceService;
+import app.flow.learning.application.AttendanceViews.HeldLesson;
 import app.flow.learning.application.CatalogAdminService;
 import app.flow.learning.application.CourseAdminService;
 import app.flow.learning.application.CourseMaterialService;
@@ -15,6 +18,7 @@ import app.flow.learning.application.CreateMaterialCommand;
 import app.flow.learning.application.LessonAdminService;
 import app.flow.learning.application.PaymentService;
 import app.flow.learning.application.StudyGroupAdminService;
+import app.flow.learning.domain.AttendanceStatus;
 import app.flow.learning.domain.LessonType;
 import app.flow.learning.domain.MaterialKind;
 import app.flow.notes.application.NoteService;
@@ -32,7 +36,10 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -42,8 +49,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Fills the database with a small, realistic college: group {@value #GROUP_CODE} with a curator, three teachers,
- * eight students, six weeks of lessons (one before the current week, four after it), materials, payments, tasks in
- * every state, notes, posts and events.
+ * eight students, six weeks of lessons (one before the current week, four after it), attendance of every lesson that
+ * has already started, materials, payments, tasks in every state, notes, posts and events.
  *
  * <p>The students form two cohorts: four "regular" ones with mixed scores and open deadlines (the main student shows
  * the ML risk and unpaid tuition), and four honour students who finished every course task with the maximum score.
@@ -79,6 +86,7 @@ public class DemoDataSeeder {
     private final CatalogAdminService catalog;
     private final CourseAdminService courses;
     private final LessonAdminService lessons;
+    private final AttendanceService attendance;
     private final CourseMaterialService materials;
     private final PaymentService payments;
     private final TaskService tasks;
@@ -96,6 +104,7 @@ public class DemoDataSeeder {
             CatalogAdminService catalog,
             CourseAdminService courses,
             LessonAdminService lessons,
+            AttendanceService attendance,
             CourseMaterialService materials,
             PaymentService payments,
             TaskService tasks,
@@ -110,6 +119,7 @@ public class DemoDataSeeder {
         this.catalog = catalog;
         this.courses = courses;
         this.lessons = lessons;
+        this.attendance = attendance;
         this.materials = materials;
         this.payments = payments;
         this.tasks = tasks;
@@ -131,6 +141,7 @@ public class DemoDataSeeder {
         People people = seedPeople();
         Courses c = seedCourses(people);
         seedSchedule(c);
+        seedAttendance(people, c);
         seedMaterials(people, c);
         seedPayments(people);
         seedTasks(people, c);
@@ -222,6 +233,54 @@ public class DemoDataSeeder {
     private void lesson(Long courseId, Long roomId, LessonType type, LocalDate day, LocalTime start, String topic) {
         Instant startsAt = day.atTime(start).atZone(zone).toInstant();
         lessons.create(new CreateLessonCommand(courseId, roomId, type, startsAt, startsAt.plus(PAIR_LENGTH), topic));
+    }
+
+    // --- attendance -----------------------------------------------------------------------------------------------
+
+    private static final Map<AttendanceStatus, String> NOTES = Map.of(
+            AttendanceStatus.LATE, "Опоздание на 15 минут",
+            AttendanceStatus.EXCUSED, "Справка из поликлиники");
+
+    /**
+     * Marks every lesson that has already started. Most students are present; the main student has two absences, one
+     * late arrival and one excused absence, so the "Посещаемость" tab shows living percentages right away.
+     */
+    private void seedAttendance(People p, Courses c) {
+        Long main = p.main();
+        Long s2 = p.students().get(1);
+        Long s3 = p.students().get(2);
+        Long s4 = p.students().get(3);
+        AttendanceStatus present = AttendanceStatus.PRESENT;
+        AttendanceStatus absent = AttendanceStatus.ABSENT;
+        AttendanceStatus late = AttendanceStatus.LATE;
+        markCourse(p, p.aidar(), c.db(), Map.of(main, List.of(present, absent), s3, List.of(present, present, late)));
+        markCourse(p, p.aidar(), c.oop(), Map.of(main, List.of(late), s3, List.of(absent, absent)));
+        markCourse(
+                p, p.petrov(), c.math(), Map.of(main, List.of(present, AttendanceStatus.EXCUSED), s2, List.of(late)));
+        markCourse(p, p.ivanova(), c.english(), Map.of(main, List.of(absent), s4, List.of(present, absent)));
+    }
+
+    /**
+     * @param exceptions per student, the marks of the earliest lessons of the course (index 0 = the first lesson);
+     *     every other mark is "present"
+     */
+    private void markCourse(People p, Long teacher, Long courseId, Map<Long, List<AttendanceStatus>> exceptions) {
+        List<HeldLesson> held =
+                new ArrayList<>(attendance.courseSheet(teacher, courseId).lessons());
+        Collections.reverse(held); // the service lists the latest first
+        List<Long> everyone =
+                Stream.concat(p.students().stream(), p.honours().stream()).toList();
+        for (int i = 0; i < held.size(); i++) {
+            int index = i;
+            List<AttendanceMarkCommand> marks = everyone.stream()
+                    .map(student -> {
+                        List<AttendanceStatus> own = exceptions.getOrDefault(student, List.of());
+                        AttendanceStatus status = index < own.size() ? own.get(index) : AttendanceStatus.PRESENT;
+                        return new AttendanceMarkCommand(student, status, NOTES.get(status));
+                    })
+                    .toList();
+            attendance.mark(teacher, held.get(i).lessonId(), marks);
+        }
     }
 
     // --- materials and payments -----------------------------------------------------------------------------------

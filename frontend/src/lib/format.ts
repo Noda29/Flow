@@ -82,6 +82,27 @@ export const TASK_STATUS: Record<string, { label: string; tone: Tone }> = {
   DONE: { label: 'Готово', tone: 'green' },
 }
 
+/** Attendance marks (`AttendanceStatus` on the backend), in the order a teacher picks them. */
+export const ATTENDANCE_STATUS: Record<string, { label: string; tone: Tone }> = {
+  PRESENT: { label: 'Присутствовал', tone: 'green' },
+  LATE: { label: 'Опоздал', tone: 'orange' },
+  EXCUSED: { label: 'Уважительная', tone: 'violet' },
+  ABSENT: { label: 'Отсутствовал', tone: 'red' },
+}
+
+/** Attendance percentage colour: ≥ 80 green, 60–79 warning (yellow/orange), < 60 red, unknown gray. */
+export function attendanceTone(percent: number | null | undefined): Tone {
+  if (percent === null || percent === undefined) return 'gray'
+  if (percent >= 80) return 'green'
+  if (percent >= 60) return 'orange'
+  return 'red'
+}
+
+/** «75%», or «—» while nothing countable is marked (`percent: null`). */
+export function formatPercent(percent: number | null | undefined): string {
+  return percent === null || percent === undefined ? '—' : `${percent}%`
+}
+
 /** Deadline badge colour: overdue → red, within 3 days → orange, else green. */
 export function deadlineTone(iso: string | undefined, now = new Date()): Tone {
   if (!iso) return 'gray'

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flow_mobile/core/api/page_response.dart';
 import 'package:flow_mobile/features/learning/data/learning_api.dart';
+import 'package:flow_mobile/features/learning/data/models/attendance_models.dart';
 import 'package:flow_mobile/features/learning/data/models/learning_models.dart';
 
 /// LearningApi without HTTP. Each `*Result` is a value, an error to throw,
@@ -17,6 +18,24 @@ class FakeLearningApi implements LearningApi {
     entries: PageResponse(items: [], page: 0, size: 20, total: 0),
   );
   Object? payError;
+  Object myAttendanceResult = const MyAttendance(
+    overall: AttendanceSummary(),
+    courses: [],
+    history: [],
+  );
+  Object courseAttendanceResult = const CourseAttendance(
+    courseId: 0,
+    lessons: [],
+    students: [],
+  );
+  Object lessonAttendanceResult = const LessonAttendance(
+    lessonId: 0,
+    students: [],
+  );
+  Object? markError;
+
+  /// Every `PUT /api/lessons/{id}/attendance`: lesson id and the marks sent.
+  final List<({int lessonId, List<AttendanceMark> marks})> markCalls = [];
 
   final List<({DateTime date, SchedulePeriod period})> scheduleCalls = [];
   final List<double> payments = [];
@@ -55,5 +74,27 @@ class FakeLearningApi implements LearningApi {
     payments.add(amount);
     final error = payError;
     if (error != null) throw error;
+  }
+
+  @override
+  Future<MyAttendance> myAttendance() => _answer(myAttendanceResult);
+
+  @override
+  Future<CourseAttendance> courseAttendance(int courseId) =>
+      _answer(courseAttendanceResult);
+
+  @override
+  Future<LessonAttendance> lessonAttendance(int lessonId) =>
+      _answer(lessonAttendanceResult);
+
+  @override
+  Future<LessonAttendance> markAttendance(
+    int lessonId,
+    List<AttendanceMark> marks,
+  ) async {
+    markCalls.add((lessonId: lessonId, marks: marks));
+    final error = markError;
+    if (error != null) throw error;
+    return LessonAttendance(lessonId: lessonId, students: const []);
   }
 }

@@ -63,6 +63,28 @@ class CourseAccessGuardTest {
         }
     }
 
+    @ParameterizedTest(name = "{0} id={1} group={2} -> allowed={3}")
+    @CsvSource({
+        "STUDENT, 20, 7,    false",
+        "STUDENT, 21, 8,    false",
+        "TEACHER, 3,  ,     true",
+        "TEACHER, 4,  ,     false",
+        "CURATOR, 30, ,     true",
+        "CURATOR, 31, ,     false",
+        "ADMIN,   1,  ,     true"
+    })
+    void should_allowOnlyStaffOfCourse_when_readingGroupRecords(Role role, long id, Long groupId, boolean allowed) {
+        UserView viewer = new UserView(id, "u@flow.kg", "Пользователь", role, groupId);
+
+        if (allowed) {
+            assertThatCode(() -> guard.requireGroupRecordsReader(viewer, course))
+                    .doesNotThrowAnyException();
+        } else {
+            assertThatThrownBy(() -> guard.requireGroupRecordsReader(viewer, course))
+                    .isInstanceOf(ForbiddenException.class);
+        }
+    }
+
     @Test
     void should_allowChange_when_teacherOfCourse() {
         assertThatCode(() -> guard.requireTeacher(3L, course)).doesNotThrowAnyException();

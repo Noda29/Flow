@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/use-auth'
 import { canAccess } from '@/auth/roles'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { AttendanceTab } from './attendance-tab'
 import { GradesTab } from './grades-tab'
 import { MaterialsTab } from './materials-tab'
 import { PaymentTab } from './payment-tab'
@@ -15,6 +16,7 @@ const TABS = [
   { slug: 'schedule', label: 'Расписание' },
   { slug: 'subjects', label: 'Предметы' },
   { slug: 'grades', label: 'Оценки', area: 'grades' },
+  { slug: 'attendance', label: 'Посещаемость', area: 'attendance' },
   { slug: 'materials', label: 'Материалы' },
   { slug: 'payment', label: 'Оплата', area: 'payment' },
   { slug: 'profile', label: 'Личная карточка' },
@@ -76,6 +78,8 @@ function TabContent({ slug }: { slug: TabSlug }) {
       return <SubjectsTab />
     case 'grades':
       return <GradesTab />
+    case 'attendance':
+      return <AttendanceTab />
     case 'materials':
       return <MaterialsTab />
     case 'payment':

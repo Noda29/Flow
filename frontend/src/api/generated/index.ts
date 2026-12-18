@@ -5,6 +5,7 @@ export * from './admin-lessons/admin-lessons';
 export * from './admin-payments/admin-payments';
 export * from './admin-users/admin-users';
 export * from './assistant/assistant';
+export * from './attendance/attendance';
 export * from './auth/auth';
 export * from './calendar/calendar';
 export * from './community/community';

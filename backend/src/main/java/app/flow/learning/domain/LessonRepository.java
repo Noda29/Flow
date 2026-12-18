@@ -28,4 +28,7 @@ public interface LessonRepository {
     List<Lesson> findForGroupsInPeriod(Collection<Long> groupIds, Instant from, Instant to);
 
     List<Lesson> findForTeacherInPeriod(Long teacherId, Instant from, Instant to);
+
+    /** Lessons of one course that have started by {@code now} (attendance can be marked), the latest first. */
+    List<Lesson> findStartedForCourse(Long courseId, Instant now);
 }
