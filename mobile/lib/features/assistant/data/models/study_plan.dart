@@ -75,6 +75,7 @@ class PlanEntry {
     required this.fitsBeforeDeadline,
     this.deadline,
     this.risk,
+    this.reasons = const [],
   });
 
   final int assignmentId;
@@ -86,6 +87,9 @@ class PlanEntry {
   /// False when the planned day is too close to (or after) the deadline.
   final bool fitsBeforeDeadline;
 
+  /// Risk reasons of the task (see [Risk.reasons]).
+  final List<String> reasons;
+
   factory PlanEntry.fromJson(Map<String, dynamic> json) => PlanEntry(
     assignmentId: (json['assignmentId'] as num?)?.toInt() ?? 0,
     taskId: (json['taskId'] as num?)?.toInt() ?? 0,
@@ -95,6 +99,7 @@ class PlanEntry {
         : null,
     risk: RiskLevel.tryParse(json['risk'] as String?),
     fitsBeforeDeadline: json['fitsBeforeDeadline'] as bool? ?? true,
+    reasons: parseReasons(json['reasons']),
   );
 
   Map<String, dynamic> toJson() => {
@@ -104,6 +109,7 @@ class PlanEntry {
     'deadline': deadline?.toUtc().toIso8601String(),
     'risk': risk?.code,
     'fitsBeforeDeadline': fitsBeforeDeadline,
+    'reasons': reasons,
   };
 }
 

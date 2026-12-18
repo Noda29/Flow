@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flow_mobile/features/assistant/data/assistant_api.dart';
 import 'package:flow_mobile/features/assistant/data/models/assistant_command.dart';
 import 'package:flow_mobile/features/assistant/data/models/risk.dart';
+import 'package:flow_mobile/features/assistant/data/models/risk_radar.dart';
 import 'package:flow_mobile/features/assistant/data/models/study_plan.dart';
 
 /// AssistantApi without HTTP. Each `*Result` is a value, an error to throw,
@@ -12,10 +13,14 @@ class FakeAssistantApi implements AssistantApi {
   Object planResult = _emptyPlan;
   Object actionsResult = const <AssistantCommand>[];
   Object executeResult = const AssistantReply(actionId: '', message: '');
+  Object radarResult = const RiskRadar();
+  Object openChatResult = 1;
 
   int riskCalls = 0;
   final List<PlanParams> planCalls = [];
   final List<(String, Map<String, String>)> executeCalls = [];
+  final List<int?> radarCalls = [];
+  final List<int> openChatCalls = [];
 
   static const StudyPlan _emptyPlan = StudyPlan(
     mode: PlanMode.highestRisk,
@@ -51,5 +56,17 @@ class FakeAssistantApi implements AssistantApi {
   }) {
     executeCalls.add((actionId, params));
     return _answer(executeResult);
+  }
+
+  @override
+  Future<RiskRadar> riskRadar({int? groupId}) {
+    radarCalls.add(groupId);
+    return _answer(radarResult);
+  }
+
+  @override
+  Future<int> openDirectChat(int userId) {
+    openChatCalls.add(userId);
+    return _answer(openChatResult);
   }
 }

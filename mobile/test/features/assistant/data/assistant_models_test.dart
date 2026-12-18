@@ -50,6 +50,7 @@ void main() {
         'level': 'MEDIUM',
         'scorer': 'RULE_BASED',
         'scoredAt': null,
+        'reasons': <String>['Задача ещё не взята в работу'],
       };
 
       expect(Risk.fromJson(json).toJson(), json);

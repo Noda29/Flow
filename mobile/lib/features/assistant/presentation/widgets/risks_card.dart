@@ -6,8 +6,10 @@ import '../../application/assistant_providers.dart';
 import '../../data/models/risk.dart';
 import 'assistant_widgets.dart';
 import 'fresh_state_view.dart';
+import 'reason_chips.dart';
 
-/// «Риск срыва дедлайнов»: open tasks with probability, level and deadline.
+/// «Риск срыва дедлайнов»: open tasks with probability, level, deadline and
+/// the reasons behind the estimate.
 class RisksCard extends ConsumerWidget {
   const RisksCard({super.key});
 
@@ -96,6 +98,10 @@ class RiskTile extends StatelessWidget {
               if (risk.deadline != null) DeadlineBadge(risk.deadline!),
             ],
           ),
+          if (risk.reasons.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            ReasonChips(risk.reasons),
+          ],
           if (explanation.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(

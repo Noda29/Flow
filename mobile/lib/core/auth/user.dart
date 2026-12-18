@@ -28,7 +28,7 @@ enum UserRole {
 enum AppArea {
   learning({UserRole.student, UserRole.teacher, UserRole.curator}),
   progress({UserRole.student}),
-  assistant({UserRole.student}),
+  assistant({UserRole.student, UserRole.curator, UserRole.admin}),
   tasksMy({UserRole.student}),
   tasksAuthored({UserRole.teacher}),
   admin({UserRole.admin});

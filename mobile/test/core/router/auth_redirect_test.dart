@@ -45,6 +45,15 @@ void main() {
       expect(authRedirect(teacher, AppRoutes.learning), isNull);
       expect(authRedirect(student, AppRoutes.progress), isNull);
     });
+
+    test('should_open_assistant_radar_when_user_is_curator_or_admin', () {
+      for (final role in [UserRole.curator, UserRole.admin]) {
+        expect(
+          authRedirect(Authenticated(_user(role)), AppRoutes.assistant),
+          isNull,
+        );
+      }
+    });
   });
 
   group('bottom navigation', () {

@@ -107,4 +107,43 @@ void main() {
 
     await expectLater(apiWith(adapter).risks(), throwsA(isA<ApiException>()));
   });
+
+  test('should_get_radar_with_group_when_radar_is_requested', () async {
+    final adapter = _StubAdapter({
+      'summary': {'totalStudents': 1},
+      'students': [
+        {'studentId': 3, 'fullName': 'Анна', 'riskStatus': 'ATTENTION'},
+      ],
+    });
+
+    final radar = await apiWith(adapter).riskRadar(groupId: 7);
+
+    expect(adapter.last?.method, 'GET');
+    expect(adapter.last?.path, '/api/assistant/curator/risk-radar');
+    expect(adapter.last?.queryParameters, {'groupId': 7});
+    expect(radar.students.single.fullName, 'Анна');
+  });
+
+  test(
+    'should_post_user_id_and_return_chat_id_when_direct_chat_opened',
+    () async {
+      final adapter = _StubAdapter({'chatId': 42});
+
+      final chatId = await apiWith(adapter).openDirectChat(3);
+
+      expect(adapter.last?.method, 'POST');
+      expect(adapter.last?.path, '/api/community/chats/direct');
+      expect(adapter.last?.data, {'userId': 3});
+      expect(chatId, 42);
+    },
+  );
+
+  test('should_fail_when_direct_chat_answer_has_no_id', () async {
+    final adapter = _StubAdapter({'chat': 'x'});
+
+    expect(
+      () => apiWith(adapter).openDirectChat(3),
+      throwsA(isA<ApiException>()),
+    );
+  });
 }

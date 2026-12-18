@@ -1,14 +1,77 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_exception.dart';
+import '../../../core/auth/auth_notifier.dart';
+import '../../../core/auth/user.dart';
 import '../data/assistant_api.dart';
 import '../data/models/assistant_command.dart';
 import '../data/models/risk.dart';
+import '../data/models/risk_radar.dart';
 import '../data/models/study_plan.dart';
 
 /// No automatic retry: a failed card shows ErrorView with «Повторить» at once
 /// (and pull-to-refresh does not hang while Riverpod retries in background).
 Duration? _noRetry(int retryCount, Object error) => null;
+
+/// Role of the signed-in user: curators and administrators get the risk radar
+/// instead of the student's assistant. Null while signed out.
+final assistantRoleProvider = Provider.autoDispose<UserRole?>(
+  (ref) => ref.watch(authProvider).user?.role,
+);
+
+/// Whether the risk radar replaces the student's cards for [role].
+bool seesRiskRadar(UserRole? role) =>
+    role == UserRole.curator || role == UserRole.admin;
+
+/// «Радар рисков»: students of the curator's groups (all groups for admin).
+final riskRadarProvider = FutureProvider.autoDispose<RiskRadar>(
+  (ref) => ref.watch(assistantApiProvider).riskRadar(),
+  retry: _noRetry,
+);
+
+/// Status chosen in the radar filter; null shows everyone.
+class RadarFilterNotifier extends Notifier<RadarStatus?> {
+  @override
+  RadarStatus? build() => null;
+
+  /// Tapping the chosen status again clears the filter.
+  void toggle(RadarStatus status) => state = state == status ? null : status;
+}
+
+final radarFilterProvider =
+    NotifierProvider.autoDispose<RadarFilterNotifier, RadarStatus?>(
+      RadarFilterNotifier.new,
+    );
+
+/// Opens (or creates) a direct chat with a student. State: id of the student
+/// whose chat is being opened, so only that card shows a spinner.
+class DirectChatNotifier extends Notifier<int?> {
+  static const String failedMessage = 'Не удалось открыть чат';
+
+  @override
+  int? build() => null;
+
+  /// The chat id, `null` if another open request is already running, or throws
+  /// [ApiException] with a user-facing message.
+  Future<int?> open(int studentId) async {
+    if (state != null) return null;
+    state = studentId;
+    try {
+      return await ref.read(assistantApiProvider).openDirectChat(studentId);
+    } catch (error) {
+      throw ApiException(
+        message: ApiException.messageOf(error, fallback: failedMessage),
+      );
+    } finally {
+      if (ref.mounted && state == studentId) state = null;
+    }
+  }
+}
+
+final directChatProvider =
+    NotifierProvider.autoDispose<DirectChatNotifier, int?>(
+      DirectChatNotifier.new,
+    );
 
 /// Risk of missing deadlines, riskiest first.
 final risksProvider = FutureProvider.autoDispose<List<Risk>>(
