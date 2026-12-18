@@ -308,7 +308,7 @@ public RiskScore score(RiskFeatures features) {
 - Сборка в `assistant/infra/RiskScorerConfig.java`: бин `OnnxRiskScorer` загружается из
   `classpath:models/risk.onnx`, а бин `@Primary RiskScorer` = `new FallbackRiskScorer(onnx, new RuleBasedRiskScorer())`.
 - `OnnxRiskScorer.load()` никогда не бросает исключение: без файла модели, с моделью не того размера (число признаков
-  ≠ 10) или когда нативная библиотека не грузится (`LinkageError`), он возвращает «недоступный» экземпляр.
+  ≠ 15) или когда нативная библиотека не грузится (`LinkageError`), он возвращает «недоступный» экземпляр.
 - В `task_risk_scores.scorer` сохраняется, кто ответил: `ONNX` или `RULE_BASED`.
 
 ### 2.6. Factory
@@ -422,12 +422,12 @@ flowchart TB
     end
 
     subgraph PY["ml/ - Python, offline"]
-        FJ[features.json<br/>10 names, fixed order]
-        GEN[generate.py<br/>synthetic, 4500 rows, seed 42]
+        FJ[features.json<br/>15 names, fixed order]
+        GEN[generate.py<br/>synthetic, 25000 rows, seed 42]
         CSV[data/synthetic_tasks.csv]
         TR[train.py<br/>LogReg vs RandomForest vs GradBoosting]
         MET[reports/metrics.json<br/>feature_importance.json]
-        GOLD[golden/golden.json<br/>18 cases]
+        GOLD[golden/golden.json<br/>20 cases]
         FJ --> GEN --> CSV --> TR
         TR --> MET
         TR --> GOLD
@@ -468,13 +468,13 @@ flowchart TB
    - `ml/features.json`: `train.py` сверяет с ним колонки CSV, ширина входа ONNX берётся из его длины;
    - `assistant/domain/RiskFeatures.NAMES`: `JdbcRiskFeatureSource` строит `SELECT` из этого списка;
    - колонки `v_task_features`: тест `RiskFeaturesContractIT` сверяет имена, порядок и тип `double precision`.
-4. **`ml/generate.py`**: синтетический датасет. 6000 строк, `RANDOM_SEED = 42`, пять профилей студентов
+4. **`ml/generate.py`**: синтетический датасет. 25 000 строк, `RANDOM_SEED = 42`, пять профилей студентов
    (`disciplined` 25%, `average` 30%, `procrastinator` 20%, `overloaded` 15%, `newcomer` 10%). Метка сэмплируется
    из логистической функции от признаков с шумом. Базовые распределения (`past_late_ratio`, `past_score_ratio`,
    `weight`, доля просрочек, связь вовлечённости с просрочкой) откалиброваны по реальному датасету OULAD
-   (CC BY 4.0). У новичков значения по умолчанию, как `coalesce` в представлении. Доля просрочек: 32,18%
+   (CC BY 4.0). У новичков значения по умолчанию, как `coalesce` в представлении. Доля просрочек: 31,78%
    (OULAD: 32,5%).
-5. **`ml/train.py`**: стратифицированное деление 80/20 (4800 / 1200), 5-кратная стратифицированная кросс-валидация,
+5. **`ml/train.py`**: стратифицированное деление 80/20 (20 000 / 5 000), 5-кратная стратифицированная кросс-валидация,
    три кандидата в `sklearn.Pipeline`, победитель по `test.roc_auc` (при разнице меньше 0.002 выбирается меньший
    Brier score).
 6. **Экспорт в ONNX**: `skl2onnx` с `options = {id(clf): {"zipmap": False}}`, поэтому вероятности приходят тензором
@@ -498,13 +498,25 @@ Python в продакшене не используется: Java загруж�
 
 | Модель | CV ROC-AUC (5 фолдов) | Test ROC-AUC | F1 | Precision | Recall | Brier |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `LogisticRegression` (+ `StandardScaler`) | 0.9481 ± 0.0068 | 0.9421 | 0.8129 | 0.8459 | 0.7824 | 0.0846 |
-| `RandomForestClassifier` (200 деревьев, глубина 10) | 0.9550 ± 0.0054 | 0.9505 | 0.8199 | 0.8810 | 0.7668 | 0.0817 |
-| **`GradientBoostingClassifier`** (150 деревьев, lr 0.05) | **0.9585 ± 0.0056** | **0.9588** | **0.8394** | 0.8761 | **0.8057** | **0.0719** |
+| `LogisticRegression` (+ `StandardScaler`) | 0.9449 ± 0.0016 | 0.9434 | 0.8176 | 0.8592 | 0.7797 | 0.0832 |
+| `RandomForestClassifier` (200 деревьев, глубина 10) | 0.9576 ± 0.0013 | 0.9572 | 0.8339 | 0.8832 | 0.7898 | 0.0749 |
+| **`GradientBoostingClassifier`** (150 деревьев, lr 0.05) | **0.9613 ± 0.0012** | **0.9591** | **0.8400** | 0.8790 | **0.8043** | **0.0711** |
 
-Победитель: `GradientBoostingClassifier`. Расхождение ONNX и scikit-learn: `1.19e-07` (батч), `6.56e-08` (по строке).
-Самые важные признаки (`ml/reports/feature_importance.json`): `hours_left` (0.52), `past_late_ratio` (0.24),
-`status_rank` (0.13), `attendance_rate_30d` (0.03).
+Победитель: `GradientBoostingClassifier`. Расхождение ONNX и scikit-learn: `1.08e-07` (батч), `8.15e-08` (по строке).
+Самые важные признаки (`ml/reports/feature_importance.json`): `hours_left` (0.53), `past_late_ratio` (0.25),
+`status_rank` (0.15), `attendance_rate_30d` (0.03).
+
+**Обоснование размера выборки (кривая обучения, общий тест 10 000 строк, `seed = 9999`):**
+
+| `n_train` | EPV (`ev/15`) | Train AUC | Test AUC | Gap (`Tr−Te`) | Test Brier | Brier (`rework≥1 OR absent≥2`) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 000 | 44.2 | 0.9802 | 0.9548 | 0.0254 | 0.0730 | 0.0849 |
+| 4 800 | 100.0 | 0.9746 | 0.9598 | 0.0148 | 0.0685 | 0.0789 |
+| **20 000** | **433.1** | **0.9661** | **0.9613** | **0.0048** | **0.0666** | **0.0759** |
+| 30 000 | 646.8 | 0.9668 | 0.9619 | 0.0049 | 0.0660 | 0.0755 |
+
+К `20 000` в train (`25 000` всего при сплите 80/20) разрыв переобучения `Train − Test AUC` падает в 3 раза
+(`0.0148 → 0.0048`) и выходит на плато, а Brier на редком срезе снижается на `0.0030`.
 
 **Проверка на реальных данных** (`ml/benchmark_oulad.py`, `ml/reports/oulad_benchmark.json`): те же модели на
 реальном OULAD (обучение на семестрах до 2014J, тест на 2014J, 60 107 строк) по пересекающимся признакам дают
