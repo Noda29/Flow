@@ -18,16 +18,16 @@ import 'package:material_ui/material_ui.dart';
 import '../fake_tasks_api.dart';
 import '../tasks_test_harness.dart';
 
-// Why this file exists. In the running app the Tasks tab sits in a
-// ShellRoute whose tab pages have no key, so a tab switch only updates that
-// page in place and whatever was pushed on the shell's navigator stays on top
-// of the NEW tab: a task card or the «Новая задача» form would hang over
-// «Прогресс». The screens therefore open on the root navigator, above the tab
-// bar, where no tab can be tapped while they are open. The widget tests of
-// the other files have no shell, so these run the tab inside the real
-// AppShell, with tab pages built the way app_router.dart builds them.
+// Why this file exists. A task card and the «Новая задача» form open on the
+// root navigator, above the tab bar, where no tab can be tapped while they
+// are open. The widget tests of the other files have no shell, so these run
+// the tab inside the real tab shell (tabsRoute) of app_shell.dart.
 
-/// The Tasks tab (and a stub second tab) inside the real [AppShell].
+StatefulShellBranch _branch(String path, Widget screen) => StatefulShellBranch(
+  routes: [GoRoute(path: path, builder: (context, state) => screen)],
+);
+
+/// The Tasks tab (and stub other tabs) inside the real tab shell.
 Future<void> _pumpInShell(
   WidgetTester tester,
   FakeTasksApi api, {
@@ -37,24 +37,17 @@ Future<void> _pumpInShell(
   tester.view.physicalSize = const Size(720, 1480);
   addTearDown(tester.view.reset);
   final userId = role == UserRole.student ? api.studentId : teacherAidar.id;
+  const stub = Center(child: Text('Другая вкладка'));
   final router = GoRouter(
     initialLocation: AppRoutes.tasks,
     routes: [
-      ShellRoute(
-        builder: (context, state, child) =>
-            AppShell(location: state.matchedLocation, child: child),
-        routes: [
-          GoRoute(
-            path: AppRoutes.tasks,
-            pageBuilder: (context, state) =>
-                const NoTransitionPage<void>(child: TasksScreen()),
-          ),
-          GoRoute(
-            path: AppRoutes.progress,
-            pageBuilder: (context, state) => const NoTransitionPage<void>(
-              child: Center(child: Text('Экран прогресса')),
-            ),
-          ),
+      tabsRoute(
+        branches: [
+          _branch(AppRoutes.dashboard, stub),
+          _branch(AppRoutes.learning, stub),
+          _branch(AppRoutes.tasks, const TasksScreen()),
+          _branch(AppRoutes.progress, stub),
+          _branch(AppRoutes.more, stub),
         ],
       ),
     ],
