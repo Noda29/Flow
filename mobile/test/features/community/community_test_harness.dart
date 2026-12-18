@@ -2,6 +2,7 @@ import 'package:flow_mobile/core/auth/auth_notifier.dart';
 import 'package:flow_mobile/core/theme/app_theme.dart';
 import 'package:flow_mobile/features/community/data/community_api.dart';
 import 'package:flow_mobile/features/community/presentation/community_screen.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -17,6 +18,25 @@ void useRussianLocale() {
     Intl.defaultLocale = 'ru';
   });
   tearDownAll(() => Intl.defaultLocale = null);
+}
+
+/// [child] as a tab of the app shows it: while [shown] is false the tab is
+/// hidden and its tickers are off, the way the tab shell hides a tab.
+class HiddenWhen extends StatelessWidget {
+  const HiddenWhen(this.shown, {super.key, required this.child});
+
+  final ValueListenable<bool> shown;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: shown,
+    builder: (context, visible, child) => Offstage(
+      offstage: !visible,
+      child: TickerMode(enabled: visible, child: child!),
+    ),
+    child: child,
+  );
 }
 
 /// Puts [home] on a phone of 360×740 logical px (any overflow fails the
