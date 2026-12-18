@@ -4,19 +4,22 @@
 лента кампуса, календарь, экран «Прогресс» и «Помощник Флоу», который оценивает риск не успеть к дедлайну с помощью
 ML-модели. Учебный проект для экзамена по ООП и базам данных.
 
-> **Состояние репозитория.** В `main` находится бэкенд (Spring Boot), ML-часть (`ml/`) и документация.
-> Фронтенд (React SPA) разрабатывается в ветке `feat/fe-core` и в `main` ещё не влит, поэтому стадия сборки
-> фронтенда в `Dockerfile` и фронтенд-джоба в CI пока закомментированы (как включить: [docs/deploy.md](docs/deploy.md)).
+> **Состояние репозитория.** В `main` всё приложение: бэкенд (`backend/`, Spring Boot), сайт (`frontend/`, React SPA,
+> устанавливается как PWA), мобильное приложение для iOS и Android (`mobile/`, Flutter), ML-часть (`ml/`) и
+> документация. Все три клиента работают с одним API. Рабочий стенд с демо-данными:
+> <https://flow-production-4705c5c8.up.railway.app>.
 
 ## Стек
 
 | Часть | Технологии |
 | --- | --- |
 | Бэкенд | Java 21, Spring Boot 4.2.0 (Web, Data JPA, Security + JWT HS256 через `oauth2-resource-server`, Validation, Actuator), springdoc-openapi 3.2.1, Maven Wrapper |
-| База данных | PostgreSQL 16 (расширения `btree_gist`, `pg_trgm`), схема только через Flyway: 14 миграций `V1`–`V14`, `ddl-auto=validate` |
+| База данных | PostgreSQL 16 (расширения `btree_gist`, `pg_trgm`), схема только через Flyway: 18 миграций `V1`–`V18`, `ddl-auto=validate` |
+| Сайт | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Recharts, клиент API генерируется из OpenAPI (orval), PWA (`vite-plugin-pwa`), Vitest, oxlint |
+| Мобильное приложение | Flutter (Dart 3.14), Riverpod, go_router, dio, fl_chart, `flutter_secure_storage` для токена; без кодогенерации |
 | Аналитика | Spring `JdbcClient` + нативный SQL (CTE, оконные функции, `generate_series`) |
 | ML | Обучение офлайн в Python (`pandas`, `scikit-learn`, `skl2onnx`), инференс в Java через ONNX Runtime 1.29.0 |
-| Тесты | JUnit 5, Mockito, AssertJ, Testcontainers (настоящая PostgreSQL), ArchUnit, JaCoCo (порог 70% строк по `domain` и `application`), Spotless |
+| Тесты | JUnit 5, Mockito, AssertJ, Testcontainers (настоящая PostgreSQL), ArchUnit, JaCoCo (порог 70% строк по `domain` и `application`), Spotless; Vitest на сайте; `flutter test` в мобильном приложении |
 | Деплой | Multi-stage `Dockerfile` (JRE на glibc, non-root), Docker Compose, GitHub Actions (verify, сборка образа, Trivy) |
 
 ## Модули бэкенда
@@ -75,6 +78,28 @@ ML-модели. Учебный проект для экзамена по ООП
 
 Первый администратор создаётся при старте из `FLOW_ADMIN_EMAIL` и `FLOW_ADMIN_PASSWORD`, если в базе ещё нет ни
 одного пользователя с ролью `ADMIN` (проверка `existsByRole(ADMIN)`, порядок относительно демо-сидера не важен).
+
+## Сайт и мобильное приложение локально
+
+**Сайт** (нужен Node 22; запросы к `/api` dev-сервер Vite проксирует на `http://localhost:8080`):
+
+```bash
+cd frontend
+npm ci
+npm run dev       # http://localhost:5173
+npm run gen:api   # перегенерировать клиент API из OpenAPI (бэкенд должен быть запущен)
+```
+
+**Мобильное приложение** (нужен Flutter 3.50). По умолчанию оно обращается к рабочему стенду на Railway; для
+локального бэкенда адрес задаётся при запуске:
+
+```bash
+cd mobile
+flutter pub get
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080   # эмулятор Android; телефон: http://<IP ноутбука>:8080
+```
+
+Правила мобильной части (структура фич, замороженные файлы, тесты): [mobile/CLAUDE.md](mobile/CLAUDE.md).
 
 ## Запуск с демо-данными
 
@@ -181,7 +206,7 @@ Java-бэкенда через ONNX Runtime (`backend/src/main/resources/models/
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | Архитектура: модули и их связи, слои и правила ArchUnit, ООП-иерархии и паттерны, ML-пайплайн, безопасность и DevOps |
 | [docs/db.md](docs/db.md) | База данных: ER-диаграмма, 3НФ и целостность, политики `ON DELETE`, триггеры, `EXCLUDE`, представления, индексы |
-| [docs/deploy.md](docs/deploy.md) | Деплой: PaaS (Railway/Render), `docker-compose.prod.yml`, включение фронтенда в Dockerfile и CI |
+| [docs/deploy.md](docs/deploy.md) | Деплой: PaaS (Railway/Render), `docker-compose.prod.yml`, сборка сайта внутри образа, джобы CI |
 | [ml/README.md](ml/README.md) | ML: генерация синтетических данных, обучение, метрики моделей, экспорт в ONNX |
 | [docs/design/](docs/design/) | Макеты экранов (дашборд, задачи, обучение, заметки, сообщество, лента, вход) |
 | [CLAUDE.md](CLAUDE.md) | Правила разработки: стек, архитектурные ограничения, соглашения по тестам и Definition of Done |

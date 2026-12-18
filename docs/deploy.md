@@ -138,14 +138,15 @@ curl -fsS https://<ваш-домен>/actuator/health
 
 ## 4. CI: джобы и порядок
 
-В [.github/workflows/ci.yml](../.github/workflows/ci.yml) три джобы:
+В [.github/workflows/ci.yml](../.github/workflows/ci.yml) четыре джобы:
 
 | Джоба | Что делает |
 | --- | --- |
 | `Backend verify` | `./mvnw verify`: юнит- и интеграционные тесты (Testcontainers), ArchUnit, Spotless, JaCoCo. |
 | `Frontend lint, test, build` | Node 22 (как в стадии `frontend` Dockerfile), кэш npm, `working-directory: frontend`: `npm ci` → `npm run lint` (oxlint) → `npm test` (vitest) → `npm run build` (`tsc -b && vite build`). |
+| `Mobile analyze, test` | Flutter 3.50.3, `working-directory: mobile`: `flutter pub get` → `flutter analyze` → `flutter test`. |
 | `Docker build` | `needs: [backend, frontend]`: запускается только после двух зелёных джоб, собирает `./Dockerfile` без публикации и сканирует образ Trivy (падает на CRITICAL-уязвимостях, для которых уже есть исправление). |
 
 Все сторонние actions, включая `actions/setup-node`, закреплены полным SHA коммита (тег указан в комментарии). При обновлении SHA и комментарий меняются вместе.
 
-Чтобы CI действительно блокировал мерж, в правилах защиты ветки `main` на GitHub (`Settings → Branches` / `Rules`) обязательными проверками должны быть отмечены все три джобы, включая `Frontend lint, test, build`. Это настройка репозитория, а не файла, её нужно включить вручную.
+Чтобы CI действительно блокировал мерж, в правилах защиты ветки `main` на GitHub (`Settings → Branches` / `Rules`) обязательными проверками должны быть отмечены все четыре джобы, включая `Frontend lint, test, build` и `Mobile analyze, test`. Это настройка репозитория, а не файла, её нужно включить вручную.
