@@ -4,93 +4,93 @@
   "features": [
     {
       "feature": "hours_left",
-      "model_importance": 0.523219,
-      "permutation_roc_auc_drop": 0.19141,
-      "permutation_std": 0.008162
+      "model_importance": 0.528373,
+      "permutation_roc_auc_drop": 0.178396,
+      "permutation_std": 0.00401
     },
     {
       "feature": "past_late_ratio",
-      "model_importance": 0.242025,
-      "permutation_roc_auc_drop": 0.06655,
-      "permutation_std": 0.004965
+      "model_importance": 0.247218,
+      "permutation_roc_auc_drop": 0.072952,
+      "permutation_std": 0.003149
     },
     {
       "feature": "status_rank",
-      "model_importance": 0.133922,
-      "permutation_roc_auc_drop": 0.050546,
-      "permutation_std": 0.004528
+      "model_importance": 0.151082,
+      "permutation_roc_auc_drop": 0.057607,
+      "permutation_std": 0.00196
     },
     {
       "feature": "attendance_rate_30d",
-      "model_importance": 0.027024,
-      "permutation_roc_auc_drop": 0.005245,
-      "permutation_std": 0.001004
+      "model_importance": 0.032468,
+      "permutation_roc_auc_drop": 0.006044,
+      "permutation_std": 0.000467
     },
     {
       "feature": "parallel_load",
-      "model_importance": 0.026749,
-      "permutation_roc_auc_drop": 0.009219,
-      "permutation_std": 0.000919
-    },
-    {
-      "feature": "past_score_ratio",
-      "model_importance": 0.014429,
-      "permutation_roc_auc_drop": 0.002074,
-      "permutation_std": 0.000614
-    },
-    {
-      "feature": "hours_in_status",
-      "model_importance": 0.011172,
-      "permutation_roc_auc_drop": 0.000574,
-      "permutation_std": 0.000282
+      "model_importance": 0.019166,
+      "permutation_roc_auc_drop": 0.005408,
+      "permutation_std": 0.000549
     },
     {
       "feature": "course_past_score_ratio",
-      "model_importance": 0.007805,
-      "permutation_roc_auc_drop": 0.00026,
-      "permutation_std": 0.000541
+      "model_importance": 0.007479,
+      "permutation_roc_auc_drop": 0.00096,
+      "permutation_std": 0.000263
     },
     {
-      "feature": "lessons_until_deadline",
-      "model_importance": 0.003979,
-      "permutation_roc_auc_drop": 5.7e-05,
-      "permutation_std": 0.000378
+      "feature": "past_score_ratio",
+      "model_importance": 0.006647,
+      "permutation_roc_auc_drop": 0.000681,
+      "permutation_std": 0.00035
     },
     {
       "feature": "recent_absent_count",
-      "model_importance": 0.003365,
-      "permutation_roc_auc_drop": 0.001113,
-      "permutation_std": 0.000273
+      "model_importance": 0.003714,
+      "permutation_roc_auc_drop": 0.002911,
+      "permutation_std": 0.000472
     },
     {
-      "feature": "days_given",
-      "model_importance": 0.002851,
-      "permutation_roc_auc_drop": 0.000137,
-      "permutation_std": 9.9e-05
-    },
-    {
-      "feature": "rework_count",
-      "model_importance": 0.001114,
-      "permutation_roc_auc_drop": 0.000192,
-      "permutation_std": 8.9e-05
+      "feature": "hours_in_status",
+      "model_importance": 0.00226,
+      "permutation_roc_auc_drop": -2.2e-05,
+      "permutation_std": 9.2e-05
     },
     {
       "feature": "is_group",
-      "model_importance": 0.001011,
-      "permutation_roc_auc_drop": 0.000283,
-      "permutation_std": 0.000104
+      "model_importance": 0.000632,
+      "permutation_roc_auc_drop": 0.000113,
+      "permutation_std": 5.5e-05
     },
     {
       "feature": "weight",
-      "model_importance": 0.000787,
-      "permutation_roc_auc_drop": 1.5e-05,
-      "permutation_std": 0.00014
+      "model_importance": 0.000361,
+      "permutation_roc_auc_drop": 6.4e-05,
+      "permutation_std": 5.6e-05
+    },
+    {
+      "feature": "lessons_until_deadline",
+      "model_importance": 0.000321,
+      "permutation_roc_auc_drop": 1e-05,
+      "permutation_std": 2.9e-05
+    },
+    {
+      "feature": "rework_count",
+      "model_importance": 0.000232,
+      "permutation_roc_auc_drop": 8.3e-05,
+      "permutation_std": 2.8e-05
+    },
+    {
+      "feature": "days_given",
+      "model_importance": 4.6e-05,
+      "permutation_roc_auc_drop": 5e-06,
+      "permutation_std": 3e-06
     },
     {
       "feature": "is_graded",
-      "model_importance": 0.000547,
-      "permutation_roc_auc_drop": 4.7e-05,
-      "permutation_std": 7e-05
+      "model_importance": 0.0,
+      "permutation_roc_auc_drop": 0.0,
+      "permutation_std": 0.0
     }
   ]
 }

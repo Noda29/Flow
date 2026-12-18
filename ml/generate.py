@@ -28,7 +28,7 @@ import numpy as np
 import pandas as pd
 
 RANDOM_SEED = 42
-N_ROWS = 6000
+N_ROWS = 25_000
 
 ML_DIR = Path(__file__).resolve().parent
 FEATURES_PATH = ML_DIR / "features.json"
