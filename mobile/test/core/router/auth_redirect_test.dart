@@ -54,18 +54,18 @@ void main() {
       expect(labels, ['Главная', 'Задачи', 'Ещё']);
     });
 
-    test('should_select_more_tab_when_screen_is_nested_under_more', () {
-      final tabs = tabsFor(UserRole.student);
+    test('should_select_the_tab_of_the_open_branch_when_tabs_are_hidden', () {
+      final tabs = tabsFor(UserRole.admin);
+      String selected(String path) =>
+          tabs[selectedTabIndex(
+                tabs,
+                shellTabs.indexWhere((tab) => tab.path == path),
+              )]
+              .label;
 
-      expect(tabs[selectedTabIndex(tabs, AppRoutes.notes)].label, 'Ещё');
-      expect(
-        tabs[selectedTabIndex(tabs, AppRoutes.dashboard)].label,
-        'Главная',
-      );
-      expect(
-        tabs[selectedTabIndex(tabs, AppRoutes.progress)].label,
-        'Прогресс',
-      );
+      expect(selected(AppRoutes.dashboard), 'Главная');
+      expect(selected(AppRoutes.tasks), 'Задачи');
+      expect(selected(AppRoutes.more), 'Ещё');
     });
   });
 }

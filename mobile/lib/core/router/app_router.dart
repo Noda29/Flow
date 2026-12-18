@@ -45,8 +45,16 @@ String? authRedirect(AuthState auth, String location) {
   }
 }
 
-/// Tab roots switch without a slide animation, like a real tab bar.
-Page<void> _tab(Widget child) => NoTransitionPage<void>(child: child);
+/// The branch of one tab: its first screen and the screens nested under it.
+StatefulShellBranch _tab(
+  String path,
+  Widget screen, [
+  List<RouteBase> routes = const [],
+]) => StatefulShellBranch(
+  routes: [
+    GoRoute(path: path, builder: (context, state) => screen, routes: routes),
+  ],
+);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   // GoRouter re-runs redirect whenever this notifier ticks (login, logout, 401).
@@ -67,60 +75,43 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.login,
         builder: (context, state) => const LoginScreen(),
       ),
-      ShellRoute(
-        builder: (context, state, child) =>
-            AppShell(location: state.matchedLocation, child: child),
-        routes: [
-          GoRoute(
-            path: AppRoutes.dashboard,
-            pageBuilder: (context, state) => _tab(const DashboardScreen()),
-          ),
-          GoRoute(
-            path: AppRoutes.learning,
-            pageBuilder: (context, state) => _tab(const LearningScreen()),
-          ),
-          GoRoute(
-            path: AppRoutes.tasks,
-            pageBuilder: (context, state) => _tab(const TasksScreen()),
-          ),
-          GoRoute(
-            path: AppRoutes.progress,
-            pageBuilder: (context, state) => _tab(const ProgressScreen()),
-          ),
-          GoRoute(
-            path: AppRoutes.more,
-            pageBuilder: (context, state) => _tab(const MoreScreen()),
-            routes: [
-              GoRoute(
-                path: 'assistant',
-                builder: (context, state) => const AssistantScreen(),
-              ),
-              GoRoute(
-                path: 'notes',
-                builder: (context, state) => const NotesScreen(),
-              ),
-              GoRoute(
-                path: 'feed',
-                builder: (context, state) => const FeedScreen(),
-              ),
-              GoRoute(
-                path: 'community',
-                builder: (context, state) => const CommunityScreen(),
-              ),
-              GoRoute(
-                path: 'calendar',
-                builder: (context, state) => const CalendarScreen(),
-              ),
-              GoRoute(
-                path: 'notifications',
-                builder: (context, state) => const NotificationsScreen(),
-              ),
-              GoRoute(
-                path: 'profile',
-                builder: (context, state) => const ProfileScreen(),
-              ),
-            ],
-          ),
+      // In the order of shellTabs (app_shell.dart).
+      tabsRoute(
+        branches: [
+          _tab(AppRoutes.dashboard, const DashboardScreen()),
+          _tab(AppRoutes.learning, const LearningScreen()),
+          _tab(AppRoutes.tasks, const TasksScreen()),
+          _tab(AppRoutes.progress, const ProgressScreen()),
+          _tab(AppRoutes.more, const MoreScreen(), [
+            GoRoute(
+              path: 'assistant',
+              builder: (context, state) => const AssistantScreen(),
+            ),
+            GoRoute(
+              path: 'notes',
+              builder: (context, state) => const NotesScreen(),
+            ),
+            GoRoute(
+              path: 'feed',
+              builder: (context, state) => const FeedScreen(),
+            ),
+            GoRoute(
+              path: 'community',
+              builder: (context, state) => const CommunityScreen(),
+            ),
+            GoRoute(
+              path: 'calendar',
+              builder: (context, state) => const CalendarScreen(),
+            ),
+            GoRoute(
+              path: 'notifications',
+              builder: (context, state) => const NotificationsScreen(),
+            ),
+            GoRoute(
+              path: 'profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+          ]),
         ],
       ),
     ],
