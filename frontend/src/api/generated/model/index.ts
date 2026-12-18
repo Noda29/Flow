@@ -58,6 +58,7 @@ export * from './eventResponse';
 export * from './eventResponseScope';
 export * from './executeRequest';
 export * from './executeRequestParams';
+export * from './exportCalendarIcsParams';
 export * from './feedParams';
 export * from './feedPostResponse';
 export * from './feedScope';

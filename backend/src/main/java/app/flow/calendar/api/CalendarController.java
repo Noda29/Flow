@@ -1,12 +1,16 @@
 package app.flow.calendar.api;
 
+import app.flow.calendar.application.CalendarExportService;
 import app.flow.calendar.application.CalendarService;
 import app.flow.calendar.application.CreateEventCommand;
 import app.flow.calendar.application.EventView;
 import app.flow.calendar.domain.CalendarItem;
 import app.flow.calendar.domain.EventScope;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -14,12 +18,18 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,10 +48,15 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Calendar", description = "Календарь: занятия, дедлайны и события")
 class CalendarController {
 
-    private final CalendarService service;
+    static final MediaType TEXT_CALENDAR = new MediaType("text", "calendar", StandardCharsets.UTF_8);
+    static final String ICS_FILE_NAME = "flow-schedule.ics";
 
-    CalendarController(CalendarService service) {
+    private final CalendarService service;
+    private final CalendarExportService export;
+
+    CalendarController(CalendarService service, CalendarExportService export) {
         this.service = service;
+        this.export = export;
     }
 
     record CalendarItemResponse(
@@ -107,6 +122,49 @@ class CalendarController {
         return service.upcoming(userId(jwt), limit).stream()
                 .map(CalendarItemResponse::from)
                 .toList();
+    }
+
+    /**
+     * The content type is set on the response, not with {@code produces}: a 400 for a bad range must still be able to
+     * answer with an RFC 7807 problem in JSON.
+     */
+    @GetMapping("/export.ics")
+    @Operation(
+            operationId = "exportCalendarIcs",
+            summary = "Экспорт расписания и событий в файл .ics (RFC 5545)",
+            description = "Те же занятия, дедлайны и события, что в календаре текущего пользователя. По умолчанию "
+                    + "от 7 дней назад до 60 дней вперёд; период не длиннее 92 дней. Файл импортируется в Google "
+                    + "Календарь, Outlook или календарь телефона.",
+            responses =
+                    @ApiResponse(
+                            responseCode = "200",
+                            description = "Файл flow-schedule.ics",
+                            content =
+                                    @Content(
+                                            mediaType = "text/calendar",
+                                            schema = @Schema(type = "string", format = "binary"))))
+    ResponseEntity<byte[]> exportIcs(
+            @AuthenticationPrincipal Jwt jwt,
+            @Parameter(description = "Первый день, по умолчанию 7 дней назад")
+                    @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate from,
+            @Parameter(description = "Последний день включительно, по умолчанию через 60 дней")
+                    @RequestParam(required = false)
+                    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+                    LocalDate to) {
+        byte[] body = export.exportIcs(userId(jwt), from, to).getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .contentType(TEXT_CALENDAR)
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(ICS_FILE_NAME)
+                                .build()
+                                .toString())
+                // Personal timetable: browsers and proxies must not keep a copy.
+                .cacheControl(CacheControl.noStore())
+                .body(body);
     }
 
     @PostMapping("/events")

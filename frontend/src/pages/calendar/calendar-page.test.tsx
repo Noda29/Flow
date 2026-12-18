@@ -16,6 +16,7 @@ vi.mock('@/api/generated/calendar/calendar', () => ({
   useDeleteEvent: () => remove,
   getItemsQueryKey: () => ['/api/calendar'],
   getUpcomingQueryKey: () => ['/api/calendar/upcoming'],
+  exportCalendarIcs: vi.fn(),
 }))
 
 describe('calendar helpers', () => {
@@ -52,6 +53,13 @@ describe('CalendarPage', () => {
     renderScreen(<CalendarPage />)
     expect(screen.getByRole('status', { name: 'Загрузка' })).toBeInTheDocument()
     expect(useItems).toHaveBeenLastCalledWith(monthRange(new Date()))
+  })
+
+  it('should_offer_ics_export_next_to_new_event_when_page_opens', () => {
+    items = queryResult({ data: [] })
+    renderScreen(<CalendarPage />)
+    expect(screen.getByRole('button', { name: 'Экспорт в календарь (.ics)' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Новое событие/ })).toBeInTheDocument()
   })
 
   it('should_request_next_month_when_next_is_clicked', () => {
