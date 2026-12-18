@@ -16,4 +16,5 @@ export interface RiskResponse {
   level?: RiskResponseLevel;
   scorer?: RiskResponseScorer;
   scoredAt?: string;
+  reasons?: string[];
 }

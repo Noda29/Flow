@@ -26,9 +26,11 @@ import type {
 import type {
   ActionResponse,
   ExecuteRequest,
+  GetRiskRadarParams,
   PlanParams,
   PlanResponse,
   ReplyResponse,
+  RiskRadarResponse,
   RiskResponse
 } from '../model';
 
@@ -122,7 +124,7 @@ export const useExecute = <TError = ErrorType<unknown>,
       return useMutation(getExecuteMutationOptions(options), queryClient);
     }
     /**
- * @summary Риск сорвать дедлайн по открытым задачам, сначала самые рискованные
+ * @summary Риск сорвать дедлайн по открытым задачам с причинами (до 3), сначала самые рискованные
  */
 export const risks = (
 
@@ -169,7 +171,7 @@ export type RisksQueryResult = NonNullable<Awaited<ReturnType<typeof risks>>>
 export type RisksQueryError = ErrorType<unknown>
 
 
-/** @summary Риск сорвать дедлайн по открытым задачам, сначала самые рискованные */
+/** @summary Риск сорвать дедлайн по открытым задачам с причинами (до 3), сначала самые рискованные */
 export function useRisks<TData = Awaited<ReturnType<typeof risks>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof risks>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -180,7 +182,7 @@ export function useRisks<TData = Awaited<ReturnType<typeof risks>>, TError = Err
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof risks>>, TError> }
-/** @summary Риск сорвать дедлайн по открытым задачам, сначала самые рискованные */
+/** @summary Риск сорвать дедлайн по открытым задачам с причинами (до 3), сначала самые рискованные */
 export function useRisks<TData = Awaited<ReturnType<typeof risks>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof risks>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -191,12 +193,12 @@ export function useRisks<TData = Awaited<ReturnType<typeof risks>>, TError = Err
       >, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof risks>>, TError> }
-/** @summary Риск сорвать дедлайн по открытым задачам, сначала самые рискованные */
+/** @summary Риск сорвать дедлайн по открытым задачам с причинами (до 3), сначала самые рискованные */
 export function useRisks<TData = Awaited<ReturnType<typeof risks>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof risks>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof risks>>, TError> }
-/** @summary Риск сорвать дедлайн по открытым задачам, сначала самые рискованные */
+/** @summary Риск сорвать дедлайн по открытым задачам с причинами (до 3), сначала самые рискованные */
 export function useRisks<TData = Awaited<ReturnType<typeof risks>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof risks>>, TError, TData>>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient
@@ -299,6 +301,100 @@ export function usePlan<TData = Awaited<ReturnType<typeof plan>>, TError = Error
   const queryOptions = getPlanQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof plan>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * @summary Радар рисков: студенты своих групп (куратор) или выбранной/всех групп (админ), сначала CRITICAL, затем ATTENTION и OK
+ */
+export const getRiskRadar = (
+    params?: GetRiskRadarParams,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<RiskRadarResponse>(
+      {url: `/api/assistant/curator/risk-radar`, method: 'GET',
+        params, signal
+    },
+      options);
+    }
+
+
+
+
+export const getGetRiskRadarQueryKey = (params?: GetRiskRadarParams,) => {
+    const queryKey = [
+    `/api/assistant/curator/risk-radar`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getRiskRadar>>, ErrorType<unknown>>;
+    }
+
+
+export const getGetRiskRadarQueryOptions = <TData = Awaited<ReturnType<typeof getRiskRadar>>, TError = ErrorType<unknown>>(params?: GetRiskRadarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskRadar>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRiskRadarQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRiskRadar>>> = ({ signal }) => getRiskRadar(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRiskRadar>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRiskRadar>>, TError> }
+}
+
+export type GetRiskRadarQueryResult = NonNullable<Awaited<ReturnType<typeof getRiskRadar>>>
+export type GetRiskRadarQueryError = ErrorType<unknown>
+
+
+/** @summary Радар рисков: студенты своих групп (куратор) или выбранной/всех групп (админ), сначала CRITICAL, затем ATTENTION и OK */
+export function useGetRiskRadar<TData = Awaited<ReturnType<typeof getRiskRadar>>, TError = ErrorType<unknown>>(
+ params: undefined |  GetRiskRadarParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskRadar>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRiskRadar>>,
+          TError,
+          Awaited<ReturnType<typeof getRiskRadar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRiskRadar>>, TError> }
+/** @summary Радар рисков: студенты своих групп (куратор) или выбранной/всех групп (админ), сначала CRITICAL, затем ATTENTION и OK */
+export function useGetRiskRadar<TData = Awaited<ReturnType<typeof getRiskRadar>>, TError = ErrorType<unknown>>(
+ params?: GetRiskRadarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskRadar>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRiskRadar>>,
+          TError,
+          Awaited<ReturnType<typeof getRiskRadar>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRiskRadar>>, TError> }
+/** @summary Радар рисков: студенты своих групп (куратор) или выбранной/всех групп (админ), сначала CRITICAL, затем ATTENTION и OK */
+export function useGetRiskRadar<TData = Awaited<ReturnType<typeof getRiskRadar>>, TError = ErrorType<unknown>>(
+ params?: GetRiskRadarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskRadar>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRiskRadar>>, TError> }
+/** @summary Радар рисков: студенты своих групп (куратор) или выбранной/всех групп (админ), сначала CRITICAL, затем ATTENTION и OK */
+export function useGetRiskRadar<TData = Awaited<ReturnType<typeof getRiskRadar>>, TError = ErrorType<unknown>>(
+ params?: GetRiskRadarParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRiskRadar>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRiskRadar>>, TError> } {
+
+  const queryOptions = getGetRiskRadarQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getRiskRadar>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

@@ -1,6 +1,7 @@
 package app.flow.assistant.domain;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -21,6 +22,12 @@ public interface RiskScoreRepository {
      */
     List<Long> studentsWithStaleScores(Instant staleBefore);
 
-    /** Open (not done) assignments of the student that have an estimate, highest risk first. */
+    /** Open (not done) assignments with a deadline that have an estimate, highest risk first. */
     List<StoredRisk> openOfStudent(Long studentId);
+
+    /**
+     * Per student: how many open assignments with a deadline are HIGH and the highest stored probability, in one
+     * query. Students without any such estimate are absent from the map.
+     */
+    Map<Long, StudentRiskTotals> totalsOfStudents(Collection<Long> studentIds);
 }

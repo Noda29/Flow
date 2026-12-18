@@ -13,4 +13,5 @@ export interface PlanEntryResponse {
   deadline?: string;
   risk?: PlanEntryResponseRisk;
   fitsBeforeDeadline?: boolean;
+  reasons?: string[];
 }

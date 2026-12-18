@@ -10,8 +10,10 @@ import app.flow.assistant.domain.RiskScore;
 import app.flow.assistant.domain.RiskScoreRepository;
 import app.flow.assistant.domain.ScorerKind;
 import app.flow.assistant.domain.StoredRisk;
+import app.flow.assistant.domain.StudentRiskTotals;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -112,6 +114,23 @@ class RiskStorageIT {
 
         assertThat(scores.studentsWithStaleScores(SCORED_AT)).doesNotContain(anna); // made exactly at the limit
         assertThat(scores.studentsWithStaleScores(SCORED_AT.plusSeconds(1))).contains(anna);
+    }
+
+    @Test
+    void should_countHighAndTakeMaxOverOpenWork_when_totallingStudents() {
+        scores.save(open, RiskScore.of(0.91, ScorerKind.ONNX), SCORED_AT);
+        scores.save(done, RiskScore.of(0.99, ScorerKind.ONNX), SCORED_AT); // done work never counts
+
+        Map<Long, StudentRiskTotals> totals = scores.totalsOfStudents(List.of(anna, -1L));
+
+        assertThat(totals).containsOnlyKeys(anna);
+        assertThat(totals.get(anna)).isEqualTo(new StudentRiskTotals(1, 0.91));
+        assertThat(scores.totalsOfStudents(List.of())).isEmpty();
+
+        // Removing the deadline from a task excludes its leftover estimate from both queries.
+        jdbc.sql("update tasks set deadline = null where title = 'Эссе'").update();
+        assertThat(scores.totalsOfStudents(List.of(anna))).isEmpty();
+        assertThat(scores.openOfStudent(anna)).isEmpty();
     }
 
     private long id(String sql) {

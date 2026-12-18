@@ -5,16 +5,24 @@ import '../../../core/theme/app_colors.dart';
 import '../application/assistant_providers.dart';
 import 'widgets/commands_card.dart';
 import 'widgets/plan_card.dart';
+import 'widgets/risk_radar_view.dart';
 import 'widgets/risks_card.dart';
 
-/// «Помощник Флоу» (students only): ML risk of missing deadlines,
-/// a day-by-day study plan and the assistant's commands.
-/// Each card loads on its own and has its own loading / empty / error state.
+/// «Помощник Флоу». Students: ML risk of missing deadlines with its reasons,
+/// a day-by-day study plan and the assistant's commands; each card loads on
+/// its own and has its own loading / empty / error state.
+/// Curators and administrators: the «Радар рисков» of their students.
 class AssistantScreen extends ConsumerWidget {
   const AssistantScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (seesRiskRadar(ref.watch(assistantRoleProvider))) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Радар рисков')),
+        body: const RiskRadarView(),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: const Text('Помощник Флоу')),
       body: RefreshIndicator(

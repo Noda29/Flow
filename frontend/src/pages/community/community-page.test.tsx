@@ -1,4 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, useLocation } from 'react-router'
 import type { ChatResponse, MessageResponse } from '@/api/generated/model'
 import { mutationResult, queryResult, renderScreen } from '@/test/render'
 import { CommunityPage, MESSAGES_POLL_MS } from './community-page'
@@ -20,6 +22,34 @@ vi.mock('@/api/generated/community/community', () => ({
 
 describe('CommunityPage', () => {
   beforeEach(() => send.mutate.mockClear())
+
+  it('should_open_chat_from_navigation_state_clear_it_and_allow_switching', () => {
+    chats = queryResult({
+      data: [
+        { id: 9, kind: 'DIRECT', title: 'Бека' },
+        { id: 2, kind: 'GROUP', title: 'D-23-2' },
+      ],
+    })
+    messages = queryResult({ data: [] })
+    let latestState: unknown = 'unset'
+    function LocationProbe() {
+      latestState = useLocation().state
+      return null
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[{ pathname: '/community', state: { chatId: 9 } }]}>
+          <LocationProbe />
+          <CommunityPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(useMessages).toHaveBeenLastCalledWith(9, expect.anything(), expect.anything())
+    expect(latestState).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /D-23-2/ }))
+    expect(useMessages).toHaveBeenLastCalledWith(2, expect.anything(), expect.anything())
+  })
 
   it('should_show_skeleton_when_chats_are_loading', () => {
     chats = queryResult({ isPending: true })

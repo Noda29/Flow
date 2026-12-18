@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Send, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import type { ChatResponse, MessageResponse } from '@/api/generated/model'
 import {
   getChatsQueryKey,
@@ -26,7 +27,17 @@ const MESSAGES_PARAMS = { limit: 100 }
 
 /** docs/design/community.jpg — «Сообщество»: chats on the left, the open conversation on the right. */
 export function CommunityPage() {
-  const [chatId, setChatId] = useState<number | null>(null)
+  // «Написать в чат» on the risk radar opens a direct chat and comes here with its id.
+  // Clear history.state after reading it so F5 does not reopen the old chat after switching.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const initialChatId = (location.state as { chatId?: number } | null)?.chatId
+  const [chatId, setChatId] = useState<number | null>(() => initialChatId ?? null)
+  useEffect(() => {
+    if (initialChatId !== undefined) {
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [initialChatId, location.pathname, navigate])
   // Chats are polled too, so unread badges of other chats stay current.
   const query = useChats({ query: { refetchInterval: MESSAGES_POLL_MS } })
 

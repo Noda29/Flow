@@ -51,6 +51,7 @@ class Risk {
     this.deadline,
     this.scorer,
     this.scoredAt,
+    this.reasons = const [],
   });
 
   final int assignmentId;
@@ -63,6 +64,10 @@ class Risk {
   final DateTime? deadline;
   final RiskScorer? scorer;
   final DateTime? scoredAt;
+
+  /// Why the task is risky: up to three short Russian phrases from the
+  /// server, the most important first (empty for a calm task).
+  final List<String> reasons;
 
   /// [probability] in whole percent, clamped to 0..100. NaN (`round()` would
   /// throw on it) counts as 0; ±infinity is clamped like any other value.
@@ -81,6 +86,7 @@ class Risk {
     deadline: _parseInstant(json['deadline']),
     scorer: RiskScorer.tryParse(json['scorer'] as String?),
     scoredAt: _parseInstant(json['scoredAt']),
+    reasons: parseReasons(json['reasons']),
   );
 
   Map<String, dynamic> toJson() => {
@@ -92,8 +98,14 @@ class Risk {
     'level': level.code,
     'scorer': scorer?.code,
     'scoredAt': scoredAt?.toUtc().toIso8601String(),
+    'reasons': reasons,
   };
 }
+
+/// `reasons: string[]` of risk and plan DTOs; anything else gives an empty list.
+List<String> parseReasons(Object? value) => value is List
+    ? value.whereType<String>().toList(growable: false)
+    : const [];
 
 /// ISO-8601 instant (UTC on the wire) shown in local time.
 DateTime? _parseInstant(Object? value) =>

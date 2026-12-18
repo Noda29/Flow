@@ -38,6 +38,17 @@ public class UserQueryService {
         return users.findStudentIdsOfGroup(groupId);
     }
 
+    /** Batch lookup of all students in the given groups (one query); empty input skips the database. */
+    @Transactional(readOnly = true)
+    public List<UserView> findStudentsByGroupIds(Collection<Long> groupIds) {
+        if (groupIds.isEmpty()) {
+            return List.of();
+        }
+        return users.findStudentsByGroupIdIn(groupIds).stream()
+                .map(UserView::of)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public boolean hasStudentsInGroup(Long groupId) {
         return users.existsStudentInGroup(groupId);

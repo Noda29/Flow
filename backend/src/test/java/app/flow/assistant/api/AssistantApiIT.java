@@ -1,6 +1,7 @@
 package app.flow.assistant.api;
 
 import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -79,7 +80,10 @@ class AssistantApiIT {
         as(student, get("/api/assistant/risks"), null)
                 .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].title").value("Срочное эссе"))
-                .andExpect(jsonPath("$[0].scorer").value(anyOf(is("ONNX"), is("RULE_BASED"))));
+                .andExpect(jsonPath("$[0].scorer").value(anyOf(is("ONNX"), is("RULE_BASED"))))
+                // 10 hours left and not started; the 20-day project gives no reason at all.
+                .andExpect(jsonPath("$[0].reasons", contains("До дедлайна менее 24 ч", "Задача ещё не взята в работу")))
+                .andExpect(jsonPath("$[1].reasons", hasSize(0)));
 
         as(student, post("/api/assistant/actions/show-risks"), null)
                 .andExpect(jsonPath("$.items", hasSize(2)))
@@ -93,7 +97,8 @@ class AssistantApiIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.mode").value("EARLIEST_DEADLINE"))
                 .andExpect(jsonPath("$.days", hasSize(2)))
-                .andExpect(jsonPath("$.days[0].entries[0].title").value("Срочное эссе"));
+                .andExpect(jsonPath("$.days[0].entries[0].title").value("Срочное эссе"))
+                .andExpect(jsonPath("$.days[0].entries[0].reasons[0]").value("До дедлайна менее 24 ч"));
     }
 
     @Test

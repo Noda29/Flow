@@ -4,6 +4,8 @@ import app.flow.assistant.application.AssistantAction;
 import app.flow.assistant.application.AssistantReply;
 import app.flow.assistant.application.AssistantRequest;
 import app.flow.assistant.application.AssistantService;
+import app.flow.assistant.application.ExplainedPlan;
+import app.flow.assistant.application.ExplainedRisk;
 import app.flow.assistant.application.ReplyItem;
 import app.flow.assistant.domain.PlanEntry;
 import app.flow.assistant.domain.PlannedDay;
@@ -86,8 +88,10 @@ class AssistantController {
             double probability,
             RiskLevel level,
             ScorerKind scorer,
-            Instant scoredAt) {
-        static RiskResponse from(StoredRisk r) {
+            Instant scoredAt,
+            List<String> reasons) {
+        static RiskResponse from(ExplainedRisk e) {
+            StoredRisk r = e.risk();
             return new RiskResponse(
                     r.assignmentId(),
                     r.taskId(),
@@ -96,7 +100,8 @@ class AssistantController {
                     r.score().probability(),
                     r.score().level(),
                     r.score().scorer(),
-                    r.scoredAt());
+                    r.scoredAt(),
+                    e.reasons());
         }
     }
 
@@ -106,26 +111,41 @@ class AssistantController {
             String title,
             Instant deadline,
             RiskLevel risk,
-            boolean fitsBeforeDeadline) {
-        static PlanEntryResponse from(PlanEntry e) {
+            boolean fitsBeforeDeadline,
+            List<String> reasons) {
+        static PlanEntryResponse from(PlanEntry e, ExplainedPlan explained) {
             return new PlanEntryResponse(
-                    e.assignmentId(), e.taskId(), e.title(), e.deadline(), e.risk(), e.fitsBeforeDeadline());
+                    e.assignmentId(),
+                    e.taskId(),
+                    e.title(),
+                    e.deadline(),
+                    e.risk(),
+                    e.fitsBeforeDeadline(),
+                    explained.reasonsOf(e.assignmentId()));
         }
     }
 
     record PlannedDayResponse(LocalDate day, List<PlanEntryResponse> entries) {
-        static PlannedDayResponse from(PlannedDay d) {
+        static PlannedDayResponse from(PlannedDay d, ExplainedPlan explained) {
             return new PlannedDayResponse(
-                    d.day(), d.entries().stream().map(PlanEntryResponse::from).toList());
+                    d.day(),
+                    d.entries().stream()
+                            .map(e -> PlanEntryResponse.from(e, explained))
+                            .toList());
         }
     }
 
     record PlanResponse(PlanningMode mode, List<PlannedDayResponse> days, List<PlanEntryResponse> unplanned) {
-        static PlanResponse from(StudyPlan p) {
+        static PlanResponse from(ExplainedPlan explained) {
+            StudyPlan p = explained.plan();
             return new PlanResponse(
                     p.mode(),
-                    p.days().stream().map(PlannedDayResponse::from).toList(),
-                    p.unplanned().stream().map(PlanEntryResponse::from).toList());
+                    p.days().stream()
+                            .map(d -> PlannedDayResponse.from(d, explained))
+                            .toList(),
+                    p.unplanned().stream()
+                            .map(e -> PlanEntryResponse.from(e, explained))
+                            .toList());
         }
     }
 
@@ -146,9 +166,11 @@ class AssistantController {
     }
 
     @GetMapping("/risks")
-    @Operation(summary = "Риск сорвать дедлайн по открытым задачам, сначала самые рискованные")
+    @Operation(summary = "Риск сорвать дедлайн по открытым задачам с причинами (до 3), сначала самые рискованные")
     List<RiskResponse> risks(@AuthenticationPrincipal Jwt jwt) {
-        return service.risks(userId(jwt)).stream().map(RiskResponse::from).toList();
+        return service.explainedRisks(userId(jwt)).stream()
+                .map(RiskResponse::from)
+                .toList();
     }
 
     @GetMapping("/plan")
@@ -158,7 +180,7 @@ class AssistantController {
             @RequestParam(defaultValue = "HIGHEST_RISK") PlanningMode mode,
             @RequestParam(defaultValue = "7") @Min(1) @Max(31) int days,
             @RequestParam(defaultValue = "2") @Min(1) @Max(10) int perDay) {
-        return PlanResponse.from(service.plan(userId(jwt), mode, days, perDay));
+        return PlanResponse.from(service.explainedPlan(userId(jwt), mode, days, perDay));
     }
 
     private static Long userId(Jwt jwt) {

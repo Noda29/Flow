@@ -30,4 +30,11 @@ describe('roles', () => {
     expect(canAccess('TEACHER', 'tasksAuthored')).toBe(true)
     expect(canAccess('CURATOR', 'tasksMy')).toBe(false)
   })
+
+  it('should_open_risk_radar_only_to_curator_and_admin_when_checking_staff_views', () => {
+    expect(canAccess('CURATOR', 'riskRadar')).toBe(true)
+    expect(canAccess('ADMIN', 'riskRadar')).toBe(true)
+    expect(canAccess('STUDENT', 'riskRadar')).toBe(false)
+    expect(canAccess('TEACHER', 'riskRadar')).toBe(false)
+  })
 })

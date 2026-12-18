@@ -9,6 +9,7 @@ import '../../application/assistant_providers.dart';
 import '../../data/models/study_plan.dart';
 import 'assistant_widgets.dart';
 import 'fresh_state_view.dart';
+import 'reason_chips.dart';
 
 /// «План учёбы»: order (by risk / by deadline), number of days and tasks
 /// per day; any change reloads `GET /api/assistant/plan`.
@@ -188,6 +189,10 @@ class _EntryRow extends StatelessWidget {
           if (badges.isNotEmpty) ...[
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: badges),
+          ],
+          if (entry.reasons.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            ReasonChips(entry.reasons),
           ],
         ],
       ),

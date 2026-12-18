@@ -1,8 +1,10 @@
 package app.flow.identity.infra;
 
 import app.flow.identity.domain.Role;
+import app.flow.identity.domain.Student;
 import app.flow.identity.domain.User;
 import app.flow.identity.domain.UserRepository;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -37,4 +39,8 @@ interface JpaUserRepository extends JpaRepository<User, Long>, UserRepository {
     @Override
     @Query("select s.id from Student s where s.groupId = :groupId order by s.id")
     List<Long> findStudentIdsOfGroup(@Param("groupId") Long groupId);
+
+    @Override
+    @Query("select s from Student s where s.groupId in :groupIds order by s.id")
+    List<Student> findStudentsByGroupIdIn(@Param("groupIds") Collection<Long> groupIds);
 }
