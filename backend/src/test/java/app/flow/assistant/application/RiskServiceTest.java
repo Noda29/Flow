@@ -27,8 +27,8 @@ import org.junit.jupiter.api.Test;
 class RiskServiceTest {
 
     private static final Instant NOW = Instant.parse("2026-12-11T09:00:00Z");
-    private static final RiskFeatures OPEN = new RiskFeatures(1L, 7, 48, 1, 5, 0, 1, 1, 0, 0, 1);
-    private static final RiskFeatures DONE = new RiskFeatures(2L, 7, 48, 3, 5, 0, 1, 1, 0, 0, 1);
+    private static final RiskFeatures OPEN = new RiskFeatures(1L, 7, 48, 1, 5, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1);
+    private static final RiskFeatures DONE = new RiskFeatures(2L, 7, 48, 3, 5, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1);
 
     private final RiskFeatureSource features = mock(RiskFeatureSource.class);
     private final RiskScoreRepository scores = mock(RiskScoreRepository.class);
@@ -52,7 +52,7 @@ class RiskServiceTest {
 
     @Test
     void should_announceHighRiskOnlyOnce_when_levelReachesHigh() {
-        RiskFeatures second = new RiskFeatures(3L, 7, 48, 1, 5, 0, 1, 1, 0, 0, 1);
+        RiskFeatures second = new RiskFeatures(3L, 7, 48, 1, 5, 0, 1, 1, 0, 0, 1, 1, 0, 0, 0, 1);
         when(features.ofStudent(7L)).thenReturn(List.of(OPEN, second));
         when(scorer.score(any())).thenReturn(RiskScore.of(0.9, ScorerKind.RULE_BASED));
         when(scores.levelsOfStudent(7L)).thenReturn(Map.of(1L, RiskLevel.MEDIUM, 3L, RiskLevel.HIGH));

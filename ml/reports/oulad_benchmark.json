@@ -1,0 +1,129 @@
+{
+  "dataset": {
+    "name": "OULAD (Open University Learning Analytics Dataset)",
+    "source": "https://analyse.kmi.open.ac.uk/open_dataset",
+    "citation": "Kuzilek J., Hlosta M., Zdrahal Z. (2017). Scientific Data 4, 170171.",
+    "licence": "CC BY 4.0",
+    "synthetic": false,
+    "rows": 215511,
+    "missed_rate": 0.4598,
+    "split": "train: presentations before 2014J; test: 2014J",
+    "random_seed": 42
+  },
+  "unavailable_flow_features": [
+    "hours_left",
+    "status_rank",
+    "hours_in_status",
+    "is_group",
+    "is_graded",
+    "rework_count",
+    "lessons_until_deadline"
+  ],
+  "note": "Same model classes and hyperparameters as ml/train.py, trained on the FLOW features OULAD provides. Validates the pipeline on real students; the production risk.onnx is trained on calibrated synthetic data with all 15 features.",
+  "feature_sets": {
+    "strict": {
+      "features": [
+        "days_given",
+        "weight",
+        "parallel_load",
+        "past_late_ratio",
+        "past_score_ratio",
+        "course_past_score_ratio"
+      ],
+      "rows_train": 155404,
+      "rows_test": 60107,
+      "missed_rate_test": 0.3811,
+      "brier_score_constant_baseline": 0.2478,
+      "models": {
+        "LogisticRegression": {
+          "roc_auc": 0.7969,
+          "f1": 0.6487,
+          "precision": 0.6503,
+          "recall": 0.6471,
+          "brier_score": 0.1766
+        },
+        "RandomForestClassifier": {
+          "roc_auc": 0.8627,
+          "f1": 0.7439,
+          "precision": 0.7651,
+          "recall": 0.7239,
+          "brier_score": 0.1363
+        },
+        "GradientBoostingClassifier": {
+          "roc_auc": 0.8569,
+          "f1": 0.7393,
+          "precision": 0.7542,
+          "recall": 0.7249,
+          "brier_score": 0.1407
+        }
+      }
+    },
+    "strict_plus_engagement_proxy": {
+      "features": [
+        "days_given",
+        "weight",
+        "parallel_load",
+        "past_late_ratio",
+        "past_score_ratio",
+        "course_past_score_ratio",
+        "attendance_rate_30d",
+        "recent_absent_count"
+      ],
+      "rows_train": 155404,
+      "rows_test": 60107,
+      "missed_rate_test": 0.3811,
+      "brier_score_constant_baseline": 0.2478,
+      "models": {
+        "LogisticRegression": {
+          "roc_auc": 0.8264,
+          "f1": 0.6917,
+          "precision": 0.6855,
+          "recall": 0.6981,
+          "brier_score": 0.1658
+        },
+        "RandomForestClassifier": {
+          "roc_auc": 0.9068,
+          "f1": 0.8027,
+          "precision": 0.8371,
+          "recall": 0.771,
+          "brier_score": 0.1105
+        },
+        "GradientBoostingClassifier": {
+          "roc_auc": 0.9062,
+          "f1": 0.797,
+          "precision": 0.8248,
+          "recall": 0.771,
+          "brier_score": 0.1115
+        }
+      }
+    }
+  },
+  "calibration": {
+    "scope": "TMA, students who never withdrew, history within the same module presentation",
+    "rows": 110409,
+    "missed_rate": 0.3252,
+    "past_late_mean": 0.2421,
+    "past_late_zero_share": 0.6282,
+    "past_score_beta": {
+      "alpha": 4.637,
+      "beta": 1.621,
+      "mean": 0.741
+    },
+    "miss_rate_by_past_late_bin": [
+      0.1678,
+      0.3775,
+      0.5557,
+      0.793,
+      0.8739
+    ],
+    "tma_weight_share": {
+      "1.0": 0.3396,
+      "1.5": 0.0566,
+      "2.0": 0.3396,
+      "2.5": 0.1415,
+      "3.0": 0.1038,
+      "3.5": 0.0189
+    },
+    "engagement_odds_ratio": 6.605
+  }
+}

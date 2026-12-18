@@ -414,7 +414,7 @@ flowchart TB
         T1[(tasks)]
         T2[(task_assignments)]
         T3[(task_status_history<br/>written by trigger)]
-        V[v_task_features<br/>10 features + label]
+        V[v_task_features<br/>15 features + label]
         RS[(task_risk_scores)]
         T1 --> V
         T2 --> V
@@ -458,27 +458,31 @@ flowchart TB
 ### 3.2. Шаги пайплайна
 
 1. **Данные в PostgreSQL.** Задачи, назначения и история статусов (её пишет только триггер V5, поэтому она полна).
-2. **`v_task_features` (V7)** превращает их в строку на каждое назначение: 10 признаков
+2. **`v_task_features` (V7, v2 с V22)** превращает их в строку на каждое назначение: 15 признаков
    (`days_given`, `hours_left`, `status_rank`, `hours_in_status`, `is_group`, `is_graded`, `weight`,
-   `parallel_load`, `past_late_ratio`, `past_score_ratio`) и метку `missed_deadline`. Исторические признаки берут
-   только прошлые дедлайны (`o.deadline < least(b.deadline, now())`), чтобы не было утечки будущего. Подробно в
+   `parallel_load`, `past_late_ratio`, `past_score_ratio`, `attendance_rate_30d`, `recent_absent_count`,
+   `rework_count`, `lessons_until_deadline`, `course_past_score_ratio`) и метку `missed_deadline`. Исторические
+   признаки смотрят только до среза `least(b.deadline, now())`, чтобы не было утечки будущего. Подробно в
    [db.md, раздел 3.4](db.md#34-представления-и-нативная-аналитика).
 3. **Контракт признаков** зафиксирован в трёх местах, и все три проверяются:
-   - `ml/features.json`: `train.py` требует ровно 10 признаков и сверяет с ними колонки CSV;
+   - `ml/features.json`: `train.py` сверяет с ним колонки CSV, ширина входа ONNX берётся из его длины;
    - `assistant/domain/RiskFeatures.NAMES`: `JdbcRiskFeatureSource` строит `SELECT` из этого списка;
    - колонки `v_task_features`: тест `RiskFeaturesContractIT` сверяет имена, порядок и тип `double precision`.
-4. **`ml/generate.py`**: синтетический датасет. 4500 строк, `RANDOM_SEED = 42`, пять профилей студентов
+4. **`ml/generate.py`**: синтетический датасет. 6000 строк, `RANDOM_SEED = 42`, пять профилей студентов
    (`disciplined` 25%, `average` 30%, `procrastinator` 20%, `overloaded` 15%, `newcomer` 10%). Метка сэмплируется
-   из логистической функции от признаков с шумом. У новичков `past_late_ratio = 0`, `past_score_ratio = 1`, как
-   `coalesce` в представлении. Доля просрочек: 27,82%.
-5. **`ml/train.py`**: стратифицированное деление 80/20 (3600 / 900), 5-кратная стратифицированная кросс-валидация,
-   три кандидата в `sklearn.Pipeline`, победитель по `test.roc_auc`.
+   из логистической функции от признаков с шумом. Базовые распределения (`past_late_ratio`, `past_score_ratio`,
+   `weight`, доля просрочек, связь вовлечённости с просрочкой) откалиброваны по реальному датасету OULAD
+   (CC BY 4.0). У новичков значения по умолчанию, как `coalesce` в представлении. Доля просрочек: 32,18%
+   (OULAD: 32,5%).
+5. **`ml/train.py`**: стратифицированное деление 80/20 (4800 / 1200), 5-кратная стратифицированная кросс-валидация,
+   три кандидата в `sklearn.Pipeline`, победитель по `test.roc_auc` (при разнице меньше 0.002 выбирается меньший
+   Brier score).
 6. **Экспорт в ONNX**: `skl2onnx` с `options = {id(clf): {"zipmap": False}}`, поэтому вероятности приходят тензором
-   `float32 [n, 2]`, а не списком словарей. Вход `float_input [None, 10]`, выход переименован в
+   `float32 [n, 2]`, а не списком словарей. Вход `float_input [None, 15]`, выход переименован в
    `output_probability` (это имя ждёт `application.yml`: `flow.risk.probability-output`). Файл:
    `backend/src/main/resources/models/risk.onnx`. Сам `train.py` проверяет паритет scikit-learn и onnxruntime
    с допуском `1e-5` (батчем и по одной строке, как в Java).
-7. **Golden-файл** `ml/golden/golden.json`: 18 случаев (10 вручную подобранных граничных сценариев + 8 строк по
+7. **Golden-файл** `ml/golden/golden.json`: 20 случаев (12 вручную подобранных граничных сценариев + 8 строк по
    квантилям вероятности из теста) с эталонной вероятностью из Python.
 8. **Инференс в Java**: `RiskRecalculationListener` (после коммита) → `RiskService.recalculateForStudent` →
    `JdbcRiskFeatureSource` читает `v_task_features` → `FallbackRiskScorer` → `OnnxRiskScorer` (или правила) →
@@ -494,13 +498,18 @@ Python в продакшене не используется: Java загруж�
 
 | Модель | CV ROC-AUC (5 фолдов) | Test ROC-AUC | F1 | Precision | Recall | Brier |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `LogisticRegression` (+ `StandardScaler`) | 0.9314 ± 0.0081 | 0.9397 | 0.8025 | 0.8263 | 0.7800 | 0.0819 |
-| `RandomForestClassifier` (200 деревьев, глубина 10) | 0.9342 ± 0.0079 | 0.9431 | 0.7851 | 0.8689 | 0.7160 | 0.0810 |
-| **`GradientBoostingClassifier`** (150 деревьев, lr 0.05) | **0.9377 ± 0.0088** | **0.9485** | **0.8034** | 0.8520 | 0.7600 | **0.0759** |
+| `LogisticRegression` (+ `StandardScaler`) | 0.9481 ± 0.0068 | 0.9421 | 0.8129 | 0.8459 | 0.7824 | 0.0846 |
+| `RandomForestClassifier` (200 деревьев, глубина 10) | 0.9550 ± 0.0054 | 0.9505 | 0.8199 | 0.8810 | 0.7668 | 0.0817 |
+| **`GradientBoostingClassifier`** (150 деревьев, lr 0.05) | **0.9585 ± 0.0056** | **0.9588** | **0.8394** | 0.8761 | **0.8057** | **0.0719** |
 
-Победитель: `GradientBoostingClassifier`. Расхождение ONNX и scikit-learn: `1.11e-07` (батч), `1.01e-07` (по строке).
-Самые важные признаки (`ml/reports/feature_importance.json`): `hours_left` (0.72), `status_rank` (0.12),
-`past_late_ratio` (0.08).
+Победитель: `GradientBoostingClassifier`. Расхождение ONNX и scikit-learn: `1.19e-07` (батч), `6.56e-08` (по строке).
+Самые важные признаки (`ml/reports/feature_importance.json`): `hours_left` (0.52), `past_late_ratio` (0.24),
+`status_rank` (0.13), `attendance_rate_30d` (0.03).
+
+**Проверка на реальных данных** (`ml/benchmark_oulad.py`, `ml/reports/oulad_benchmark.json`): те же модели на
+реальном OULAD (обучение на семестрах до 2014J, тест на 2014J, 60 107 строк) по пересекающимся признакам дают
+ROC-AUC 0.86 (6 строгих аналогов) и 0.91 (плюс прокси вовлечённости по активности в VLE); Brier 0.14 / 0.11 против
+0.25 у константы.
 
 ### 3.4. Честные оговорки (сказать комиссии самим)
 
@@ -508,7 +517,7 @@ Python в продакшене не используется: Java загруж�
   не использовались. Метрики доказывают, что пайплайн работает от начала до конца, но не качество на реальном
   колледже.
 - `train.py` читает CSV из `generate.py`, а не саму `v_task_features`. Генератор повторяет контракт представления
-  (те же 10 колонок в том же порядке, те же значения по умолчанию), и это проверяется кодом. При появлении реальных
+  (те же 15 колонок в том же порядке, те же значения по умолчанию), и это проверяется кодом. При появлении реальных
   данных выгрузка из представления заменит CSV без изменений в Java.
 - Высокий ROC-AUC отчасти объясняется устройством генератора: для завершённых работ метка почти однозначно
   определяется знаком `hours_left`. Поэтому `hours_left` и доминирует в важности признаков.

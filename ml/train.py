@@ -32,6 +32,9 @@ RANDOM_SEED = 42
 TEST_SIZE = 0.20
 CV_FOLDS = 5
 PARITY_TOLERANCE = 1e-5
+# Winner: best test ROC-AUC; models within this distance of the best AUC are compared by Brier score instead
+# (better-calibrated probabilities matter for the LOW / MEDIUM / HIGH thresholds in the UI).
+AUC_TIE_TOLERANCE = 0.002
 INPUT_NAME = "float_input"
 PROBABILITY_OUTPUT = "output_probability"
 
@@ -47,9 +50,14 @@ MODEL_PATH = REPO_ROOT / "backend" / "src" / "main" / "resources" / "models" / "
 
 
 def load_features() -> list[str]:
+    """Feature names in contract order. The count is not hard-coded: features.json is the contract (v2 has 15), and
+    load_dataset() checks the CSV against it, while the ONNX input width is taken from len(features)."""
     features: list[str] = json.loads(FEATURES_PATH.read_text(encoding="utf-8"))
-    if len(features) != 10:
-        raise ValueError(f"Expected 10 features in {FEATURES_PATH}, got {len(features)}")
+    if not features or not all(isinstance(name, str) and name for name in features):
+        raise ValueError(f"{FEATURES_PATH} must be a non-empty list of feature names")
+    duplicates = sorted({name for name in features if features.count(name) > 1})
+    if duplicates:
+        raise ValueError(f"Duplicate features in {FEATURES_PATH}: {duplicates}")
     return features
 
 
@@ -301,29 +309,33 @@ def compute_feature_importance(
 
 
 def build_golden_cases(pipeline: Pipeline, X_test: np.ndarray) -> list[dict[str, Any]]:
-    # Curated edge cases covering LOW, MEDIUM, HIGH, newcomer, DONE, and overdue scenarios
+    # Curated edge cases covering LOW, MEDIUM, HIGH, newcomer, DONE, overdue and v2-only scenarios
     # in strict ml/features.json order.
     curated_rows: list[list[float]] = [
-        # 1. Disciplined student, plenty of time, already IN_PROGRESS (clear LOW)
-        [14.0, 260.0, 1.0, 10.0, 0.0, 1.0, 1.0, 1.0, 0.02, 0.96],
+        # 1. Disciplined student, plenty of time, already IN_PROGRESS, attends everything (clear LOW)
+        [14.0, 260.0, 1.0, 10.0, 0.0, 1.0, 1.0, 1.0, 0.02, 0.96, 0.97, 0.0, 0.0, 24.0, 0.95],
         # 2. Submitted task well ahead of deadline (clear LOW)
-        [10.0, 96.0, 2.0, 6.0, 0.0, 1.0, 2.0, 2.0, 0.05, 0.90],
+        [10.0, 96.0, 2.0, 6.0, 0.0, 1.0, 2.0, 2.0, 0.05, 0.90, 0.92, 1.0, 0.0, 9.0, 0.88],
         # 3. Completed on time (DONE with positive hours_left -> clear LOW)
-        [7.0, 36.0, 3.0, 4.0, 0.0, 1.0, 1.5, 2.0, 0.10, 0.85],
-        # 4. Newcomer without history (past_late_ratio=0, past_score_ratio=1), comfortable window
-        [12.0, 144.0, 1.0, 18.0, 0.0, 1.0, 1.5, 3.0, 0.0, 1.0],
+        [7.0, 36.0, 3.0, 4.0, 0.0, 1.0, 1.5, 2.0, 0.10, 0.85, 0.90, 1.0, 0.0, 3.0, 0.85],
+        # 4. Newcomer without history or marks (view defaults: 0 / 1 / 1 / 0 / 0 / 1), comfortable window
+        [12.0, 144.0, 1.0, 18.0, 0.0, 1.0, 1.5, 3.0, 0.0, 1.0, 1.0, 0.0, 0.0, 13.0, 1.0],
         # 5. Newcomer without history, stuck in TODO close to deadline (borderline/MEDIUM)
-        [7.0, 24.0, 0.0, 120.0, 0.0, 1.0, 2.0, 5.0, 0.0, 1.0],
+        [7.0, 24.0, 0.0, 120.0, 0.0, 1.0, 2.0, 5.0, 0.0, 1.0, 1.0, 0.0, 0.0, 2.0, 1.0],
         # 6. Average student, personal ungraded task, moderate urgency (borderline)
-        [5.0, 30.0, 1.0, 24.0, 0.0, 0.0, 1.0, 3.0, 0.22, 0.72],
+        [5.0, 30.0, 1.0, 24.0, 0.0, 0.0, 1.0, 3.0, 0.22, 0.72, 0.85, 2.0, 0.0, 3.0, 0.72],
         # 7. Overloaded exam week, heavy group task in TODO (MEDIUM/HIGH)
-        [10.0, 40.0, 0.0, 150.0, 1.0, 1.0, 4.0, 10.0, 0.30, 0.70],
-        # 8. Procrastinator, 6 hours left, still TODO (clear HIGH)
-        [14.0, 6.0, 0.0, 300.0, 1.0, 1.0, 3.0, 6.0, 0.72, 0.45],
+        [10.0, 40.0, 0.0, 150.0, 1.0, 1.0, 3.0, 10.0, 0.30, 0.70, 0.80, 2.0, 0.0, 6.0, 0.66],
+        # 8. Procrastinator, 6 hours left, still TODO, skips lessons (clear HIGH)
+        [14.0, 6.0, 0.0, 300.0, 1.0, 1.0, 3.0, 6.0, 0.72, 0.45, 0.55, 5.0, 0.0, 1.0, 0.40],
         # 9. Open task already overdue by 18 hours (clear HIGH)
-        [7.0, -18.0, 1.0, 72.0, 0.0, 1.0, 2.0, 5.0, 0.55, 0.58],
+        [7.0, -18.0, 1.0, 72.0, 0.0, 1.0, 2.0, 5.0, 0.55, 0.58, 0.70, 3.0, 1.0, 0.0, 0.55],
         # 10. Completed after deadline (DONE with negative hours_left -> clear HIGH)
-        [10.0, -12.0, 3.0, 8.0, 0.0, 1.0, 2.0, 4.0, 0.40, 0.65],
+        [10.0, -12.0, 3.0, 8.0, 0.0, 1.0, 2.0, 4.0, 0.40, 0.65, 0.75, 2.0, 1.0, 0.0, 0.62],
+        # 11. Good history, but stopped attending and the work came back twice (v2 signals only)
+        [12.0, 60.0, 1.0, 30.0, 0.0, 1.0, 2.0, 2.0, 0.05, 0.85, 0.45, 6.0, 2.0, 5.0, 0.80],
+        # 12. Strong overall, weak in this course, dense timetable before the deadline
+        [9.0, 48.0, 1.0, 20.0, 0.0, 1.0, 2.5, 3.0, 0.10, 0.88, 0.90, 1.0, 0.0, 9.0, 0.45],
     ]
 
     # Add 8 stratified quantile rows from X_test to cover the full probability curve.
@@ -357,6 +369,13 @@ def build_golden_cases(pipeline: Pipeline, X_test: np.ndarray) -> list[dict[str,
     return golden
 
 
+def select_winner(results: dict[str, dict[str, Any]]) -> str:
+    """Best test ROC-AUC; near-ties (within AUC_TIE_TOLERANCE) are broken by the lower test Brier score."""
+    best_auc = max(m["test"]["roc_auc"] for m in results.values())
+    contenders = [name for name, m in results.items() if best_auc - m["test"]["roc_auc"] <= AUC_TIE_TOLERANCE]
+    return min(contenders, key=lambda name: (results[name]["test"]["brier_score"], -results[name]["test"]["roc_auc"]))
+
+
 def print_metrics_table(results: dict[str, dict[str, Any]], winner: str) -> None:
     header = (
         f"{'Model':<28} {'CV AUC':>8} {'Test AUC':>9} {'F1':>7} "
@@ -372,7 +391,7 @@ def print_metrics_table(results: dict[str, dict[str, Any]], winner: str) -> None
             f"{name + mark:<28} {cv_auc:>8.4f} {t['roc_auc']:>9.4f} {t['f1']:>7.4f} "
             f"{t['precision']:>7.4f} {t['recall']:>7.4f} {t['brier_score']:>7.4f}"
         )
-    print("* winner by test ROC-AUC")
+    print(f"* winner by test ROC-AUC (ties within {AUC_TIE_TOLERANCE} broken by Brier score)")
 
 
 def main() -> None:
@@ -396,7 +415,7 @@ def main() -> None:
         fitted[name] = model
         results[name] = metrics
 
-    winner_name = max(results, key=lambda name: results[name]["test"]["roc_auc"])
+    winner_name = select_winner(results)
     winner_pipeline = fitted[winner_name]
 
     export_to_onnx(winner_pipeline, n_features=len(feature_names))
@@ -413,7 +432,8 @@ def main() -> None:
     metrics_payload = {
         "dataset": {
             "synthetic": True,
-            "note": "Synthetic dataset generated by ml/generate.py matching v_task_features contract.",
+            "note": "Synthetic dataset generated by ml/generate.py matching the v_task_features v2 contract "
+            "(15 features). Base distributions calibrated on OULAD (CC BY 4.0), see ml/README.md.",
             "rows_total": int(len(y)),
             "rows_train": int(len(y_train)),
             "rows_test": int(len(y_test)),
@@ -421,7 +441,8 @@ def main() -> None:
             "random_seed": RANDOM_SEED,
         },
         "features": feature_names,
-        "selection_metric": "test.roc_auc",
+        "selection_metric": "test.roc_auc, ties within AUC_TIE_TOLERANCE broken by test.brier_score",
+        "auc_tie_tolerance": AUC_TIE_TOLERANCE,
         "winner": winner_name,
         "onnx_verification": onnx_check,
         "models": results,

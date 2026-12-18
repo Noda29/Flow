@@ -28,7 +28,7 @@ class JdbcRiskFeatureSource implements RiskFeatureSource {
                     for (int i = 0; i < values.length; i++) {
                         values[i] = rs.getDouble(RiskFeatures.NAMES.get(i));
                     }
-                    return RiskFeatures.of(rs.getLong("assignment_id"), values);
+                    return RiskFeatures.ofRounded(rs.getLong("assignment_id"), values);
                 })
                 .list();
     }

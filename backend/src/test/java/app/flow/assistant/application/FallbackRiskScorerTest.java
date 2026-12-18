@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 class FallbackRiskScorerTest {
 
-    private static final RiskFeatures FEATURES = RiskFeatures.of(1L, new double[10]);
+    private static final RiskFeatures FEATURES = RiskFeatures.of(1L, new double[15]);
     private static final RiskScore FROM_MODEL = RiskScore.of(0.7, ScorerKind.ONNX);
     private static final RiskScore FROM_RULES = RiskScore.of(0.2, ScorerKind.RULE_BASED);
 

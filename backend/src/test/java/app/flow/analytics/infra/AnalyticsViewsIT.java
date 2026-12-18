@@ -27,6 +27,7 @@ class AnalyticsViewsIT {
     private long teacher;
     private long course;
     private long group;
+    private long room;
 
     @Autowired
     AnalyticsViewsIT(JdbcClient jdbc) {
@@ -73,6 +74,11 @@ class AnalyticsViewsIT {
                         "parallel_load",
                         "past_late_ratio",
                         "past_score_ratio",
+                        "attendance_rate_30d",
+                        "recent_absent_count",
+                        "rework_count",
+                        "lessons_until_deadline",
+                        "course_past_score_ratio",
                         "missed_deadline");
     }
 
@@ -93,7 +99,89 @@ class AnalyticsViewsIT {
         assertThat(number(row, "parallel_load")).isZero();
         assertThat(number(row, "past_late_ratio")).isZero();
         assertThat(number(row, "past_score_ratio")).isEqualTo(1.0);
+        assertThat(number(row, "attendance_rate_30d")).isEqualTo(1.0);
+        assertThat(number(row, "recent_absent_count")).isZero();
+        assertThat(number(row, "rework_count")).isZero();
+        assertThat(number(row, "lessons_until_deadline")).isZero();
+        assertThat(number(row, "course_past_score_ratio")).isEqualTo(1.0);
         assertThat(row.get("missed_deadline")).isNull();
+    }
+
+    @Test
+    void should_computeAttendanceBeforeCutoffOnly_when_marksExist() {
+        mark(lesson("now() - interval '2 days'"), anna, "PRESENT");
+        mark(lesson("now() - interval '5 days'"), anna, "LATE");
+        mark(lesson("now() - interval '10 days'"), anna, "ABSENT");
+        mark(lesson("now() - interval '12 days'"), anna, "ABSENT");
+        mark(lesson("now() - interval '20 days'"), anna, "EXCUSED"); // not counted either way
+        mark(lesson("now() - interval '40 days'"), anna, "ABSENT"); // outside the 30-day window
+        mark(lesson("now() - interval '3 days'"), boris, "ABSENT"); // another student
+
+        long open = assign(teacherTask("now() - interval '1 day'", "now() + interval '2 days'", null, "1"), anna);
+        // Deadline 8 days ago: its window is [-38 d, -8 d), so the PRESENT and LATE marks above are its future.
+        long past = assign(teacherTask("now() - interval '15 days'", "now() - interval '8 days'", null, "1"), anna);
+
+        Map<String, Object> openRow = features(open);
+        assertThat(number(openRow, "attendance_rate_30d")).isCloseTo(0.5, within(1e-9)); // 2 of 4
+        assertThat(number(openRow, "recent_absent_count")).isEqualTo(2.0);
+        Map<String, Object> pastRow = features(past);
+        assertThat(number(pastRow, "attendance_rate_30d")).isZero(); // 0 of 2 (ABSENT, ABSENT)
+        assertThat(number(pastRow, "recent_absent_count")).isEqualTo(2.0);
+    }
+
+    @Test
+    void should_countReworkUpToCutoff_when_workSentBack() {
+        long open = assign(teacherTask("now() - interval '3 days'", "now() + interval '2 days'", null, "1"), anna);
+        sendBackTwice(open);
+        long past = assign(teacherTask("now() - interval '5 days'", "now() - interval '1 day'", null, "1"), anna);
+        sendBackTwice(past);
+        // One return happened before the deadline, the other one only now (after it).
+        jdbc.sql("""
+                        update task_status_history set changed_at = now() - interval '2 days'
+                        where id = (select min(id) from task_status_history
+                                    where assignment_id = :id and from_status = 'SUBMITTED' and to_status = 'IN_PROGRESS')""").param("id", past).update();
+
+        assertThat(number(features(open), "rework_count")).isEqualTo(2.0);
+        assertThat(number(features(past), "rework_count")).isEqualTo(1.0);
+    }
+
+    @Test
+    void should_countGroupLessonsUntilDeadline_when_deadlineAhead() {
+        lesson("now() - interval '1 day'"); // already over
+        lesson("now() + interval '1 day'");
+        lesson("now() + interval '1 day 3 hours'");
+        lesson("now() + interval '4 days'"); // after the deadline
+        long otherGroup = id("insert into study_groups (code) values ('D-23-1') returning id");
+        lesson(courseOf(otherGroup, "Математика"), otherGroup, "now() + interval '1 day 6 hours'"); // not Anna's group
+
+        long open = assign(teacherTask("now() - interval '1 day'", "now() + interval '2 days'", null, "1"), anna);
+        long overdue = assign(teacherTask("now() - interval '3 days'", "now() - interval '1 hour'", null, "1"), anna);
+
+        assertThat(number(features(open), "lessons_until_deadline")).isEqualTo(2.0);
+        assertThat(number(features(overdue), "lessons_until_deadline")).isZero();
+    }
+
+    @Test
+    void should_scorePerCourseWithFallback_when_computingCourseHistory() {
+        long databases = courseOf(group, "Базы данных");
+        long english = courseOf(group, "Английский");
+        scored(course, "now() - interval '5 days'", 6); // web: 6 of 10
+        scored(databases, "now() - interval '4 days'", 10); // databases: 10 of 10
+
+        long web =
+                assign(teacherTask(course, "now() - interval '1 day'", "now() + interval '2 days'", null, "1"), anna);
+        long db = assign(
+                teacherTask(databases, "now() - interval '1 day'", "now() + interval '2 days'", null, "1"), anna);
+        long newCourse =
+                assign(teacherTask(english, "now() - interval '1 day'", "now() + interval '2 days'", null, "1"), anna);
+        long personal = assign(personalTask(anna, "now() + interval '2 days'"), anna);
+
+        assertThat(number(features(web), "past_score_ratio")).isCloseTo(0.8, within(1e-9));
+        assertThat(number(features(web), "course_past_score_ratio")).isCloseTo(0.6, within(1e-9));
+        assertThat(number(features(db), "course_past_score_ratio")).isCloseTo(1.0, within(1e-9));
+        // No history in this course / no course at all: the overall ratio.
+        assertThat(number(features(newCourse), "course_past_score_ratio")).isCloseTo(0.8, within(1e-9));
+        assertThat(number(features(personal), "course_past_score_ratio")).isCloseTo(0.8, within(1e-9));
     }
 
     @Test
@@ -197,9 +285,63 @@ class AnalyticsViewsIT {
     // --- helpers ----------------------------------------------------------------------------------------------------
 
     private long teacherTask(String createdAt, String deadline, String maxScore, String weight) {
+        return teacherTask(course, createdAt, deadline, maxScore, weight);
+    }
+
+    private long teacherTask(long courseId, String createdAt, String deadline, String maxScore, String weight) {
         return id(("insert into tasks (kind, title, author_id, course_offering_id, deadline, created_at, max_score, "
                         + "weight) values ('TEACHER', 'Задача', %d, %d, %s, %s, %s, %s) returning id")
-                .formatted(teacher, course, deadline, createdAt, maxScore == null ? "null" : maxScore, weight));
+                .formatted(teacher, courseId, deadline, createdAt, maxScore == null ? "null" : maxScore, weight));
+    }
+
+    /** A course of the same teacher for {@code groupId} in a new subject. */
+    private long courseOf(long groupId, String subjectName) {
+        long subject = id("insert into subjects (name) values ('%s') returning id".formatted(subjectName));
+        return id("insert into course_offerings (group_id, subject_id, teacher_id) values (%d, %d, %d) returning id"
+                .formatted(groupId, subject, teacher));
+    }
+
+    /** An accepted assignment of Anna, scored {@code score} of 10, whose deadline already passed. */
+    private void scored(long courseId, String deadline, int score) {
+        long assignment = assign(teacherTask(courseId, "now() - interval '10 days'", deadline, "10", "1"), anna);
+        accept(assignment);
+        jdbc.sql("update task_assignments set score = :score where id = :id")
+                .param("score", score)
+                .param("id", assignment)
+                .update();
+    }
+
+    /** A 90-minute lecture of the main course (Anna's and Boris's group). */
+    private long lesson(String startsAt) {
+        return lesson(course, group, startsAt);
+    }
+
+    private long lesson(long courseId, long groupId, String startsAt) {
+        if (room == 0) {
+            room = id("insert into rooms (code) values ('A-101') returning id");
+        }
+        return id(("insert into lessons (lesson_type, course_offering_id, group_id, teacher_id, room_id, starts_at, "
+                        + "ends_at) values ('LECTURE', %d, %d, %d, %d, %s, %s + interval '90 minutes') returning id")
+                .formatted(courseId, groupId, teacher, room, startsAt, startsAt));
+    }
+
+    private void mark(long lesson, long student, String status) {
+        jdbc.sql("insert into attendance_records (lesson_id, student_id, status, marked_by) "
+                        + "values (:lesson, :student, :status, :teacher)")
+                .param("lesson", lesson)
+                .param("student", student)
+                .param("status", status)
+                .param("teacher", teacher)
+                .update();
+    }
+
+    /** TODO -> IN_PROGRESS -> SUBMITTED -> back to IN_PROGRESS, twice. */
+    private void sendBackTwice(long assignment) {
+        setStatus(assignment, "IN_PROGRESS");
+        for (int i = 0; i < 2; i++) {
+            setStatus(assignment, "SUBMITTED");
+            setStatus(assignment, "IN_PROGRESS");
+        }
     }
 
     private long personalTask(long student, String deadline) {
