@@ -2,6 +2,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
+import 'flow_page_transitions.dart';
 
 /// Material theme of FLOW built from [AppColors] and the Manrope font.
 ///
@@ -48,8 +49,10 @@ abstract final class AppTheme {
       useMaterial3: true,
       colorScheme: scheme,
       textTheme: textTheme,
-      // The gradient is painted under every screen by FlowBackground.
+      // The gradient is painted under every screen by FlowBackground: once
+      // under the app and under each page (see flowPageTransitionsTheme).
       scaffoldBackgroundColor: Colors.transparent,
+      pageTransitionsTheme: flowPageTransitionsTheme(),
       canvasColor: AppColors.background,
       dividerColor: AppColors.border,
       splashFactory: InkSparkle.splashFactory,
