@@ -119,6 +119,34 @@ void main() {
       );
     });
 
+    testWidgets('should_mark_only_open_work_past_its_deadline_as_overdue', (
+      tester,
+    ) async {
+      final api = FakeTasksApi(
+        mine: [
+          studentTask(1, deadline: DateTime(2020, 1, 10, 18)),
+          studentTask(
+            2,
+            status: TaskStatus.submitted,
+            deadline: DateTime(2020, 1, 10, 18),
+          ),
+          studentTask(3),
+        ],
+      );
+
+      await pumpTasks(tester, api);
+
+      expect(find.byType(TaskTile), findsNWidgets(3));
+      expect(find.text('Просрочено'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TaskTile).first,
+          matching: find.text('Просрочено'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('should_show_the_score_when_the_task_is_graded', (
       tester,
     ) async {

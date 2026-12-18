@@ -6,10 +6,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import app.flow.assistant.domain.event.RiskBecameHigh;
+import app.flow.community.domain.event.DirectMessageSent;
+import app.flow.feed.domain.event.PostCommented;
 import app.flow.identity.application.UserQueryService;
 import app.flow.identity.application.UserView;
 import app.flow.identity.domain.Role;
@@ -17,13 +20,17 @@ import app.flow.notification.domain.Notification;
 import app.flow.notification.domain.NotificationRepository;
 import app.flow.notification.domain.NotificationType;
 import app.flow.shared.error.NotFoundException;
+import app.flow.tasks.application.DueAssignmentView;
 import app.flow.tasks.application.TaskQueryService;
 import app.flow.tasks.application.TaskSummaryView;
 import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskStatus;
+import app.flow.tasks.domain.event.AssignmentGraded;
 import app.flow.tasks.domain.event.AssignmentStatusChanged;
 import app.flow.tasks.domain.event.TaskCreated;
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -132,6 +139,89 @@ class NotificationServiceTest {
 
         assertThat(service.markAllRead(ANNA)).isEqualTo(2);
         assertThat(unread).allSatisfy(n -> assertThat(n.isRead()).isTrue());
+    }
+
+    // --- new triggers ---------------------------------------------------------------------------------------------
+
+    @Test
+    void should_tellStudentScore_when_teacherGrades() {
+        assertThat(service.onAssignmentGraded(
+                        new AssignmentGraded(1L, 100L, ANNA, TEACHER, new BigDecimal("8"), BigDecimal.TEN, NOW)))
+                .isTrue();
+
+        assertThat(saved().getRecipientId()).isEqualTo(ANNA);
+        assertThat(saved().getType()).isEqualTo(NotificationType.TASK_GRADED);
+        assertThat(saved().getBody()).isEqualTo("«Эссе»: 8 из 10");
+    }
+
+    @Test
+    void should_stayQuiet_when_graderIsTheStudent() {
+        assertThat(service.onAssignmentGraded(new AssignmentGraded(2L, 100L, ANNA, ANNA, BigDecimal.ONE, null, NOW)))
+                .isFalse();
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void should_tellRecipientOnce_when_directMessageArrives() {
+        when(users.getById(BORIS)).thenReturn(new UserView(BORIS, "b@flow.kg", "Борис", Role.STUDENT, 11L));
+        when(repository.saveIfAbsent(any())).thenReturn(true, false);
+        DirectMessageSent event = new DirectMessageSent(5L, 50L, BORIS, ANNA, "Привет", NOW);
+
+        assertThat(service.onDirectMessage(event)).isTrue();
+        assertThat(service.onDirectMessage(event)).isFalse(); // the unread line for this chat is already there
+
+        Notification n = savedOnce();
+        assertThat(n.getRecipientId()).isEqualTo(ANNA);
+        assertThat(n.getType()).isEqualTo(NotificationType.NEW_MESSAGE);
+        assertThat(n.getChatId()).isEqualTo(5L);
+        assertThat(n.getBody()).isEqualTo("Борис: Привет");
+    }
+
+    @Test
+    void should_tellPostAuthor_when_somebodyElseComments() {
+        when(users.getById(BORIS)).thenReturn(new UserView(BORIS, "b@flow.kg", "Борис", Role.STUDENT, 11L));
+        when(repository.saveIfAbsent(any())).thenReturn(true);
+
+        assertThat(service.onPostCommented(new PostCommented(9L, 90L, ANNA, BORIS, "Круто!", NOW)))
+                .isTrue();
+
+        Notification n = savedOnce();
+        assertThat(n.getRecipientId()).isEqualTo(ANNA);
+        assertThat(n.getType()).isEqualTo(NotificationType.NEW_COMMENT);
+        assertThat(n.getPostId()).isEqualTo(9L);
+    }
+
+    @Test
+    void should_stayQuiet_when_authorCommentsOwnPost() {
+        assertThat(service.onPostCommented(new PostCommented(9L, 90L, ANNA, ANNA, "Дополню", NOW)))
+                .isFalse();
+        verify(repository, never()).saveIfAbsent(any());
+    }
+
+    @Test
+    void should_countOnlyNewReminders_when_someWereSentBefore() {
+        when(tasks.dueWithin(Duration.ofHours(24)))
+                .thenReturn(List.of(
+                        new DueAssignmentView(1L, 100L, ANNA, "Эссе", NOW.plusSeconds(3_600)),
+                        new DueAssignmentView(1L, 101L, BORIS, "Эссе", NOW.plusSeconds(3_600))));
+        // Anna was reminded on an earlier run: the unique index skips her row.
+        when(repository.saveIfAbsent(any())).thenReturn(false, true);
+
+        assertThat(service.remindApproachingDeadlines(Duration.ofHours(24))).isEqualTo(1);
+
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(repository, times(2)).saveIfAbsent(captor.capture());
+        assertThat(captor.getAllValues())
+                .extracting(Notification::getRecipientId)
+                .containsExactly(ANNA, BORIS);
+        assertThat(captor.getAllValues())
+                .allSatisfy(n -> assertThat(n.getType()).isEqualTo(NotificationType.DEADLINE_SOON));
+    }
+
+    private Notification savedOnce() {
+        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
+        verify(repository, atLeastOnce()).saveIfAbsent(captor.capture());
+        return captor.getAllValues().getFirst();
     }
 
     private static AssignmentStatusChanged change(long task, TaskStatus from, TaskStatus to) {

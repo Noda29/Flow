@@ -77,6 +77,7 @@ class TaskTile extends StatelessWidget {
             children: [
               if (deadline != null)
                 deadlineBadge(deadline, status: task.status),
+              if (isOverdue(deadline, task.status)) overdueBadge,
               FlowBadge.taskStatus(task.status),
               if (score != null)
                 Text(

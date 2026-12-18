@@ -1,5 +1,8 @@
 # Profile for *IT tests (activated by @IntegrationTest). Test-only secret, not used anywhere else.
 flow:
+  # No background job may write into the data of a running test; tests call the jobs directly.
+  scheduling:
+    enabled: false
   security:
     jwt:
       secret: test-only-secret-key-with-at-least-32-bytes!!

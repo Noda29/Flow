@@ -10,7 +10,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { deadlineTone, formatDayMonth, TASK_STATUS } from '@/lib/format'
+import { OverdueBadge } from '@/components/overdue-badge'
+import { deadlineTone, formatDayMonth, isOverdue, TASK_STATUS } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { advanceLabel, KIND_LABELS } from './task-helpers'
 
@@ -90,6 +91,7 @@ function TaskRow({ task }: { task: StudentTaskResponse }) {
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+        {isOverdue(task.deadline, task.status) && <OverdueBadge />}
         {task.deadline && (
           <Badge tone={task.status === 'DONE' ? 'gray' : deadlineTone(task.deadline)}>Срок: {formatDayMonth(task.deadline)}</Badge>
         )}

@@ -12,6 +12,7 @@ import {
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { notificationStyle } from './notification-style'
 
 const PARAMS = { page: 0, size: 10 }
 const dateTime = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -94,28 +95,34 @@ export function NotificationsMenu() {
               <EmptyState icon={<BellOff className="size-6" />} title="Уведомлений нет" className="py-4" />
             ) : (
               <ul className="flex flex-col gap-1">
-                {items.map((n) => (
-                  <li key={n.id}>
-                    <button
-                      className={cn(
-                        'w-full rounded-control p-3 text-left transition-colors hover:bg-surface-muted',
-                        !n.read && 'bg-primary-soft/50',
-                      )}
-                      onClick={() => !n.read && n.id !== undefined && markRead.mutate({ notificationId: n.id })}
-                    >
-                      <div className="flex items-start gap-2">
-                        {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Новое" />}
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold">{n.title}</p>
-                          {n.body && <p className="text-sm text-muted-foreground">{n.body}</p>}
-                          {n.createdAt && (
-                            <p className="mt-1 text-xs text-muted-foreground">{dateTime.format(new Date(n.createdAt))}</p>
-                          )}
+                {items.map((n) => {
+                  const { icon: Icon, className: iconClass } = notificationStyle(n.type)
+                  return (
+                    <li key={n.id}>
+                      <button
+                        className={cn(
+                          'w-full rounded-control p-3 text-left transition-colors hover:bg-surface-muted',
+                          !n.read && 'bg-primary-soft/50',
+                        )}
+                        onClick={() => !n.read && n.id !== undefined && markRead.mutate({ notificationId: n.id })}
+                      >
+                        <div className="flex items-start gap-2">
+                          <span className={cn('grid size-8 shrink-0 place-items-center rounded-full', iconClass)}>
+                            <Icon className="size-4" aria-hidden />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold">{n.title}</p>
+                            {n.body && <p className="text-sm text-muted-foreground">{n.body}</p>}
+                            {n.createdAt && (
+                              <p className="mt-1 text-xs text-muted-foreground">{dateTime.format(new Date(n.createdAt))}</p>
+                            )}
+                          </div>
+                          {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Новое" />}
                         </div>
-                      </div>
-                    </button>
-                  </li>
-                ))}
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </div>

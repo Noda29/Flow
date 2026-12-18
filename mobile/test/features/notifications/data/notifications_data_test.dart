@@ -61,6 +61,16 @@ void main() {
       expect(n.markedRead().title, n.title);
     });
 
+    test('should_parse_new_trigger_types_when_backend_sends_them', () {
+      NotificationType? typeOf(String code) =>
+          FlowNotification.fromJson({'id': 1, 'type': code}).type;
+
+      expect(typeOf('TASK_GRADED'), NotificationType.taskGraded);
+      expect(typeOf('DEADLINE_SOON'), NotificationType.deadlineSoon);
+      expect(typeOf('NEW_MESSAGE'), NotificationType.newMessage);
+      expect(typeOf('NEW_COMMENT'), NotificationType.newComment);
+    });
+
     test('should_keep_unknown_type_as_null_when_server_adds_new_type', () {
       final n = FlowNotification.fromJson({'id': 1, 'type': 'SOMETHING_NEW'});
 

@@ -85,6 +85,22 @@ describe('TasksPage', () => {
     expect(screen.getByText('На проверке')).toBeInTheDocument()
   })
 
+  it('should_mark_only_open_work_with_passed_deadline_as_overdue', () => {
+    my = queryResult({
+      data: {
+        items: [
+          { taskId: 1, kind: 'TEACHER', title: 'Лаба', status: 'IN_PROGRESS', deadline: '2020-01-10T10:00:00Z' },
+          { taskId: 2, kind: 'TEACHER', title: 'Эссе', status: 'SUBMITTED', deadline: '2020-01-10T10:00:00Z' },
+          { taskId: 3, kind: 'PERSONAL', title: 'План', status: 'TODO', deadline: '2999-01-10T10:00:00Z' },
+        ],
+      },
+    })
+    renderScreen(<TasksPage />)
+    const overdue = screen.getAllByText('Просрочено')
+    expect(overdue).toHaveLength(1)
+    expect(overdue[0].closest('li')).toHaveTextContent('Лаба')
+  })
+
   it('should_request_only_done_tasks_when_done_filter_is_selected', () => {
     my = queryResult({ data: { items: [] } })
     renderScreen(<TasksPage />)

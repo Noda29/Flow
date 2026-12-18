@@ -106,6 +106,44 @@ void main() {
     expect(find.textContaining('15 дек'), findsNWidgets(2));
   });
 
+  testWidgets('should_show_new_types_and_fall_back_for_unknown_one', (
+    tester,
+  ) async {
+    final api = FakeNotificationsApi([
+      _n(1, type: NotificationType.taskGraded),
+      _n(2, type: NotificationType.deadlineSoon),
+      _n(3, type: NotificationType.newMessage),
+      _n(4, type: NotificationType.newComment),
+      // A type this build does not know arrives as null.
+      FlowNotification.fromJson({
+        'id': 5,
+        'type': 'SOMETHING_NEW',
+        'title': 'Что-то новое',
+        'read': false,
+      }),
+    ]);
+    await pumpScreen(tester, api);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -2000));
+    await tester.pump();
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 4000));
+    await tester.pump();
+
+    expect(find.text('Оценка'), findsOneWidget);
+    expect(find.text('Скоро дедлайн'), findsOneWidget);
+    expect(find.byIcon(Icons.grade_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.alarm), findsOneWidget);
+    expect(
+      notificationStyle(NotificationType.newMessage).icon,
+      Icons.chat_bubble_outline,
+    );
+    expect(
+      notificationStyle(NotificationType.newComment).icon,
+      Icons.mode_comment_outlined,
+    );
+    expect(notificationStyle(null).icon, Icons.notifications_none);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('should_mark_one_read_when_read_button_is_tapped', (
     tester,
   ) async {

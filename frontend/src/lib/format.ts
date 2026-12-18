@@ -91,6 +91,15 @@ export function deadlineTone(iso: string | undefined, now = new Date()): Tone {
   return 'green'
 }
 
+/**
+ * «Просрочено»: the deadline has passed and the work is still on the student's side (not started or in progress).
+ * Handed-in (SUBMITTED) and finished work is never overdue for the student.
+ */
+export function isOverdue(deadline: string | undefined, status: string | undefined, now = new Date()): boolean {
+  if (!deadline || (status !== 'TODO' && status !== 'IN_PROGRESS')) return false
+  return new Date(deadline).getTime() < now.getTime()
+}
+
 /** Calendar item subtypes from v_calendar_items → Russian. Unknown values are shown as is. */
 export const EVENT_SUBTYPE_LABELS: Record<string, string> = {
   ...LESSON_TYPE_LABELS,

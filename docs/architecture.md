@@ -76,7 +76,9 @@ flowchart TD
 
     notification --> tasks
     notification -.->|RiskBecameHigh| assistant
-    notification -.->|TaskCreated, AssignmentStatusChanged| tasks
+    notification -.->|TaskCreated, AssignmentStatusChanged, AssignmentGraded| tasks
+    notification -.->|DirectMessageSent| community
+    notification -.->|PostCommented| feed
     notification --> identity
 
     assistant -.->|TaskCreated, AssignmentStatusChanged| tasks
@@ -314,7 +316,7 @@ public RiskScore score(RiskFeatures features) {
 | Фабрика | Как устроена | Что гарантирует |
 | --- | --- | --- |
 | `tasks/domain/TaskFactory` | `EnumMap<TaskKind, Function<TaskDraft, Task>>` | Нужный подтип по `kind`; поля, недопустимые для вида задачи (например, `lessonId` у личной), отклоняются, а не молча теряются |
-| `notification/domain/NotificationFactory` | Метод на каждый вид: `newTask`, `workSubmitted`, `workAccepted`, `workReturned`, `highRisk` | Тип и текст уведомления всегда соответствуют друг другу |
+| `notification/domain/NotificationFactory` | Метод на каждый вид: `newTask`, `workSubmitted`, `workAccepted`, `workReturned`, `highRisk`, `taskGraded`, `deadlineSoon`, `newMessage`, `newComment` | Тип и текст уведомления всегда соответствуют друг другу |
 | `community/domain/ChatFactory` | `groupChat(groupId)`, `directChat(a, b)` | Личный чат упорядочивает пару (`min`, `max`), запрещает чат с самим собой |
 | `identity/domain/UserFactory`, `learning/domain/LessonFactory` | `EnumMap` по `Role` / `LessonType` | Новый подтип = новый класс + одна строка регистрации |
 
@@ -343,10 +345,13 @@ sequenceDiagram
 - **Порт и адаптер:** `shared/domain/DomainEventPublisher` (интерфейс без Spring) и
   `shared/infra/SpringDomainEventPublisher` (передаёт событие в `ApplicationEventPublisher`).
 - **События** (неизменяемые `record`, реализуют `DomainEvent`): `tasks/domain/event/TaskCreated`,
-  `tasks/domain/event/AssignmentStatusChanged`, `assistant/domain/event/RiskBecameHigh`.
-- **Издатели:** `TaskService` (создание задачи, смена статуса), `RiskService` (риск стал `HIGH`, а раньше не был).
+  `tasks/domain/event/AssignmentStatusChanged`, `tasks/domain/event/AssignmentGraded`,
+  `assistant/domain/event/RiskBecameHigh`, `community/domain/event/DirectMessageSent`,
+  `feed/domain/event/PostCommented`.
+- **Издатели:** `TaskService` (создание задачи, смена статуса, новая оценка), `RiskService` (риск стал `HIGH`, а
+  раньше не был), `CommunityService` (сообщение в личном чате), `CommentService` (комментарий к посту).
 - **Подписчики:**
-  - `notification/application/NotificationListener`: три метода `@TransactionalEventListener(phase = AFTER_COMMIT)`
+  - `notification/application/NotificationListener`: шесть методов `@TransactionalEventListener(phase = AFTER_COMMIT)`
     + `@Transactional(REQUIRES_NEW)`;
   - `assistant/application/RiskRecalculationListener`: `AFTER_COMMIT`, отдельная транзакция `REQUIRES_NEW` на
     каждого студента через `TransactionTemplate`.
@@ -354,7 +359,11 @@ sequenceDiagram
   `REQUIRES_NEW`:** после коммита исходная транзакция уже завершена, для записи нужна новая. Ошибка подписчика
   логируется и не превращается в ошибку для пользователя, чьё действие уже сохранено.
 - Цепочка событий: смена статуса → пересчёт риска → `RiskBecameHigh` → уведомление «Высокий риск не успеть».
-- Тесты: `NotificationFlowIT`, `RiskRecalculationIT`.
+- **По расписанию** (`config/SchedulingConfig` + `@Scheduled`, выключается `flow.scheduling.enabled=false`):
+  `assistant/application/RiskRefreshJob` раз в 4 часа пересчитывает студентов с устаревшей или отсутствующей
+  оценкой риска; `notification/application/DeadlineReminderJob` раз в час создаёт «Скоро дедлайн» для работ со
+  сроком в ближайшие 24 часа. Идемпотентность напоминаний гарантирует БД (частичный уникальный индекс, V19).
+- Тесты: `NotificationFlowIT`, `NotificationTriggersIT`, `RiskRecalculationIT`.
 
 ### 2.8. Facade: `DashboardFacade`
 

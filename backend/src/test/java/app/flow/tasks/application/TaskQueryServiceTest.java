@@ -19,6 +19,7 @@ import app.flow.tasks.domain.TeacherTask;
 import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.EnumSet;
@@ -124,6 +125,24 @@ class TaskQueryServiceTest {
     }
 
     /** Sets the id the database would assign; the field is declared in a superclass. */
+    @Test
+    void should_askForWorkOnStudentsSideWithinWindow_when_lookingForDueWork() {
+        Instant now = NOW.plusSeconds(7_200);
+        when(tasks.findAssignmentsDueBetween(any(), any(), any())).thenReturn(task.getAssignments());
+
+        List<DueAssignmentView> due = service.dueWithin(Duration.ofHours(24));
+
+        verify(tasks)
+                .findAssignmentsDueBetween(
+                        EnumSet.of(TaskStatus.TODO, TaskStatus.IN_PROGRESS), now, now.plus(Duration.ofHours(24)));
+        assertThat(due).extracting(DueAssignmentView::studentId).containsExactly(ANNA, BORIS);
+        assertThat(due).allSatisfy(d -> {
+            assertThat(d.taskId()).isEqualTo(1L);
+            assertThat(d.title()).isEqualTo("Эссе");
+            assertThat(d.deadline()).isEqualTo(NOW.plusSeconds(3_600));
+        });
+    }
+
     private static void withId(Object entity, long id) {
         for (Class<?> type = entity.getClass(); type != null; type = type.getSuperclass()) {
             try {

@@ -64,6 +64,12 @@ public class RiskService {
         return scored;
     }
 
+    /** Students with open work whose estimate is missing or older than {@code staleBefore} (for the refresh job). */
+    @Transactional(readOnly = true)
+    public List<Long> studentsWithStaleRisks(Instant staleBefore) {
+        return scores.studentsWithStaleScores(staleBefore);
+    }
+
     @Transactional(readOnly = true)
     public List<StoredRisk> risksOf(Long studentId) {
         return scores.openOfStudent(studentId);

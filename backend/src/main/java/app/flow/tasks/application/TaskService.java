@@ -13,6 +13,7 @@ import app.flow.tasks.domain.TaskFactory;
 import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskRepository;
 import app.flow.tasks.domain.TaskStatus;
+import app.flow.tasks.domain.event.AssignmentGraded;
 import app.flow.tasks.domain.event.AssignmentStatusChanged;
 import app.flow.tasks.domain.event.TaskCreated;
 import java.math.BigDecimal;
@@ -31,8 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
  * rules of the task itself live in the domain. Every status change is saved with {@code saveAndFlush}, so the
  * database trigger sees each transition as its own UPDATE.
  *
- * <p>Publishes {@link TaskCreated} and {@link AssignmentStatusChanged}; listeners in other modules (risk, later
- * notifications) react after the commit.
+ * <p>Publishes {@link TaskCreated}, {@link AssignmentStatusChanged} and {@link AssignmentGraded}; listeners in other
+ * modules (risk, notifications) react after the commit.
  */
 @Service
 public class TaskService {
@@ -138,22 +139,38 @@ public class TaskService {
         onAssignmentAsAuthor(authorId, taskId, studentId, TaskAssignment::sendBack);
     }
 
-    /** The author scores (or re-scores) a student's accepted work. */
+    /**
+     * The author scores (or re-scores) a student's accepted work. Publishes {@link AssignmentGraded} when the score
+     * changed, so the same score saved twice does not tell the student twice.
+     */
     @Transactional
     public void grade(Long authorId, Long taskId, Long studentId, BigDecimal score) {
-        onAssignmentAsAuthor(authorId, taskId, studentId, assignment -> assignment.grade(score));
+        Task task = require(taskId);
+        TaskAssignment assignment = assignmentAsAuthor(authorId, task, studentId);
+        BigDecimal before = assignment.getScore();
+        change(task, assignment, () -> assignment.grade(score));
+        BigDecimal after = assignment.getScore();
+        if (before == null || before.compareTo(after) != 0) {
+            events.publish(new AssignmentGraded(
+                    task.getId(), assignment.getId(), studentId, authorId, after, task.getMaxScore(), clock.instant()));
+        }
     }
 
     // --- helpers --------------------------------------------------------------------------------------------------
 
     private void onAssignmentAsAuthor(Long authorId, Long taskId, Long studentId, Consumer<TaskAssignment> action) {
         Task task = require(taskId);
+        TaskAssignment assignment = assignmentAsAuthor(authorId, task, studentId);
+        change(task, assignment, () -> action.accept(assignment));
+    }
+
+    private static TaskAssignment assignmentAsAuthor(Long authorId, Task task, Long studentId) {
         if (!task.isAuthoredBy(authorId)) {
             throw new ForbiddenException("Проверять задачу может только её автор");
         }
-        TaskAssignment assignment = task.findAssignment(studentId)
-                .orElseThrow(() -> new NotFoundException("Студент " + studentId + " не назначен на задачу " + taskId));
-        change(task, assignment, () -> action.accept(assignment));
+        return task.findAssignment(studentId)
+                .orElseThrow(
+                        () -> new NotFoundException("Студент " + studentId + " не назначен на задачу " + task.getId()));
     }
 
     // Domain state conflicts (wrong status) become 409; IllegalArgumentException stays a 400.

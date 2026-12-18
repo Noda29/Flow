@@ -1,4 +1,4 @@
-import { deadlineTone, formatMoney, formatWeekRange, toIsoDate } from './format'
+import { deadlineTone, formatMoney, formatWeekRange, isOverdue, toIsoDate } from './format'
 
 describe('format', () => {
   it('should_show_monday_to_sunday_when_date_is_a_sunday', () => {
@@ -18,6 +18,23 @@ describe('format', () => {
     expect(deadlineTone('2026-12-13T10:00:00Z', now)).toBe('red')
     expect(deadlineTone('2026-12-14T12:00:00Z', now)).toBe('orange')
     expect(deadlineTone('2026-12-20T12:00:00Z', now)).toBe('green')
+  })
+})
+
+describe('isOverdue', () => {
+  const now = new Date('2026-12-13T12:00:00Z')
+  const past = '2026-12-13T10:00:00Z'
+
+  it('should_be_overdue_when_deadline_passed_and_work_is_on_students_side', () => {
+    expect(isOverdue(past, 'TODO', now)).toBe(true)
+    expect(isOverdue(past, 'IN_PROGRESS', now)).toBe(true)
+  })
+
+  it('should_not_be_overdue_when_work_is_handed_in_done_or_deadline_ahead', () => {
+    expect(isOverdue(past, 'SUBMITTED', now)).toBe(false)
+    expect(isOverdue(past, 'DONE', now)).toBe(false)
+    expect(isOverdue('2026-12-14T12:00:00Z', 'TODO', now)).toBe(false)
+    expect(isOverdue(undefined, 'TODO', now)).toBe(false)
   })
 })
 

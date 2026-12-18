@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 
 /** A chat; created only by {@link ChatFactory}, which keeps the shape of each kind valid. Immutable afterwards. */
 @Entity
@@ -58,6 +59,14 @@ public class Chat {
             throw new IllegalArgumentException("user " + userId + " is not in this direct chat");
         }
         return userId.equals(userLow) ? userHigh : userLow;
+    }
+
+    /**
+     * Who should hear about a message {@code senderId} sent here: the other participant of a direct chat. A group
+     * chat has no single recipient (its members see the unread counter instead), so the answer is empty.
+     */
+    public Optional<Long> recipientOfMessageFrom(Long senderId) {
+        return isParticipant(senderId) ? Optional.of(otherParticipant(senderId)) : Optional.empty();
     }
 
     public Long getId() {

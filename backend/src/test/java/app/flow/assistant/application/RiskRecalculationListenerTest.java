@@ -22,7 +22,8 @@ class RiskRecalculationListenerTest {
 
     private final RiskService risks = mock(RiskService.class);
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
-    private final RiskRecalculationListener listener = new RiskRecalculationListener(risks, transactions);
+    private final RiskRecalculationListener listener =
+            new RiskRecalculationListener(new StudentRiskRecalculator(risks, transactions));
 
     @Test
     void should_rollBackOnlyFailedStudentInOwnTransaction_when_oneOfThemFails() {
