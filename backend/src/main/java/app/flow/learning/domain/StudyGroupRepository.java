@@ -27,4 +27,7 @@ public interface StudyGroupRepository {
     void delete(StudyGroup group);
 
     List<StudyGroup> findByCuratorId(Long curatorId);
+
+    /** Every group (there are a few dozen at most). */
+    List<StudyGroup> findAll();
 }

@@ -230,6 +230,26 @@ class AttendanceRepositoryIT {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test
+    void should_findMarksOfSeveralStudents_when_askedInOneQuery() {
+        StudyGroup otherGroup = groups.save(new StudyGroup("D-24-1", NOW));
+        long stranger = users.save(new Student("s3@flow.kg", "$2a$10$x", "Студент 3", otherGroup.getId(), NOW))
+                .getId();
+        attendance.saveAllAndFlush(List.of(
+                mark(first, student, AttendanceStatus.PRESENT, null),
+                mark(second, student, AttendanceStatus.ABSENT, null),
+                mark(first, otherStudent, AttendanceStatus.LATE, null),
+                mark(first, stranger, AttendanceStatus.ABSENT, null)));
+        entityManager.clear();
+
+        assertThat(attendance.findByStudentIdIn(List.of(student, otherStudent)))
+                .extracting(AttendanceRecord::getStudentId, AttendanceRecord::getStatus)
+                .containsExactlyInAnyOrder(
+                        tuple(student, AttendanceStatus.PRESENT),
+                        tuple(student, AttendanceStatus.ABSENT),
+                        tuple(otherStudent, AttendanceStatus.LATE));
+    }
+
     private AttendanceRecord mark(Lesson lesson, long studentId, AttendanceStatus status, String note) {
         return new AttendanceRecord(lesson, studentId, status, note, teacher, NOW);
     }

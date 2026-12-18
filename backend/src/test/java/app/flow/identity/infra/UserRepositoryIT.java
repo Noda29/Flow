@@ -194,6 +194,24 @@ class UserRepositoryIT {
     }
 
     @Test
+    void should_loadStudentsOfMultipleGroupsInOneQuery_when_batchRequested() {
+        Long secondGroup = jdbc.sql("insert into study_groups (code) values ('D-23-3') returning id")
+                .query(Long.class)
+                .single();
+        Long otherGroup = jdbc.sql("insert into study_groups (code) values ('D-23-4') returning id")
+                .query(Long.class)
+                .single();
+        insertUser("STUDENT", "g1@flow.kg", groupId, null);
+        insertUser("STUDENT", "g2@flow.kg", secondGroup, null);
+        insertUser("STUDENT", "other@flow.kg", otherGroup, null);
+        insertUser("TEACHER", "t2@flow.kg", null, "ИТ");
+
+        List<Student> found = users.findStudentsByGroupIdIn(List.of(groupId, secondGroup));
+
+        assertThat(found).extracting(Student::getEmail).containsExactly("g1@flow.kg", "g2@flow.kg");
+    }
+
+    @Test
     void should_refreshUpdatedAt_when_rowUpdated() {
         OffsetDateTime past = OffsetDateTime.parse("2020-01-01T00:00:00Z");
         Long id = jdbc.sql("""

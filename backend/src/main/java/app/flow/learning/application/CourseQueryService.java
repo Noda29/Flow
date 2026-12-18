@@ -48,6 +48,12 @@ public class CourseQueryService {
         return groups.findAllById(groupIds).stream().collect(Collectors.toMap(StudyGroup::getId, StudyGroup::getCode));
     }
 
+    /** Ids of every study group (for an administrator looking at all of them). */
+    @Transactional(readOnly = true)
+    public Set<Long> allGroupIds() {
+        return groups.findAll().stream().map(StudyGroup::getId).collect(Collectors.toSet());
+    }
+
     /** Groups the curator is responsible for. */
     @Transactional(readOnly = true)
     public Set<Long> groupIdsCuratedBy(Long curatorId) {

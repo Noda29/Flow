@@ -3,6 +3,7 @@ package app.flow.assistant.application;
 import app.flow.assistant.domain.PlanCandidate;
 import app.flow.assistant.domain.PlanningMode;
 import app.flow.assistant.domain.PlanningStrategy;
+import app.flow.assistant.domain.StoredRisk;
 import app.flow.assistant.domain.StudyPlan;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -42,7 +43,12 @@ public class PlanningService {
 
     @Transactional(readOnly = true)
     public StudyPlan plan(Long studentId, PlanningMode mode, int days, int perDay) {
-        List<PlanCandidate> candidates = risks.risksOf(studentId).stream()
+        return plan(risks.risksOf(studentId), mode, days, perDay);
+    }
+
+    /** The same plan from estimates the caller has already read (no database access). */
+    public StudyPlan plan(List<StoredRisk> stored, PlanningMode mode, int days, int perDay) {
+        List<PlanCandidate> candidates = stored.stream()
                 .map(r -> new PlanCandidate(r.assignmentId(), r.taskId(), r.title(), r.deadline(), r.score()))
                 .toList();
         return strategies.get(mode).plan(candidates, LocalDate.now(clock.withZone(zone)), days, perDay, zone);

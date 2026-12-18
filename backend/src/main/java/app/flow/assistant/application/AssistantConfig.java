@@ -3,10 +3,13 @@ package app.flow.assistant.application;
 import app.flow.assistant.domain.EarliestDeadlinePlanning;
 import app.flow.assistant.domain.HighestRiskPlanning;
 import app.flow.assistant.domain.PlanningStrategy;
+import app.flow.assistant.domain.RiskReasonExplainer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Planning strategies are plain domain classes; registering them here makes them a {@code List} for injection. */
+/**
+ * Plain domain classes registered as beans: planning strategies (injected as a {@code List}) and the risk explainer.
+ */
 @Configuration
 class AssistantConfig {
 
@@ -18,5 +21,10 @@ class AssistantConfig {
     @Bean
     PlanningStrategy highestRiskPlanning() {
         return new HighestRiskPlanning();
+    }
+
+    @Bean
+    RiskReasonExplainer riskReasonExplainer() {
+        return new RiskReasonExplainer();
     }
 }

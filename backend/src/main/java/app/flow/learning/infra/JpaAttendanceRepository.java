@@ -2,6 +2,7 @@ package app.flow.learning.infra;
 
 import app.flow.learning.domain.AttendanceRecord;
 import app.flow.learning.domain.AttendanceRepository;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -30,4 +31,8 @@ interface JpaAttendanceRepository extends JpaRepository<AttendanceRecord, Long>,
             order by l.startsAt desc, a.id desc
             """)
     List<AttendanceRecord> findByStudentId(@Param("studentId") Long studentId);
+
+    @Override
+    @Query("select a from AttendanceRecord a where a.studentId in :studentIds")
+    List<AttendanceRecord> findByStudentIdIn(@Param("studentIds") Collection<Long> studentIds);
 }

@@ -3,6 +3,7 @@ package app.flow.assistant.application;
 import app.flow.assistant.domain.RiskFeatureSource;
 import app.flow.assistant.domain.RiskFeatures;
 import app.flow.assistant.domain.RiskLevel;
+import app.flow.assistant.domain.RiskReasonExplainer;
 import app.flow.assistant.domain.RiskScore;
 import app.flow.assistant.domain.RiskScoreRepository;
 import app.flow.assistant.domain.RiskScorer;
@@ -10,9 +11,14 @@ import app.flow.assistant.domain.StoredRisk;
 import app.flow.assistant.domain.event.RiskBecameHigh;
 import app.flow.shared.domain.DomainEventPublisher;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +34,8 @@ public class RiskService {
     private final RiskScoreRepository scores;
     private final RiskScorer scorer;
     private final DomainEventPublisher events;
+    private final RiskReasonExplainer explainer;
+    private final Duration staleAfter;
     private final Clock clock;
 
     public RiskService(
@@ -35,11 +43,15 @@ public class RiskService {
             RiskScoreRepository scores,
             RiskScorer scorer,
             DomainEventPublisher events,
+            RiskReasonExplainer explainer,
+            @Value("${flow.assistant.risk-refresh.stale-after:PT4H}") Duration staleAfter,
             Clock clock) {
         this.features = features;
         this.scores = scores;
         this.scorer = scorer;
         this.events = events;
+        this.explainer = explainer;
+        this.staleAfter = staleAfter;
         this.clock = clock;
     }
 
@@ -73,5 +85,30 @@ public class RiskService {
     @Transactional(readOnly = true)
     public List<StoredRisk> risksOf(Long studentId) {
         return scores.openOfStudent(studentId);
+    }
+
+    /**
+     * Stored estimates plus why each open assignment is risky (up to three reasons), in one read-only transaction.
+     * Reasons are computed on every read from the current {@code v_task_features}, never stored. The snapshot is
+     * {@code outdated} when an open assignment has no estimate yet or an estimate {@linkplain StoredRisk#isOutdated is
+     * stale}: then the probability could contradict the live reasons (e.g. LOW next to «Дедлайн уже прошёл»).
+     */
+    @Transactional(readOnly = true)
+    public RiskSnapshot snapshotOf(Long studentId) {
+        Map<Long, List<String>> reasons = new HashMap<>();
+        for (RiskFeatures f : features.ofStudent(studentId)) {
+            if (!f.isDone()) {
+                reasons.put(f.assignmentId(), explainer.explain(f));
+            }
+        }
+        List<StoredRisk> stored = scores.openOfStudent(studentId);
+        Instant now = clock.instant();
+        Set<Long> withoutEstimate = new HashSet<>(reasons.keySet());
+        boolean outdated = false;
+        for (StoredRisk r : stored) {
+            withoutEstimate.remove(r.assignmentId());
+            outdated |= r.isOutdated(now, staleAfter);
+        }
+        return new RiskSnapshot(stored, reasons, outdated || !withoutEstimate.isEmpty());
     }
 }

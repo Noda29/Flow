@@ -5,10 +5,12 @@ import app.flow.assistant.domain.RiskScore;
 import app.flow.assistant.domain.RiskScoreRepository;
 import app.flow.assistant.domain.ScorerKind;
 import app.flow.assistant.domain.StoredRisk;
+import app.flow.assistant.domain.StudentRiskTotals;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +94,7 @@ class JdbcRiskScoreRepository implements RiskScoreRepository {
                                  JOIN tasks t ON t.id = a.task_id
                         WHERE a.student_id = :studentId
                           AND a.status <> 'DONE'
+                          AND t.deadline IS NOT NULL
                         ORDER BY r.probability DESC, t.deadline, r.assignment_id
                         """)
                 .param("studentId", studentId)
@@ -106,5 +109,32 @@ class JdbcRiskScoreRepository implements RiskScoreRepository {
                                 ScorerKind.valueOf(rs.getString("scorer"))),
                         rs.getTimestamp("scored_at").toInstant()))
                 .list();
+    }
+
+    @Override
+    public Map<Long, StudentRiskTotals> totalsOfStudents(Collection<Long> studentIds) {
+        Map<Long, StudentRiskTotals> totals = new HashMap<>();
+        if (studentIds.isEmpty()) {
+            return totals;
+        }
+        jdbc.sql("""
+                        SELECT a.student_id,
+                               count(*) FILTER (WHERE r.level = 'HIGH') AS high_risk_tasks,
+                               max(r.probability)                       AS max_probability
+                        FROM task_risk_scores r
+                                 JOIN task_assignments a ON a.id = r.assignment_id
+                                 JOIN tasks t ON t.id = a.task_id
+                        WHERE a.student_id IN (:studentIds)
+                          AND a.status <> 'DONE'
+                          AND t.deadline IS NOT NULL
+                        GROUP BY a.student_id
+                        """).param("studentIds", studentIds).query(rs -> {
+            totals.put(
+                    rs.getLong("student_id"),
+                    new StudentRiskTotals(
+                            rs.getInt("high_risk_tasks"),
+                            rs.getBigDecimal("max_probability").doubleValue()));
+        });
+        return totals;
     }
 }

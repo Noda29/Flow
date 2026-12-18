@@ -1,5 +1,6 @@
 package app.flow.learning.domain;
 
+import java.util.Collection;
 import java.util.List;
 
 /** Domain port for attendance marks; implemented by Spring Data in {@code learning.infra}. */
@@ -19,4 +20,7 @@ public interface AttendanceRepository {
 
     /** Marks of one student with lesson, course and subject loaded; the latest lesson first. */
     List<AttendanceRecord> findByStudentId(Long studentId);
+
+    /** Marks of several students in one query (lessons are not loaded); for per-student summaries of a group. */
+    List<AttendanceRecord> findByStudentIdIn(Collection<Long> studentIds);
 }

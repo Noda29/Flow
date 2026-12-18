@@ -1,5 +1,6 @@
 package app.flow.identity.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,4 +32,7 @@ public interface UserRepository {
 
     /** Ids of all students of the group, ascending. */
     List<Long> findStudentIdsOfGroup(Long groupId);
+
+    /** All students belonging to any of the given groups, ordered by id, in one query. */
+    List<Student> findStudentsByGroupIdIn(Collection<Long> groupIds);
 }
