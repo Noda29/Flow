@@ -1,7 +1,7 @@
 # FLOW: база данных
 
 Документ описывает схему PostgreSQL 16 проекта FLOW так, как её создают Flyway-миграции
-`backend/src/main/resources/db/migration/V1…V20`. Каждое утверждение ниже опирается на конкретную миграцию
+`backend/src/main/resources/db/migration/V1…V21`. Каждое утверждение ниже опирается на конкретную миграцию
 (номер указан в скобках) или на класс бэкенда, который эту схему использует.
 
 | Миграция | Что создаёт |
@@ -26,6 +26,7 @@
 | `V18__create_chat_read_markers` | `chat_read_markers` (счётчики непрочитанного) |
 | `V19__extend_notification_triggers` | Новые типы уведомлений, `notifications.chat_id` / `post_id`, частичные уникальные индексы против дублей |
 | `V20__create_attendance_records` | `attendance_records` (посещаемость: одна отметка на студента и занятие) |
+| `V21__add_location_and_topic_to_calendar_items_view` | `v_calendar_items` отдаёт аудиторию (`location`) и тему (`topic`) занятия для экспорта в `.ics` |
 
 Итого: **25 таблиц**, **2 представления**, **2 расширения**, **5 пользовательских функций**, **14 триггеров**
 (12 × `trg_set_updated_at` и 2 триггера статусов задач).
@@ -242,7 +243,7 @@ erDiagram
 | Представление | Миграция | Из каких таблиц | Кто читает |
 | --- | --- | --- | --- |
 | `v_task_features` | V7 | `task_assignments`, `tasks`, `task_status_history` | `JdbcRiskFeatureSource` (инференс ML), `JdbcProgressQueries.weeklyTrend`, `ml/` (контракт признаков) |
-| `v_calendar_items` | V7, пересоздано в V9 | `lessons`, `course_offerings`, `subjects`, `tasks`, `task_assignments`, `calendar_events` | `JdbcCalendarQueries` (календарь и блок «Ближайшее» на дашборде) |
+| `v_calendar_items` | V7, пересоздано в V9, дополнено в V15 и V21 | `lessons`, `course_offerings`, `subjects`, `rooms`, `tasks`, `task_assignments`, `calendar_events` | `JdbcCalendarQueries` (календарь, блок «Ближайшее» на дашборде, экспорт `.ics`) |
 
 ---
 
@@ -596,7 +597,7 @@ AND o.deadline < least(b.deadline, now())
 `SELECT` из `RiskFeatures.NAMES`. Тест `RiskFeaturesContractIT` сверяет имена, порядок и тип `double precision`
 колонок представления через `information_schema`. Тест `AnalyticsViewsIT` проверяет значения на известных данных.
 
-#### `v_calendar_items` (V7 → V9): одна лента времени
+#### `v_calendar_items` (V7 → V9 → V15 → V21): одна лента времени
 
 `UNION ALL` трёх источников с одинаковым набором колонок: занятия (`LESSON`), дедлайны назначений
 (`TASK_DEADLINE`), события календаря (`EVENT`, добавлены в V9). V9 использует `CREATE OR REPLACE VIEW`, а он
@@ -604,6 +605,10 @@ AND o.deadline < least(b.deadline, now())
 типу из V7. Видимость строки определяется колонками `group_id`, `teacher_id`, `student_id`, `author_id`; фильтрация
 по пользователю делается в `calendar/infra/JdbcCalendarQueries` (CTE `visible`). Тесты: `CalendarQueriesIT`,
 `CalendarApiIT`.
+
+V15 и V21 тоже дописывают колонки в конец (`description`; `location` = код аудитории и `topic` = тема занятия,
+NULL для дедлайнов и событий). По ним `GET /api/calendar/export.ics` собирает файл iCalendar (RFC 5545,
+`calendar/application/IcsCalendar`): та же видимость, что и в календаре, без второго запроса в модуль learning.
 
 #### Нативная аналитика «Прогресс»: `JdbcClient` + CTE + оконные функции
 

@@ -28,6 +28,7 @@ import type {
   EditEventRequest,
   EventRequest,
   EventResponse,
+  ExportCalendarIcsParams,
   ItemsParams,
   UpcomingParams
 } from '../model';
@@ -428,6 +429,114 @@ export function useUpcoming<TData = Awaited<ReturnType<typeof upcoming>>, TError
   const queryOptions = getUpcomingQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof upcoming>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
+ * Те же занятия, дедлайны и события, что в календаре текущего пользователя. По умолчанию от 7 дней назад до 60 дней вперёд; период не длиннее 92 дней. Файл импортируется в Google Календарь, Outlook или календарь телефона.
+ * @summary Экспорт расписания и событий в файл .ics (RFC 5545)
+ */
+export const exportCalendarIcs = (
+    params?: ExportCalendarIcsParams,
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<Blob>(
+      {url: `/api/calendar/export.ics`, method: 'GET',
+        params,
+        responseType: 'blob', signal
+    },
+      options);
+    }
+
+
+
+
+export const getExportCalendarIcsQueryKey = (params?: ExportCalendarIcsParams,) => {
+    const queryKey = [
+    `/api/calendar/export.ics`, ...(params ? [params] : [])
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof exportCalendarIcs>>, ErrorType<unknown>>;
+    }
+
+
+export const getExportCalendarIcsQueryOptions = <TData = Awaited<ReturnType<typeof exportCalendarIcs>>, TError = ErrorType<unknown>>(params?: ExportCalendarIcsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportCalendarIcs>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportCalendarIcsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportCalendarIcs>>> = ({ signal }) => exportCalendarIcs(params, requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportCalendarIcs>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportCalendarIcs>>, TError> }
+}
+
+export type ExportCalendarIcsQueryResult = NonNullable<Awaited<ReturnType<typeof exportCalendarIcs>>>
+export type ExportCalendarIcsQueryError = ErrorType<unknown>
+
+
+/**
+ * Те же занятия, дедлайны и события, что в календаре текущего пользователя. По умолчанию от 7 дней назад до 60 дней вперёд; период не длиннее 92 дней. Файл импортируется в Google Календарь, Outlook или календарь телефона.
+ * @summary Экспорт расписания и событий в файл .ics (RFC 5545)
+ */
+export function useExportCalendarIcs<TData = Awaited<ReturnType<typeof exportCalendarIcs>>, TError = ErrorType<unknown>>(
+ params: undefined |  ExportCalendarIcsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportCalendarIcs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportCalendarIcs>>,
+          TError,
+          Awaited<ReturnType<typeof exportCalendarIcs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportCalendarIcs>>, TError> }
+/**
+ * Те же занятия, дедлайны и события, что в календаре текущего пользователя. По умолчанию от 7 дней назад до 60 дней вперёд; период не длиннее 92 дней. Файл импортируется в Google Календарь, Outlook или календарь телефона.
+ * @summary Экспорт расписания и событий в файл .ics (RFC 5545)
+ */
+export function useExportCalendarIcs<TData = Awaited<ReturnType<typeof exportCalendarIcs>>, TError = ErrorType<unknown>>(
+ params?: ExportCalendarIcsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportCalendarIcs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportCalendarIcs>>,
+          TError,
+          Awaited<ReturnType<typeof exportCalendarIcs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportCalendarIcs>>, TError> }
+/**
+ * Те же занятия, дедлайны и события, что в календаре текущего пользователя. По умолчанию от 7 дней назад до 60 дней вперёд; период не длиннее 92 дней. Файл импортируется в Google Календарь, Outlook или календарь телефона.
+ * @summary Экспорт расписания и событий в файл .ics (RFC 5545)
+ */
+export function useExportCalendarIcs<TData = Awaited<ReturnType<typeof exportCalendarIcs>>, TError = ErrorType<unknown>>(
+ params?: ExportCalendarIcsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportCalendarIcs>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportCalendarIcs>>, TError> }
+/**
+ * Те же занятия, дедлайны и события, что в календаре текущего пользователя. По умолчанию от 7 дней назад до 60 дней вперёд; период не длиннее 92 дней. Файл импортируется в Google Календарь, Outlook или календарь телефона.
+ * @summary Экспорт расписания и событий в файл .ics (RFC 5545)
+ */
+export function useExportCalendarIcs<TData = Awaited<ReturnType<typeof exportCalendarIcs>>, TError = ErrorType<unknown>>(
+ params?: ExportCalendarIcsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof exportCalendarIcs>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportCalendarIcs>>, TError> } {
+
+  const queryOptions = getExportCalendarIcsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportCalendarIcs>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

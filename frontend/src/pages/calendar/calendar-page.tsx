@@ -11,6 +11,7 @@ import {
   useUpcoming,
   useUpdateEvent,
 } from '@/api/generated/calendar/calendar'
+import { ExportIcsButton } from '@/components/export-ics-button'
 import { CONTROL_CLASS, FormField } from '@/components/form-field'
 import { EmptyState, QueryState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
@@ -44,9 +45,12 @@ export function CalendarPage() {
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Календарь</h1>
-          <Button size="sm" onClick={() => setEditing({ mode: 'new' })}>
-            <Plus className="size-4" /> Новое событие
-          </Button>
+          <div className="flex flex-wrap items-start gap-2">
+            <ExportIcsButton />
+            <Button size="sm" onClick={() => setEditing({ mode: 'new' })}>
+              <Plus className="size-4" /> Новое событие
+            </Button>
+          </div>
         </div>
 
         <div className="flex items-center justify-between gap-2">

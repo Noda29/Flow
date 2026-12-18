@@ -1,6 +1,7 @@
 package app.flow.calendar.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import app.flow.IntegrationTest;
 import app.flow.calendar.domain.Audience;
@@ -111,6 +112,25 @@ class CalendarQueriesIT {
         assertThat(items)
                 .filteredOn(i -> !i.itemType().equals("EVENT"))
                 .extracting(CalendarItem::description)
+                .containsOnlyNulls();
+    }
+
+    @Test
+    void should_returnRoomAndTopicOfLessonsOnly_when_itemsListed() {
+        jdbc.sql("update lessons set topic = 'Типографика в UI' where group_id = :g")
+                .param("g", groupA)
+                .update();
+        Audience student = new Audience(anna, Set.of(groupA), Set.of(groupA), false, Set.of(), false);
+
+        List<CalendarItem> items = queries.itemsBetween(student, FROM, TO);
+
+        assertThat(items)
+                .filteredOn(i -> i.itemType().equals("LESSON"))
+                .extracting(CalendarItem::location, CalendarItem::topic)
+                .containsExactly(tuple("209", "Типографика в UI"));
+        assertThat(items)
+                .filteredOn(i -> !i.itemType().equals("LESSON"))
+                .extracting(CalendarItem::location)
                 .containsOnlyNulls();
     }
 

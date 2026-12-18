@@ -2,6 +2,7 @@ import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { useSchedule } from '@/api/generated/schedule/schedule'
 import { SchedulePeriod } from '@/api/generated/model'
+import { ExportIcsButton } from '@/components/export-ics-button'
 import { LessonRow } from '@/components/lesson-row'
 import { EmptyState, QueryState } from '@/components/states'
 import { Button } from '@/components/ui/button'
@@ -58,6 +59,8 @@ export function ScheduleTab() {
             <ChevronRight className="size-5" />
           </Button>
         </div>
+
+        <ExportIcsButton />
       </div>
 
       <QueryState

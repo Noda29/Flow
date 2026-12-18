@@ -14,7 +14,7 @@ ML-модели. Учебный проект для экзамена по ООП
 | Часть | Технологии |
 | --- | --- |
 | Бэкенд | Java 21, Spring Boot 4.2.0 (Web, Data JPA, Security + JWT HS256 через `oauth2-resource-server`, Validation, Actuator), springdoc-openapi 3.2.1, Maven Wrapper |
-| База данных | PostgreSQL 16 (расширения `btree_gist`, `pg_trgm`), схема только через Flyway: 20 миграций `V1`–`V20`, `ddl-auto=validate` |
+| База данных | PostgreSQL 16 (расширения `btree_gist`, `pg_trgm`), схема только через Flyway: 21 миграция `V1`–`V21`, `ddl-auto=validate` |
 | Сайт | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Recharts, клиент API генерируется из OpenAPI (orval), PWA (`vite-plugin-pwa`), Vitest, oxlint |
 | Мобильное приложение | Flutter (Dart 3.14), Riverpod, go_router, dio, fl_chart, `flutter_secure_storage` для токена; без кодогенерации |
 | Аналитика | Spring `JdbcClient` + нативный SQL (CTE, оконные функции, `generate_series`) |
@@ -36,7 +36,7 @@ ML-модели. Учебный проект для экзамена по ООП
 | `assistant` | «Помощник Флоу»: риск срыва дедлайна (ONNX-модель с запасным вариантом на правилах; устаревшие оценки пересчитываются по расписанию раз в 4 часа), план занятий |
 | `notification` | Уведомления по доменным событиям после коммита (новая задача, сдача и проверка работы, оценка, высокий риск, личное сообщение, комментарий к посту) и по расписанию («Скоро дедлайн» раз в час, без дублей) |
 | `dashboard` | Главный экран одним запросом (Facade) |
-| `calendar` | События и общая лента времени (занятия, дедлайны, события) |
+| `calendar` | События и общая лента времени (занятия, дедлайны, события), экспорт в `.ics` (RFC 5545) для Google Календаря и Outlook |
 | `notes` | Личные заметки с поиском по подстроке (`pg_trgm`) |
 | `community` | Чат группы и личные чаты (polling, без WebSocket) |
 | `feed` | Лента постов, лайки, подписки, рекомендации авторов |
