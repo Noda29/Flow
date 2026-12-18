@@ -29,6 +29,8 @@ export const ACCESS = {
   tasksAuthored: ['TEACHER'],
   // «Помощник Флоу»: risks, plan and commands are computed for a student's assignments.
   assistant: ['STUDENT'],
+  // «Радар рисков» inside the assistant page: a curator sees their groups, an administrator any group.
+  riskRadar: ['CURATOR', 'ADMIN'],
 } as const satisfies Record<string, readonly Role[]>
 
 export function canAccess(role: Role | undefined, area: keyof typeof ACCESS): boolean {

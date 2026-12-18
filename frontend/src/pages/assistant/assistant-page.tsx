@@ -2,33 +2,52 @@ import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import type { PlanMode } from '@/api/generated/model'
 import { useActions, useExecute, usePlan, useRisks } from '@/api/generated/assistant/assistant'
+import { canAccess } from '@/auth/roles'
+import { useAuth } from '@/auth/use-auth'
 import { Mascot } from '@/components/mascot'
 import { EmptyState, QueryState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { deadlineTone, formatDayMonth, parseLocalDate, formatLongDate } from '@/lib/format'
+import { ReasonChips } from './reason-chips'
 import { RISK_LEVELS } from './risk-levels'
+import { RiskRadarView } from './risk-radar'
 
 const PLAN_MODES: { id: PlanMode; label: string }[] = [
   { id: 'HIGHEST_RISK', label: 'Сначала рискованные' },
   { id: 'EARLIEST_DEADLINE', label: 'Сначала ближайший срок' },
 ]
 
-/** «Помощник Флоу»: ML risk of missing deadlines, a day-by-day plan and the assistant's commands (students only). */
+/**
+ * «Помощник Флоу». Students: ML risk of missing deadlines with its reasons, a day-by-day plan and the assistant's
+ * commands. Curators and administrators: the «Радар рисков» of their students.
+ */
 export function AssistantPage() {
+  const { role } = useAuth()
+  const staff = canAccess(role, 'riskRadar')
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 [&>*]:min-w-0">
       <header className="flex items-center gap-4 xl:col-span-2">
         <Mascot className="size-20 shrink-0" />
         <div>
           <h1 className="text-2xl font-bold">Помощник Флоу</h1>
-          <p className="text-sm text-muted-foreground">Подскажу, какие задачи горят, и помогу распланировать неделю.</p>
+          <p className="text-sm text-muted-foreground">
+            {staff
+              ? 'Покажу, кому из студентов нужна помощь, и почему.'
+              : 'Подскажу, какие задачи горят, и помогу распланировать неделю.'}
+          </p>
         </div>
       </header>
-      <RisksCard />
-      <PlanCard />
-      <CommandsCard />
+      {staff ? (
+        <RiskRadarView isAdmin={role === 'ADMIN'} />
+      ) : (
+        <>
+          <RisksCard />
+          <PlanCard />
+          <CommandsCard />
+        </>
+      )}
     </div>
   )
 }
@@ -55,6 +74,11 @@ function RisksCard() {
                   </span>
                   <span className="text-sm font-semibold">{Math.round((r.probability ?? 0) * 100)}%</span>
                   <Badge tone={level.tone}>{level.label}</Badge>
+                  {(r.reasons ?? []).length > 0 && (
+                    <div className="basis-full">
+                      <ReasonChips reasons={r.reasons} />
+                    </div>
+                  )}
                 </li>
               )
             })}
@@ -92,9 +116,12 @@ function PlanCard() {
                   <h3 className="mb-1 text-sm font-semibold text-muted-foreground">{d.day ? formatLongDate(parseLocalDate(d.day)) : ''}</h3>
                   <ul className="flex flex-col gap-1">
                     {(d.entries ?? []).map((e) => (
-                      <li key={e.assignmentId} className="flex items-center justify-between gap-2 text-sm">
-                        <span className="break-words">{e.title}</span>
-                        {!e.fitsBeforeDeadline && <Badge tone="red">Не успеть до срока</Badge>}
+                      <li key={e.assignmentId} className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="min-w-0 break-words">{e.title}</span>
+                          {!e.fitsBeforeDeadline && <Badge tone="red">Не успеть до срока</Badge>}
+                        </span>
+                        <ReasonChips reasons={e.reasons} />
                       </li>
                     ))}
                   </ul>
@@ -105,8 +132,9 @@ function PlanCard() {
                 <h3 className="mb-1 text-sm font-semibold text-muted-foreground">Не поместилось в план</h3>
                 <ul className="flex flex-col gap-1 text-sm">
                   {(plan.unplanned ?? []).map((e) => (
-                    <li key={e.assignmentId} className="break-words">
-                      {e.title}
+                    <li key={e.assignmentId} className="flex flex-col gap-1">
+                      <span className="break-words">{e.title}</span>
+                      <ReasonChips reasons={e.reasons} />
                     </li>
                   ))}
                 </ul>

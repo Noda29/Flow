@@ -64,7 +64,7 @@ export const router = createBrowserRouter([
           {
             path: 'assistant',
             element: (
-              <RequireRole roles={ACCESS.assistant}>
+              <RequireRole roles={[...ACCESS.assistant, ...ACCESS.riskRadar]}>
                 {page(<AssistantPage />)}
               </RequireRole>
             ),
