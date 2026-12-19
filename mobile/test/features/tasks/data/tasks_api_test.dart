@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flow_mobile/core/api/api_client.dart';
 import 'package:flow_mobile/core/api/api_exception.dart';
 import 'package:flow_mobile/core/auth/token_storage.dart';
+import 'package:flow_mobile/features/tasks/data/models/submission.dart';
 import 'package:flow_mobile/features/tasks/data/models/new_personal_task.dart';
 import 'package:flow_mobile/features/tasks/data/tasks_api.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,6 +145,24 @@ void main() {
 
     expect(adapter.last?.method, 'POST');
     expect(adapter.last?.path, '/api/tasks/5/advance');
+    expect(adapter.last?.data, isNull);
+  });
+
+  test('should_send_the_submission_as_body_when_handing_in', () async {
+    final adapter = _StubAdapter(_details);
+
+    await apiWith(adapter).advance(
+      5,
+      submission: const Submission(
+        link: 'https://github.com/timur/sql',
+        comment: 'Готово',
+      ),
+    );
+
+    expect(adapter.last?.data, {
+      'submissionLink': 'https://github.com/timur/sql',
+      'submissionComment': 'Готово',
+    });
   });
 
   test('should_post_accept_and_send_back_for_one_student', () async {

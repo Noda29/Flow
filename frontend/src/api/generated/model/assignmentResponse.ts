@@ -11,4 +11,8 @@ export interface AssignmentResponse {
   student?: PersonResponse;
   status?: AssignmentResponseStatus;
   score?: number;
+  /** Ссылка на работу при сдаче; видят только автор задачи и сам студент */
+  submissionLink?: string;
+  /** Комментарий студента при сдаче; видят только автор задачи и сам студент */
+  submissionComment?: string;
 }

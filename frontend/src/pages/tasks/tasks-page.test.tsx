@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react'
-import type { PageResponseAuthoredTaskResponse, PageResponseStudentTaskResponse } from '@/api/generated/model'
+import type { PageResponseAuthoredTaskResponse, PageResponseStudentTaskResponse, TaskDetailsResponse } from '@/api/generated/model'
 import { mutationResult, queryResult, renderScreen } from '@/test/render'
 import { TasksPage } from './tasks-page'
 
@@ -8,6 +8,7 @@ vi.mock('@/auth/use-auth', () => ({ useAuth: () => ({ role }) }))
 
 let my = queryResult<PageResponseStudentTaskResponse>({ isPending: true })
 let authored = queryResult<PageResponseAuthoredTaskResponse>({ isPending: true })
+let details = queryResult<TaskDetailsResponse>({ isPending: true })
 const useMy = vi.fn((_params?: unknown) => my)
 const advance = mutationResult()
 const createGroup = mutationResult()
@@ -19,7 +20,7 @@ vi.mock('@/api/generated/tasks/tasks', () => ({
   useCreatePersonal: () => mutationResult(),
   useCreateTeacherTask: () => createTeacher,
   useCreateGroupTask: () => createGroup,
-  useDetails: () => queryResult({ isPending: true }),
+  useDetails: () => details,
   useAccept: () => mutationResult(),
   useSendBack: () => mutationResult(),
   useScore: () => mutationResult(),
@@ -83,6 +84,64 @@ describe('TasksPage', () => {
     renderScreen(<TasksPage />)
     expect(screen.getAllByRole('button', { name: 'Сдать на проверку' })).toHaveLength(1)
     expect(screen.getByText('На проверке')).toBeInTheDocument()
+  })
+
+  it('should_send_link_and_comment_when_student_submits_for_review', () => {
+    my = queryResult({ data: { items: [{ taskId: 1, kind: 'TEACHER', title: 'Лаба', status: 'IN_PROGRESS' }] } })
+    renderScreen(<TasksPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Сдать на проверку' }))
+    expect(advance.mutate).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText(/Ссылка на работу/), { target: { value: ' https://github.com/anna/lab ' } })
+    fireEvent.change(screen.getByLabelText('Комментарий для преподавателя'), { target: { value: 'Готово' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Сдать' }))
+    expect(advance.mutate).toHaveBeenCalledWith({
+      taskId: 1,
+      data: { submissionLink: 'https://github.com/anna/lab', submissionComment: 'Готово' },
+    })
+  })
+
+  it('should_block_submit_when_link_is_not_web_address', () => {
+    my = queryResult({ data: { items: [{ taskId: 1, kind: 'TEACHER', title: 'Лаба', status: 'IN_PROGRESS' }] } })
+    renderScreen(<TasksPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Сдать на проверку' }))
+    fireEvent.change(screen.getByLabelText(/Ссылка на работу/), { target: { value: 'javascript:alert(1)' } })
+    expect(screen.getByText('Ссылка должна начинаться с https:// или http://')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Сдать' })).toBeDisabled()
+  })
+
+  it('should_submit_without_link_when_fields_are_empty', () => {
+    my = queryResult({ data: { items: [{ taskId: 1, kind: 'TEACHER', title: 'Лаба', status: 'IN_PROGRESS' }] } })
+    renderScreen(<TasksPage />)
+    fireEvent.click(screen.getByRole('button', { name: 'Сдать на проверку' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Сдать' }))
+    expect(advance.mutate).toHaveBeenCalledWith({ taskId: 1, data: { submissionLink: undefined, submissionComment: undefined } })
+  })
+
+  it('should_show_submitted_link_and_comment_when_teacher_opens_task', () => {
+    role = 'TEACHER'
+    authored = queryResult({ data: { items: [{ taskId: 7, kind: 'TEACHER', title: 'Эссе', assigned: 2, submitted: 1, done: 0 }] } })
+    details = queryResult({
+      data: {
+        taskId: 7,
+        maxScore: 10,
+        assignments: [
+          {
+            student: { id: 11, fullName: 'Айгерим' },
+            status: 'SUBMITTED',
+            submissionLink: 'https://github.com/aigerim/essay',
+            submissionComment: 'Проверьте вывод',
+          },
+          { student: { id: 12, fullName: 'Бакыт' }, status: 'SUBMITTED', submissionLink: 'javascript:alert(1)' },
+        ],
+      },
+    })
+    renderScreen(<TasksPage />)
+    fireEvent.click(screen.getByText('Эссе'))
+    const link = screen.getByRole('link', { name: /github\.com\/aigerim/ })
+    expect(link).toHaveAttribute('href', 'https://github.com/aigerim/essay')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.getByText('«Проверьте вывод»')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /javascript/ })).not.toBeInTheDocument()
   })
 
   it('should_mark_only_open_work_with_passed_deadline_as_overdue', () => {

@@ -1,11 +1,50 @@
 import 'package:flow_mobile/features/tasks/data/models/authored_task.dart';
 import 'package:flow_mobile/features/tasks/data/models/new_personal_task.dart';
 import 'package:flow_mobile/features/tasks/data/models/student_task.dart';
+import 'package:flow_mobile/features/tasks/data/models/submission.dart';
 import 'package:flow_mobile/features/tasks/data/models/task_details.dart';
 import 'package:flow_mobile/features/tasks/data/models/task_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('Submission', () {
+    test('should_trim_and_drop_empty_fields_when_built_from_input', () {
+      final s = Submission.fromInput(' https://github.com/x/y ', '  ');
+
+      expect(s.link, 'https://github.com/x/y');
+      expect(s.comment, isNull);
+      expect(s.toJson(), {'submissionLink': 'https://github.com/x/y'});
+      expect(Submission.fromInput(' ', '').isEmpty, isTrue);
+    });
+
+    test('should_accept_only_web_links_when_checked', () {
+      expect(isWebLink('https://github.com/x/y'), isTrue);
+      expect(isWebLink('http://example.com'), isTrue);
+      expect(isWebLink('javascript:alert(1)'), isFalse);
+      expect(isWebLink('file:///etc/passwd'), isFalse);
+      expect(isWebLink('github.com/x'), isFalse);
+      expect(isWebLink('https://exa mple.com'), isFalse);
+    });
+  });
+
+  group('TaskAssignment submission', () {
+    test('should_read_the_link_and_comment_when_the_server_sends_them', () {
+      final a = TaskAssignment.fromJson({
+        'student': {'id': 4, 'fullName': 'Тимур'},
+        'status': 'SUBMITTED',
+        'submissionLink': 'https://github.com/timur/sql',
+        'submissionComment': 'Готово',
+      });
+
+      expect(a.submissionLink, 'https://github.com/timur/sql');
+      expect(a.submissionComment, 'Готово');
+      expect(
+        TaskAssignment.fromJson(a.toJson()).submissionLink,
+        a.submissionLink,
+      );
+    });
+  });
+
   group('StudentTask', () {
     test('should_parse_every_field_when_the_task_is_full', () {
       final task = StudentTask.fromJson({

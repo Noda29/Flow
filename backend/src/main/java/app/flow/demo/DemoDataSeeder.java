@@ -25,6 +25,7 @@ import app.flow.notes.application.NoteService;
 import app.flow.tasks.application.CreateCourseTaskCommand;
 import app.flow.tasks.application.CreatePersonalTaskCommand;
 import app.flow.tasks.application.TaskService;
+import app.flow.tasks.domain.Submission;
 import app.flow.tasks.domain.TaskKind;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -399,7 +400,13 @@ public class DemoDataSeeder {
         tasks.advance(p.main(), derivatives);
         Long sql =
                 courseTask(created, p.aidar(), TaskKind.TEACHER, c.db(), "SQL-запросы с оконными функциями", days(7));
-        submit(p.main(), sql); // waits for the teacher's review
+        // Waits for the teacher's review; the main student hands in a link, so the demo shows what the teacher opens.
+        submit(
+                p.main(),
+                sql,
+                new Submission(
+                        "https://github.com/flow-demo/sql-window-functions",
+                        "Сделал все 5 запросов, в последнем не уверен в оконной рамке."));
         submit(p.students().get(1), sql);
 
         // Burning: due within hours, not started (expected MEDIUM/HIGH risk).
@@ -449,8 +456,12 @@ public class DemoDataSeeder {
     }
 
     private void submit(Long student, Long taskId) {
+        submit(student, taskId, Submission.NONE);
+    }
+
+    private void submit(Long student, Long taskId, Submission submission) {
         tasks.advance(student, taskId); // TODO -> IN_PROGRESS
-        tasks.advance(student, taskId); // IN_PROGRESS -> SUBMITTED
+        tasks.advance(student, taskId, submission); // IN_PROGRESS -> SUBMITTED
     }
 
     /** A task for the whole group of the course ({@code studentIds == null}), remembered in {@code created}. */

@@ -8,6 +8,7 @@ import 'package:flow_mobile/features/tasks/data/models/task_person.dart';
 import 'package:flow_mobile/features/tasks/presentation/my_tasks_view.dart';
 import 'package:flow_mobile/features/tasks/presentation/task_details_screen.dart';
 import 'package:flow_mobile/features/tasks/presentation/widgets/advance_button.dart';
+import 'package:flow_mobile/features/tasks/presentation/widgets/submit_work_sheet.dart';
 import 'package:flow_mobile/features/tasks/presentation/widgets/create_task_sheet.dart';
 import 'package:flow_mobile/features/tasks/presentation/widgets/load_more_footer.dart';
 import 'package:flow_mobile/features/tasks/presentation/widgets/task_tile.dart';
@@ -380,12 +381,93 @@ void main() {
       await pumpTasks(tester, api);
 
       await tester.tap(find.byKey(AdvanceButton.keyOf(1)));
-      await settle(tester);
+      await waitForSheet(tester);
+      // «Сдать на проверку» asks for a link and a comment first.
+      expect(api.advanceCalls, isEmpty);
+      expect(find.byType(SubmitWorkSheet), findsOneWidget);
 
+      await tester.tap(find.byKey(SubmitWorkSheet.submitButton));
+      await waitForSheet(tester);
+
+      expect(api.submissions.single.isEmpty, isTrue);
+      expect(find.byType(SubmitWorkSheet), findsNothing);
       expect(find.text('Задача сдана на проверку'), findsOneWidget);
       expect(find.text('На проверке'), findsOneWidget);
       // Waiting for the teacher: no button any more.
       expect(find.byKey(AdvanceButton.keyOf(1)), findsNothing);
+    });
+
+    testWidgets('should_send_the_link_and_comment_when_handing_in', (
+      tester,
+    ) async {
+      final api = FakeTasksApi(
+        mine: [studentTask(1, status: TaskStatus.inProgress)],
+      );
+      await pumpTasks(tester, api);
+      await tester.tap(find.byKey(AdvanceButton.keyOf(1)));
+      await waitForSheet(tester);
+
+      await tester.enterText(
+        find.byKey(SubmitWorkSheet.linkField),
+        ' https://github.com/timur/sql ',
+      );
+      await tester.enterText(
+        find.byKey(SubmitWorkSheet.commentField),
+        'Проверьте пятый запрос',
+      );
+      await tester.tap(find.byKey(SubmitWorkSheet.submitButton));
+      await waitForSheet(tester);
+
+      final sent = api.submissions.single;
+      expect(sent.link, 'https://github.com/timur/sql');
+      expect(sent.comment, 'Проверьте пятый запрос');
+      expect(find.text('На проверке'), findsOneWidget);
+    });
+
+    testWidgets('should_keep_the_sheet_open_when_the_link_is_not_web', (
+      tester,
+    ) async {
+      final api = FakeTasksApi(
+        mine: [studentTask(1, status: TaskStatus.inProgress)],
+      );
+      await pumpTasks(tester, api);
+      await tester.tap(find.byKey(AdvanceButton.keyOf(1)));
+      await waitForSheet(tester);
+
+      await tester.enterText(
+        find.byKey(SubmitWorkSheet.linkField),
+        'javascript:alert(1)',
+      );
+      await tester.tap(find.byKey(SubmitWorkSheet.submitButton));
+      await waitForSheet(tester);
+
+      expect(api.advanceCalls, isEmpty);
+      expect(
+        find.text('Ссылка должна начинаться с https:// или http://'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('should_show_the_server_refusal_inside_the_sheet', (
+      tester,
+    ) async {
+      final api =
+          FakeTasksApi(mine: [studentTask(1, status: TaskStatus.inProgress)])
+            ..advanceError = const ApiException(
+              message: 'Ссылка на работу должна быть адресом вида https://…',
+            );
+      await pumpTasks(tester, api);
+      await tester.tap(find.byKey(AdvanceButton.keyOf(1)));
+      await waitForSheet(tester);
+
+      await tester.tap(find.byKey(SubmitWorkSheet.submitButton));
+      await waitForSheet(tester);
+
+      expect(find.byType(SubmitWorkSheet), findsOneWidget);
+      expect(
+        find.text('Ссылка на работу должна быть адресом вида https://…'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('should_finish_a_personal_task_without_review', (tester) async {

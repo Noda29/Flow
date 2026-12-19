@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdvanceRequest,
   AuthoredParams,
   CreateCourseTaskRequest,
   CreatePersonalTaskRequest,
@@ -253,16 +254,20 @@ export const useAccept = <TError = ErrorType<unknown>,
       return useMutation(getAcceptMutationOptions(options), queryClient);
     }
     /**
+ * При сдаче на проверку можно приложить ссылку на работу и комментарий (тело запроса необязательно). На других шагах ссылка и комментарий не принимаются: ответ 400.
  * @summary Студент: взять в работу, затем сдать на проверку (личную задачу: завершить)
  */
 export const advance = (
     taskId: number,
+    advanceRequest?: BodyType<AdvanceRequest>,
  options?: SecondParameter<typeof http>,signal?: AbortSignal
 ) => {
 
 
       return http<TaskDetailsResponse>(
-      {url: `/api/tasks/${taskId}/advance`, method: 'POST', signal
+      {url: `/api/tasks/${taskId}/advance`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: advanceRequest, signal
     },
       options);
     }
@@ -287,9 +292,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof advance>>, AdvanceMutationVariables> = (props) => {
-          const {taskId} = props ?? {};
+          const {taskId,data} = props ?? {};
 
-          return  advance(taskId,requestOptions)
+          return  advance(taskId,data,requestOptions)
         }
 
 
@@ -300,11 +305,14 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type AdvanceMutationResult = NonNullable<Awaited<ReturnType<typeof advance>>>
-
+    export type AdvanceMutationBody = BodyType<AdvanceRequest> | undefined
     export type AdvanceMutationError = ErrorType<unknown>
-    export type AdvanceMutationVariables = {taskId: number}
+    export type AdvanceMutationVariables = {taskId: number;data?: BodyType<AdvanceRequest>}
 
-    /** @summary Студент: взять в работу, затем сдать на проверку (личную задачу: завершить) */
+    /**
+ * При сдаче на проверку можно приложить ссылку на работу и комментарий (тело запроса необязательно). На других шагах ссылка и комментарий не принимаются: ответ 400.
+ * @summary Студент: взять в работу, затем сдать на проверку (личную задачу: завершить)
+ */
 export const useAdvance = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof advance>>, TError,AdvanceMutationVariables, TContext>, request?: SecondParameter<typeof http>}
  , queryClient?: QueryClient): UseMutationResult<

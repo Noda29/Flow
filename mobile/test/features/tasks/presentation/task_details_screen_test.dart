@@ -8,6 +8,9 @@ import 'package:flow_mobile/features/tasks/data/models/task_kind.dart';
 import 'package:flow_mobile/features/tasks/data/models/task_person.dart';
 import 'package:flow_mobile/features/tasks/presentation/task_details_screen.dart';
 import 'package:flow_mobile/features/tasks/presentation/widgets/advance_button.dart';
+import 'package:flow_mobile/features/tasks/presentation/widgets/submission_view.dart';
+import 'package:flow_mobile/features/tasks/presentation/widgets/submit_work_sheet.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,7 +34,13 @@ TaskDetails _teacherTask({double? maxScore = 100}) => TaskDetails(
   author: teacherAidar,
   assignments: const [
     TaskAssignment(student: _timur, status: TaskStatus.done),
-    TaskAssignment(student: _aipery, status: TaskStatus.submitted),
+    TaskAssignment(
+      student: _aipery,
+      status: TaskStatus.submitted,
+      submissionLink:
+          'https://github.com/aipery/sql-queries-with-window-functions',
+      submissionComment: 'Пятый запрос не успела',
+    ),
     TaskAssignment(student: _nurlan, status: TaskStatus.inProgress),
   ],
 );
@@ -106,7 +115,9 @@ void main() {
       expect(find.text('Сдать на проверку'), findsOneWidget);
 
       await tester.tap(find.byKey(AdvanceButton.keyOf(1)));
-      await settle(tester);
+      await waitForSheet(tester);
+      await tester.tap(find.byKey(SubmitWorkSheet.submitButton));
+      await waitForSheet(tester);
 
       expect(api.advanceCalls, [1, 1]);
       expect(find.text('Задача сдана на проверку'), findsOneWidget);
@@ -259,6 +270,43 @@ void main() {
       // The student's own part is not shown to the teacher.
       expect(find.text('Мой статус'), findsNothing);
       expect(find.text('Взять в работу'), findsNothing);
+    });
+
+    testWidgets('should_show_the_handed_in_link_and_copy_it', (tester) async {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await openTask(tester, apiWithTask());
+
+      expect(
+        find.text(
+          'https://github.com/aipery/sql-queries-with-window-functions',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('«Пятый запрос не успела»'), findsOneWidget);
+      expect(find.byType(SubmissionView), findsOneWidget);
+
+      await tester.tap(find.byKey(SubmissionView.copyLinkButton));
+      await settle(tester);
+
+      expect(copied, [
+        'https://github.com/aipery/sql-queries-with-window-functions',
+      ]);
+      expect(find.text('Ссылка скопирована'), findsOneWidget);
     });
 
     testWidgets('should_accept_the_work_and_confirm_it_with_a_snackbar', (

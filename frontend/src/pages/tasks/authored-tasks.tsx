@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, Plus } from 'lucide-react'
+import { ChevronDown, ExternalLink, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useGrades } from '@/api/generated/grades/grades'
 import { useMyCourses } from '@/api/generated/schedule/schedule'
@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { formatDayMonth, TASK_STATUS } from '@/lib/format'
-import { KIND_LABELS } from './task-helpers'
+import { isWebLink, KIND_LABELS } from './task-helpers'
 
 /** Teacher's view: tasks they authored with submission progress; open one to accept, send back or score work. */
 export function AuthoredTasks() {
@@ -161,6 +161,24 @@ function AssignmentRow({ taskId, maxScore, assignment }: { taskId: number; maxSc
             Оценить
           </Button>
         </form>
+      )}
+      {(assignment.submissionLink || assignment.submissionComment) && (
+        <div className="flex basis-full flex-col gap-1 rounded-control bg-surface-muted px-3 py-2 text-xs">
+          {assignment.submissionLink && isWebLink(assignment.submissionLink) && (
+            <a
+              href={assignment.submissionLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 font-medium break-all text-primary hover:underline"
+            >
+              <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+              {assignment.submissionLink}
+            </a>
+          )}
+          {assignment.submissionComment && (
+            <p className="break-words whitespace-pre-line text-muted-foreground">«{assignment.submissionComment}»</p>
+          )}
+        </div>
       )}
       {failed && (
         <span role="alert" className="basis-full text-xs text-danger">

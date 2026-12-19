@@ -120,6 +120,7 @@ class TaskTile extends StatelessWidget {
                 taskId: task.taskId,
                 status: task.status,
                 kind: task.kind,
+                title: task.title,
               ),
             ),
           ],

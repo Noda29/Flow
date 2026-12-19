@@ -3,6 +3,7 @@ package app.flow.tasks.application;
 import app.flow.learning.application.CourseView;
 import app.flow.shared.application.PageResult;
 import app.flow.shared.error.NotFoundException;
+import app.flow.tasks.domain.Submission;
 import app.flow.tasks.domain.Task;
 import app.flow.tasks.domain.TaskAssignment;
 import app.flow.tasks.domain.TaskKind;
@@ -134,10 +135,16 @@ public class TaskQueryService {
                 : learning.course(task.getCourseOfferingId()).subjectName();
 
         List<AssignmentView> assignments = task.getAssignments().stream()
-                .map(a -> new AssignmentView(
-                        person(a.getStudentId(), names),
-                        a.getStatus(),
-                        author || a.getStudentId().equals(viewerId) ? a.getScore() : null))
+                .map(a -> {
+                    boolean visible = author || a.getStudentId().equals(viewerId);
+                    Submission submission = visible ? a.getSubmission() : Submission.NONE;
+                    return new AssignmentView(
+                            person(a.getStudentId(), names),
+                            a.getStatus(),
+                            visible ? a.getScore() : null,
+                            submission.link(),
+                            submission.comment());
+                })
                 .toList();
         return new TaskDetailsView(
                 task.getId(),

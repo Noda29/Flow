@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import type { MyKindItem, StudentTaskResponse } from '@/api/generated/model'
 import { getMyQueryKey, useAdvance, useCreatePersonal, useMy } from '@/api/generated/tasks/tasks'
+import { problemMessage } from '@/api/http'
 import { FormField, CONTROL_CLASS } from '@/components/form-field'
 import { EmptyState, QueryState } from '@/components/states'
 import { Avatar } from '@/components/ui/avatar'
@@ -13,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { OverdueBadge } from '@/components/overdue-badge'
 import { deadlineTone, formatDayMonth, isOverdue, TASK_STATUS } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { advanceLabel, KIND_LABELS } from './task-helpers'
+import { advanceLabel, isWebLink, KIND_LABELS, SUBMIT_LABEL } from './task-helpers'
 
 type Filter = { id: string; label: string; kind?: MyKindItem; done?: boolean }
 
@@ -75,8 +76,14 @@ export function MyTasks() {
 
 function TaskRow({ task }: { task: StudentTaskResponse }) {
   const queryClient = useQueryClient()
+  const [submitting, setSubmitting] = useState(false)
   const advance = useAdvance({
-    mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getMyQueryKey() }) },
+    mutation: {
+      onSuccess: async () => {
+        setSubmitting(false)
+        await queryClient.invalidateQueries({ queryKey: getMyQueryKey() })
+      },
+    },
   })
   const status = TASK_STATUS[task.status ?? 'TODO']
   const label = advanceLabel(task)
@@ -106,18 +113,92 @@ function TaskRow({ task }: { task: StudentTaskResponse }) {
           </span>
         )}
         <Badge tone={status.tone}>{status.label}</Badge>
-        {label && (
-          <Button size="sm" variant="soft" disabled={advance.isPending} onClick={() => advance.mutate({ taskId: task.taskId! })}>
+        {label && !submitting && (
+          <Button
+            size="sm"
+            variant="soft"
+            disabled={advance.isPending}
+            onClick={() => (label === SUBMIT_LABEL ? setSubmitting(true) : advance.mutate({ taskId: task.taskId! }))}
+          >
             {label}
           </Button>
         )}
       </div>
-      {advance.isError && (
+      {submitting && (
+        <SubmitForm
+          title={task.title ?? ''}
+          pending={advance.isPending}
+          error={advance.isError ? problemMessage(advance.error, 'Не удалось сдать работу') : undefined}
+          onSubmit={(data) => advance.mutate({ taskId: task.taskId!, data })}
+          onCancel={() => {
+            advance.reset()
+            setSubmitting(false)
+          }}
+        />
+      )}
+      {advance.isError && !submitting && (
         <p role="alert" className={cn('text-xs text-danger sm:basis-full')}>
           Не удалось изменить статус
         </p>
       )}
     </li>
+  )
+}
+
+/** «Сдать на проверку»: an optional link to the work and a comment for the teacher. */
+function SubmitForm({
+  title,
+  pending,
+  error,
+  onSubmit,
+  onCancel,
+}: {
+  title: string
+  pending: boolean
+  error?: string
+  onSubmit: (data: { submissionLink?: string; submissionComment?: string }) => void
+  onCancel: () => void
+}) {
+  const [link, setLink] = useState('')
+  const [comment, setComment] = useState('')
+  const badLink = link.trim() !== '' && !isWebLink(link.trim())
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    onSubmit({ submissionLink: link.trim() || undefined, submissionComment: comment.trim() || undefined })
+  }
+
+  return (
+    <form onSubmit={submit} aria-label={`Сдать работу: ${title}`} className="flex flex-col gap-3 rounded-card bg-surface-muted p-3 sm:basis-full">
+      <FormField label="Ссылка на работу (GitHub, Google Диск, документ)">
+        <Input
+          type="url"
+          inputMode="url"
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          maxLength={500}
+          placeholder="https://…"
+          aria-invalid={badLink || undefined}
+        />
+      </FormField>
+      {badLink && <p className="text-xs text-danger">Ссылка должна начинаться с https:// или http://</p>}
+      <FormField label="Комментарий для преподавателя">
+        <textarea className={CONTROL_CLASS} rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
+      </FormField>
+      {error && (
+        <p role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" disabled={pending || badLink}>
+          Сдать
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          Отмена
+        </Button>
+      </div>
+    </form>
   )
 }
 
