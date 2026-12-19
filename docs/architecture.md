@@ -21,9 +21,9 @@ JUnit 5 + Testcontainers + ArchUnit 1.5.1 + JaCoCo для тестов.
 | --- | --- | --- | --- |
 | `identity` | Core | Пользователи, роли, вход, JWT | `User` и подтипы, `UserFactory`, `AuthService`, `JwtTokenIssuer` |
 | `learning` | Core | Группы, предметы, аудитории, курсы, расписание, материалы, оплаты | `Lesson` и подтипы, `LessonFactory`, `ScheduleService`, `PaymentService` |
-| `tasks` | Core | Задачи, назначения, статусы, оценивание | `Task` и подтипы, `TaskStatus`, `TaskFactory`, `GradingStrategy` |
+| `tasks` | Core | Задачи, назначения, статусы, сдача работы со ссылкой, оценивание, GPA | `Task` и подтипы, `TaskStatus`, `TaskFactory`, `Submission`, `GradingStrategy`, `GpaScale` |
 | `analytics` | Core | Экран «Прогресс» (только чтение, нативный SQL) | `ProgressService`, `JdbcProgressQueries` |
-| `assistant` | Core | «Помощник Флоу»: риск срыва дедлайна (ML), план занятий | `RiskService`, `FallbackRiskScorer`, `OnnxRiskScorer`, `AssistantAction` |
+| `assistant` | Core | «Помощник Флоу»: риск срыва дедлайна (ML) с причинами, план занятий, «Радар рисков» для куратора и администратора | `RiskService`, `FallbackRiskScorer`, `OnnxRiskScorer`, `RiskReasonExplainer`, `RiskRadarService`, `AssistantAction` |
 | `notification` | Core | Уведомления («колокольчик») | `NotificationListener`, `NotificationFactory` |
 | `dashboard` | Core | Главный экран одним запросом | `DashboardFacade` |
 | `calendar` | Lite | События и общая лента времени | `CalendarService`, `JdbcCalendarQueries` |
@@ -82,6 +82,7 @@ flowchart TD
     notification --> identity
 
     assistant -.->|TaskCreated, AssignmentStatusChanged| tasks
+    assistant --> learning
     assistant --> identity
 
     analytics --> identity
@@ -110,6 +111,9 @@ flowchart TD
   зависеть от `learning` (иначе цикл `learning → identity → learning`). Поэтому `identity` объявляет свой порт
   `identity/application/StudyGroupDirectory.java`, а реализует его `learning/infra/StudyGroupDirectoryAdapter.java`.
   Правило `identity_does_not_depend_on_learning` в `ModuleBoundariesIT` закрепляет это.
+- **`assistant → learning`.** `RiskRadarService` берёт посещаемость и долг по оплате только через публичные
+  `learning/application/StudentStandingService` и `CourseQueryService`, а не через чужие репозитории. Обратной
+  зависимости `learning → assistant` нет, поэтому цикла не возникает.
 - **Шлюзы.** `tasks` обращается к чужим модулям через свои классы `tasks/application/LearningGateway.java` и
   `PeopleGateway.java`, а не напрямую из каждого сервиса.
 - **События вместо прямых вызовов.** `tasks` ничего не знает об уведомлениях и ML: он публикует события, а
@@ -184,6 +188,7 @@ flowchart LR
 | State | `tasks/domain/TaskStatus.java` | `TODO`, `IN_PROGRESS`, `SUBMITTED`, `DONE`; `TaskAssignment` | Каждое состояние само решает, куда можно перейти. Матрица продублирована триггером БД |
 | Strategy | `tasks/domain/grading/` | `GradingStrategy` → `SimpleGradingStrategy`, `WeightedGradingStrategy`, `BestNGradingStrategy`; выбор: `GradingMethod` | Способ итоговой оценки курса выбирается из БД (`course_grading_policies`) |
 | Strategy | `assistant/domain/` | `PlanningStrategy` → `EarliestDeadlinePlanning`, `HighestRiskPlanning` (через `OrderedPlanningStrategy`) | Разные режимы плана занятий |
+| Strategy | `tasks/domain/grading/GpaScale.java` | `FourPointGpaScale` (A=4 … F=0); бин в `tasks/application/GradingConfig` | Перевод итогового процента курса в баллы и средний GPA по шкале 4.0; другая шкала = новый класс |
 | Strategy | `assistant/domain/RiskScorer.java` | `RuleBasedRiskScorer` (domain), `OnnxRiskScorer` (infra) | Оценка риска правилами или ML-моделью |
 | Strategy + Template Method | `feed/domain/AuthorRecommendationStrategy.java` | `SameGroupAuthors`, `PopularAuthors` | Источник рекомендаций авторов; общие фильтры в `final recommend()` |
 | Decorator | `assistant/application/FallbackRiskScorer.java` | Оборачивает `OnnxRiskScorer` и `RuleBasedRiskScorer` | Приложение не падает без модели или при ошибке инференса |
@@ -191,6 +196,8 @@ flowchart LR
 | Observer | `shared/domain/DomainEventPublisher.java` + `@TransactionalEventListener(AFTER_COMMIT)` | Издатели: `TaskService`, `RiskService`; подписчики: `NotificationListener`, `RiskRecalculationListener` | Уведомления и пересчёт риска без связи модулей напрямую, только после коммита |
 | Facade | `dashboard/application/DashboardFacade.java` | 8 сервисов других модулей | Главный экран одним вызовом |
 | Command | `assistant/application/AssistantAction.java` | `MakePlanAction`, `ShowRisksAction`, `RecalculateRisksAction` | Новая способность помощника = новый класс, диспетчер не меняется |
+| Value Object | `tasks/domain/Submission.java` | `record Submission(link, comment)` в `TaskAssignment` | Сдача на проверку: пустой текст = нет значения, ссылка только `http(s)` (то же правило `CHECK` в V23) |
+| Rule chain (Explainer) | `assistant/domain/RiskReasonExplainer.java` | Упорядоченный список правил по 15 признакам `v_task_features` | До 3 понятных причин риска независимо от того, ответила ML-модель или правила |
 | Ports & Adapters | `*/domain/*Repository`, `PaymentLedger`, `RiskFeatureSource`, `TokenIssuer`, `DomainEventPublisher` | Реализации в `*/infra` | Домен не зависит от Spring, JPA-репозиториев и SQL |
 
 Принцип **Open/Closed** проходит через все паттерны: новая стратегия оценивания, новый вид задачи, новое действие
@@ -280,6 +287,7 @@ stateDiagram-v2
 | `tasks/domain/grading/GradingStrategy` — `Optional<BigDecimal> finalPercent(List<GradedWork>)` | `SimpleGradingStrategy`, `WeightedGradingStrategy`, `BestNGradingStrategy` (общий предок `RatioGradingStrategy`) | `GradingMethod` (`SIMPLE`, `WEIGHTED`, `BEST_N`): каждая константа сама строит свою стратегию в `strategy(bestN)`, без `switch`. Метод курса хранится в `course_grading_policies`, по умолчанию `WEIGHTED` |
 | `assistant/domain/PlanningStrategy` — `StudyPlan plan(...)` | `EarliestDeadlinePlanning`, `HighestRiskPlanning` (общий предок `OrderedPlanningStrategy`) | Бины в `AssistantConfig`; `PlanningService` получает `List<PlanningStrategy>` и выбирает по `PlanningMode` |
 | `assistant/domain/RiskScorer` — `RiskScore score(RiskFeatures)`, `isAvailable()` | `RuleBasedRiskScorer` (объяснимые правила + сигмоида), `OnnxRiskScorer` (ML-модель) | Комбинирует декоратор `FallbackRiskScorer` (2.5) |
+| `tasks/domain/grading/GpaScale` — баллы за процент курса и средний GPA | `FourPointGpaScale` | Бин в `GradingConfig`; другой колледж подключает свою шкалу там же |
 | `feed/domain/AuthorRecommendationStrategy` (абстрактный класс) | `SameGroupAuthors`, `PopularAuthors` | Бины в `FeedConfig`; `FeedService` получает `List<AuthorRecommendationStrategy>` и выбирает по `RecommendationMode`. Общие правила (не себя, не тех, на кого уже подписан, сортировка, лимит) в `final recommend()` (Template Method) |
 
 Похожая конструкция есть и в расписании: `learning/application/schedule/ScheduleScopePolicy` с реализациями
@@ -310,6 +318,10 @@ public RiskScore score(RiskFeatures features) {
 - `OnnxRiskScorer.load()` никогда не бросает исключение: без файла модели, с моделью не того размера (число признаков
   ≠ 15) или когда нативная библиотека не грузится (`LinkageError`), он возвращает «недоступный» экземпляр.
 - В `task_risk_scores.scorer` сохраняется, кто ответил: `ONNX` или `RULE_BASED`.
+- Почему риск высокий, объясняет отдельный `assistant/domain/RiskReasonExplainer`: он читает те же 15 признаков и
+  возвращает до трёх причин («До дедлайна менее 24 ч», «Посещаемость 60% за 30 дней»), поэтому объяснение не зависит
+  от того, кто посчитал вероятность. `RiskRadarService` собирает «Радар рисков»: ML-риск, посещаемость и долг по каждому
+  студенту видимых групп (куратор видит только свои группы, администратор любую).
 
 ### 2.6. Factory
 
