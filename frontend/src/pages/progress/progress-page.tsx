@@ -6,6 +6,7 @@ import { WeekLoadChart } from '@/components/charts/week-load-chart'
 import { EmptyState, QueryState, Skeleton } from '@/components/states'
 import { Card, CardHeader } from '@/components/ui/card'
 import { clampPercent, progressSummary } from '@/lib/progress'
+import { GpaCard } from './gpa-card'
 
 /**
  * «Прогресс» (Data Analytics). Each card shows one analytics query of the backend
@@ -40,6 +41,8 @@ export function ProgressPage() {
           </QueryState>
         </Card>
       </div>
+
+      <GpaCard />
 
       <Card>
         <CardHeader title="Сдано вовремя по неделям" action={<TrendBadge change={trend.data?.at(-1)?.changeFromPrevious} />} />

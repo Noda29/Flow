@@ -79,6 +79,16 @@ public class CourseQueryService {
                 .toList();
     }
 
+    /** Every course of the study group, with its teacher's name. */
+    @Transactional(readOnly = true)
+    public List<CourseView> findByGroup(Long groupId) {
+        List<CourseOffering> found = courses.findByGroupIds(Set.of(groupId));
+        Map<Long, String> names = staff.namesOf(StaffDirectory.teacherIds(found, CourseOffering::getTeacherId));
+        return found.stream()
+                .map(course -> CourseView.of(course, names.get(course.getTeacherId())))
+                .toList();
+    }
+
     /** Whether the lesson exists, belongs to the course and is graded (lab, exam). */
     @Transactional(readOnly = true)
     public boolean isGradedLessonOf(Long lessonId, Long courseId) {
