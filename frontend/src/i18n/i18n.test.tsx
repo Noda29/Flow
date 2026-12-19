@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { Sidebar } from '@/components/layout/sidebar'
-import { formatShortWeekday, TASK_STATUS, formatDayMonth } from '@/lib/format'
+import { formatDate, formatDateTime, formatDayMonth, formatLongDate, formatShortWeekday, formatWeekRange, TASK_STATUS } from '@/lib/format'
 import { I18nProvider } from './i18n-provider'
 import { LanguageSwitcher } from './language-switcher'
 import { LANGUAGES, MESSAGES, type Message } from './messages'
@@ -89,6 +89,19 @@ describe('format helpers follow the language', () => {
     expect(formatShortWeekday('2026-12-14')).toBe('Дш')
     expect(formatShortWeekday('2026-12-20')).toBe('Жш')
     expect(TASK_STATUS.DONE.label).toBe('Даяр')
+  })
+
+  it('should_format_kyrgyz_dates_from_dictionary_when_intl_has_no_kyrgyz', () => {
+    // Chrome falls back to Russian for ky in Intl, so Kyrgyz must never depend on it.
+    setCurrentLanguage('ky')
+    const sunday = new Date(2026, 11, 20, 14, 5)
+    expect(formatLongDate(sunday)).toBe('20-декабрь, жекшемби')
+    expect(formatDayMonth('2026-12-20T12:00:00')).toBe('20-декабрь')
+    expect(formatWeekRange(sunday)).toBe('14 – 20-декабрь')
+    expect(formatDate(sunday, { month: 'long', year: 'numeric' })).toBe('2026-ж. декабрь')
+    expect(formatDate(sunday, { month: 'short' })).toBe('дек.')
+    expect(formatDateTime(sunday.toISOString())).toBe('20-дек., 14:05')
+    expect(formatLongDate(sunday)).not.toMatch(/воскресенье|декабря/)
   })
 })
 

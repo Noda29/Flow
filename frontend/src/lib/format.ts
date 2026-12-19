@@ -20,18 +20,61 @@ function dateFormat(name: string, options: Intl.DateTimeFormatOptions): Intl.Dat
   return format
 }
 
-const time = () => dateFormat('time', { hour: '2-digit', minute: '2-digit' })
-const dayMonth = () => dateFormat('dayMonth', { day: 'numeric', month: 'long' })
-const dayMonthWeekday = () => dateFormat('dayMonthWeekday', { day: 'numeric', month: 'long', weekday: 'long' })
+const WEEKDAY_LONG_KEYS = [
+  'weekdayLong.mon',
+  'weekdayLong.tue',
+  'weekdayLong.wed',
+  'weekdayLong.thu',
+  'weekdayLong.fri',
+  'weekdayLong.sat',
+  'weekdayLong.sun',
+] as const
 
-/** «12 дек., 14:30» / «Dec 12, 2:30 PM»: notifications and messages. */
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
+/**
+ * Kyrgyz dates from the dictionary: browsers (Chrome among them) have no `ky` data in Intl and silently fall
+ * back to Russian («воскресенье, 20 декабря»). Kyrgyz writes the day with a hyphen before the month: «20-декабрь».
+ */
+function formatKyrgyz(date: Date, options: Intl.DateTimeFormatOptions): string {
+  const month = date.getMonth() + 1
+  const monthName =
+    options.month === 'short' ? tr(`monthShort.${month}` as MessageKey) : tr(`month.${month}` as MessageKey)
+  let text = ''
+  if (options.day && options.month) text = `${date.getDate()}-${monthName}`
+  else if (options.month) text = monthName
+  else if (options.day) text = String(date.getDate())
+  if (options.year) text = text ? `${date.getFullYear()}-ж. ${text}` : String(date.getFullYear())
+  if (options.weekday) {
+    const weekday = tr(WEEKDAY_LONG_KEYS[(date.getDay() + 6) % 7])
+    const shown = options.weekday === 'long' ? weekday : tr(WEEKDAY_KEYS[(date.getDay() + 6) % 7])
+    text = text ? `${text}, ${shown}` : shown
+  }
+  if (options.hour !== undefined) {
+    const clock = `${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+    text = text ? `${text}, ${clock}` : clock
+  }
+  return text
+}
+
+/** Date in the current language: Intl for Russian and English, the dictionary for Kyrgyz. */
+function format(date: Date, options: Intl.DateTimeFormatOptions): string {
+  if (currentLang() === 'ky') return formatKyrgyz(date, options)
+  return dateFormat(JSON.stringify(options), options).format(date)
+}
+
+const TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' }
+const DAY_MONTH: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }
+const DAY_MONTH_WEEKDAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', weekday: 'long' }
+
+/** «12 дек., 14:30» / «Dec 12, 2:30 PM» / «12-дек., 14:30»: notifications and messages. */
 export function formatDateTime(iso: string | undefined): string {
-  return iso ? dateFormat('dateTime', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : ''
+  return iso ? format(new Date(iso), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
 }
 
 /** Any other date format in the current language (charts, headers). */
 export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
-  return dateFormat(JSON.stringify(options), options).format(date)
+  return format(date, options)
 }
 
 /**
@@ -47,7 +90,7 @@ function translatedLabels(keys: Record<string, MessageKey>): Record<string, stri
 }
 
 export function formatTime(iso: string | undefined): string {
-  return iso ? time().format(new Date(iso)) : ''
+  return iso ? format(new Date(iso), TIME) : ''
 }
 
 /** «10:00 – 11:30» */
@@ -57,13 +100,13 @@ export function formatTimeRange(startsAt: string | undefined, endsAt: string | u
 
 /** «30 апреля» */
 export function formatDayMonth(iso: string | undefined): string {
-  return iso ? dayMonth().format(new Date(iso)) : ''
+  return iso ? format(new Date(iso), DAY_MONTH) : ''
 }
 
-/** «20 мая, вторник» */
+/** «20 мая, вторник» / «Tuesday, May 20» / «20-май, шейшемби» */
 export function formatLongDate(date: Date): string {
-  if (currentLang() !== 'ru') return dayMonthWeekday().format(date)
-  const parts = dayMonthWeekday().formatToParts(date)
+  if (currentLang() !== 'ru') return format(date, DAY_MONTH_WEEKDAY)
+  const parts = dateFormat('dayMonthWeekday', DAY_MONTH_WEEKDAY).formatToParts(date)
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
   return `${get('day')} ${get('month')}, ${get('weekday')}`
 }
@@ -97,8 +140,8 @@ export function formatWeekRange(date: Date): string {
   const sunday = addDays(monday, 6)
   const sameMonth = monday.getMonth() === sunday.getMonth()
   return sameMonth
-    ? `${monday.getDate()} – ${dayMonth().format(sunday)}`
-    : `${dayMonth().format(monday)} – ${dayMonth().format(sunday)}`
+    ? `${monday.getDate()} – ${format(sunday, DAY_MONTH)}`
+    : `${format(monday, DAY_MONTH)} – ${format(sunday, DAY_MONTH)}`
 }
 
 export function addDays(date: Date, days: number): Date {

@@ -195,8 +195,8 @@ export const core = defineMessages({
     'learning.tab.profile': 'Жеке карточка',
     'learning.quickLinks': 'Тез шилтемелер',
     'learning.link.community': 'Коомчулук',
-    'learning.link.notes': 'Эскертмелер',
-    'learning.link.feed': 'Кулактандыруулар',
+    'learning.link.notes': 'Жазуулар',
+    'learning.link.feed': 'Жарыялар',
 
     'dashboard.hero.create': 'Түз',
     'dashboard.hero.learn': 'Үйрөн',
