@@ -15,6 +15,7 @@ import '../data/models/task_kind.dart';
 import 'task_format.dart';
 import 'widgets/advance_button.dart';
 import 'widgets/submission_view.dart';
+import 'widgets/task_extras_card.dart';
 import 'widgets/task_snack_bar.dart';
 
 /// A task as a card: description, deadline, author and the part of the
@@ -55,6 +56,8 @@ class TaskDetailsScreen extends ConsumerWidget {
             _Header(task: task),
             const SizedBox(height: 12),
             if (isTeacher) _Works(task: task) else ..._myPart(task, user?.id),
+            const SizedBox(height: 12),
+            TaskExtrasCard(task: task),
           ],
         ),
       ),
