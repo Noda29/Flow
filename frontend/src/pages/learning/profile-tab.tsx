@@ -2,6 +2,7 @@ import { useMyCourses } from '@/api/generated/schedule/schedule'
 import { useAuth } from '@/auth/use-auth'
 import { ROLE_LABELS } from '@/auth/roles'
 import { Avatar } from '@/components/ui/avatar'
+import { StudentIdCard } from './student-id-card'
 
 /** «Личная карточка»: who I am in the college. Data from /api/users/me (already cached by auth). */
 export function ProfileTab() {
@@ -26,6 +27,11 @@ export function ProfileTab() {
           <p className="text-sm text-muted-foreground">{role ? ROLE_LABELS[role] : ''}</p>
         </div>
       </div>
+      {role === 'STUDENT' && user?.id !== undefined && (
+        <div className="max-w-md">
+          <StudentIdCard userId={user.id} fullName={user.fullName ?? ''} groupCode={groupCode} />
+        </div>
+      )}
       <dl className="grid gap-3 sm:grid-cols-2">
         {rows.map(([label, value]) => (
           <div key={label} className="rounded-card bg-surface p-4 shadow-sm">
