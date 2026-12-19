@@ -7,6 +7,7 @@ import 'package:flow_mobile/core/auth/token_storage.dart';
 import 'package:flow_mobile/core/auth/user.dart';
 import 'package:flow_mobile/core/theme/app_theme.dart';
 import 'package:flow_mobile/core/widgets/async_state_view.dart';
+import 'package:flow_mobile/core/widgets/flow_card.dart';
 import 'package:flow_mobile/features/profile/data/models/profile.dart';
 import 'package:flow_mobile/features/profile/data/profile_api.dart';
 import 'package:flow_mobile/features/profile/presentation/profile_screen.dart';
@@ -51,6 +52,12 @@ const _student = Profile(
   role: UserRole.student,
   groupId: 3,
   groupCode: 'D-23-2',
+);
+
+/// Text inside the student ID card only.
+Finder _onCard(String text) => find.descendant(
+  of: find.byType(StudentIdCard),
+  matching: find.text(text),
 );
 
 void main() {
@@ -115,8 +122,7 @@ void main() {
     await tester.pump();
 
     expect(api.calls, 2);
-    // The group is in the «Группа» field and on the student ID card.
-    expect(find.text('D-23-2'), findsNWidgets(2));
+    expect(_onCard('D-23-2'), findsOneWidget);
   });
 
   testWidgets('should_show_card_of_student_without_overflow_when_loaded', (
@@ -124,12 +130,15 @@ void main() {
   ) async {
     await pump(tester, FakeProfileApi(_student));
 
-    // Header, student ID card and the «ФИО» field.
-    expect(find.text('Кенешбекова Бегайым Кенешбековна'), findsNWidgets(3));
     expect(find.byType(StudentIdCard), findsOneWidget);
-    expect(find.text('FLOW-00001'), findsOneWidget);
-    expect(find.text('Группа'), findsNWidgets(2));
-    expect(find.text('D-23-2'), findsNWidgets(2));
+    expect(_onCard('Кенешбекова Бегайым Кенешбековна'), findsOneWidget);
+    expect(_onCard('FLOW-00001'), findsOneWidget);
+    expect(_onCard('D-23-2'), findsOneWidget);
+
+    // The card pushes the fields down: scroll to the «Группа» field itself.
+    final groupField = find.widgetWithText(FlowCard, 'Группа');
+    await tester.scrollUntilVisible(groupField, 200);
+    expect(find.widgetWithText(FlowCard, 'D-23-2'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

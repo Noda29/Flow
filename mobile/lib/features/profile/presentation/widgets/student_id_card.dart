@@ -66,12 +66,19 @@ class StudentIdCard extends StatelessWidget {
               children: [
                 Text('FLOW', style: text.titleLarge?.copyWith(color: onCard)),
                 const Icon(Icons.auto_awesome, size: 16, color: onCard),
-                const Spacer(),
-                Text(
-                  'СТУДЕНЧЕСКИЙ БИЛЕТ',
-                  style: text.labelSmall?.copyWith(
-                    color: onCard,
-                    letterSpacing: 0.8,
+                const SizedBox(width: 12),
+                // Flexible: on a 360 px phone with large text the label
+                // wraps instead of pushing the row past the card edge.
+                Expanded(
+                  child: Text(
+                    'СТУДЕНЧЕСКИЙ БИЛЕТ',
+                    textAlign: TextAlign.right,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.labelSmall?.copyWith(
+                      color: onCard,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                 ),
               ],
