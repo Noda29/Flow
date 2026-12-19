@@ -24,6 +24,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GpaResponse,
   GradingPolicyRequest,
   GradingPolicyResponse,
   StudentGradeResponse
@@ -212,6 +213,112 @@ export const useChangePolicy = <TError = ErrorType<unknown>,
       return useMutation(getChangePolicyMutationOptions(options), queryClient);
     }
     /**
+ * Итог каждого курса группы считается его стратегией оценивания и переводится в баллы: 90–100 → 4, 80–89 → 3, 70–79 → 2, 60–69 → 1, ниже 60 → 0. Курсы без оценок не учитываются.
+ * @summary Свой средний балл (GPA) по шкале 4.0 (студент)
+ */
+export const myGpa = (
+
+ options?: SecondParameter<typeof http>,signal?: AbortSignal
+) => {
+
+
+      return http<GpaResponse>(
+      {url: `/api/grades/my/gpa`, method: 'GET', signal
+    },
+      options);
+    }
+
+
+
+
+export const getMyGpaQueryKey = () => {
+    const queryKey = [
+    `/api/grades/my/gpa`
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof myGpa>>, ErrorType<unknown>>;
+    }
+
+
+export const getMyGpaQueryOptions = <TData = Awaited<ReturnType<typeof myGpa>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myGpa>>, TError, TData>>, request?: SecondParameter<typeof http>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getMyGpaQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof myGpa>>> = ({ signal }) => myGpa(requestOptions, signal);
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof myGpa>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myGpa>>, TError> }
+}
+
+export type MyGpaQueryResult = NonNullable<Awaited<ReturnType<typeof myGpa>>>
+export type MyGpaQueryError = ErrorType<unknown>
+
+
+/**
+ * Итог каждого курса группы считается его стратегией оценивания и переводится в баллы: 90–100 → 4, 80–89 → 3, 70–79 → 2, 60–69 → 1, ниже 60 → 0. Курсы без оценок не учитываются.
+ * @summary Свой средний балл (GPA) по шкале 4.0 (студент)
+ */
+export function useMyGpa<TData = Awaited<ReturnType<typeof myGpa>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof myGpa>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof myGpa>>,
+          TError,
+          Awaited<ReturnType<typeof myGpa>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myGpa>>, TError> }
+/**
+ * Итог каждого курса группы считается его стратегией оценивания и переводится в баллы: 90–100 → 4, 80–89 → 3, 70–79 → 2, 60–69 → 1, ниже 60 → 0. Курсы без оценок не учитываются.
+ * @summary Свой средний балл (GPA) по шкале 4.0 (студент)
+ */
+export function useMyGpa<TData = Awaited<ReturnType<typeof myGpa>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myGpa>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof myGpa>>,
+          TError,
+          Awaited<ReturnType<typeof myGpa>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myGpa>>, TError> }
+/**
+ * Итог каждого курса группы считается его стратегией оценивания и переводится в баллы: 90–100 → 4, 80–89 → 3, 70–79 → 2, 60–69 → 1, ниже 60 → 0. Курсы без оценок не учитываются.
+ * @summary Свой средний балл (GPA) по шкале 4.0 (студент)
+ */
+export function useMyGpa<TData = Awaited<ReturnType<typeof myGpa>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myGpa>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myGpa>>, TError> }
+/**
+ * Итог каждого курса группы считается его стратегией оценивания и переводится в баллы: 90–100 → 4, 80–89 → 3, 70–79 → 2, 60–69 → 1, ниже 60 → 0. Курсы без оценок не учитываются.
+ * @summary Свой средний балл (GPA) по шкале 4.0 (студент)
+ */
+export function useMyGpa<TData = Awaited<ReturnType<typeof myGpa>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof myGpa>>, TError, TData>>, request?: SecondParameter<typeof http>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myGpa>>, TError> } {
+
+  const queryOptions = getMyGpaQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof myGpa>>, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+/**
  * @summary Итоговые результаты всех студентов группы (преподаватель курса или куратор группы, только чтение)
  */
 export const grades = (
