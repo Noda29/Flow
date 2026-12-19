@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
+import 'models/gpa_models.dart';
 import 'models/progress_models.dart';
 
 /// «Прогресс» endpoints of the current student.
@@ -34,6 +35,11 @@ class ProgressApi {
     await _client.get('/api/progress/courses'),
     CourseProgress.fromJson,
   );
+
+  /// `GET /api/grades/my/gpa`: GPA on the 4.0 scale (`gpa` is null until the
+  /// first graded work).
+  Future<GpaSummary> myGpa() async =>
+      GpaSummary.fromJson(_map(await _client.get('/api/grades/my/gpa')));
 
   static Map<String, dynamic> _map(Object? json) {
     if (json is Map<String, dynamic>) return json;

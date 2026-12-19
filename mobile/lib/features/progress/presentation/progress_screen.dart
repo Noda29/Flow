@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../application/progress_providers.dart';
+import 'widgets/gpa_card.dart';
 import 'widgets/progress_cards.dart';
 
 /// «Прогресс» (students only). Each card is one analytics query of the
@@ -28,6 +29,8 @@ class ProgressScreen extends ConsumerWidget {
             TrendCard(),
             SizedBox(height: 16),
             CoursesCard(),
+            SizedBox(height: 16),
+            GpaCard(),
           ],
         ),
       ),
@@ -40,12 +43,14 @@ class ProgressScreen extends ConsumerWidget {
       ..invalidate(monthProgressProvider)
       ..invalidate(weekLoadProvider)
       ..invalidate(weekTrendProvider)
-      ..invalidate(courseProgressProvider);
+      ..invalidate(courseProgressProvider)
+      ..invalidate(gpaProvider);
     await Future.wait<void>([
       ref.read(monthProgressProvider.future).then((_) {}, onError: (_) {}),
       ref.read(weekLoadProvider.future).then((_) {}, onError: (_) {}),
       ref.read(weekTrendProvider.future).then((_) {}, onError: (_) {}),
       ref.read(courseProgressProvider.future).then((_) {}, onError: (_) {}),
+      ref.read(gpaProvider.future).then((_) {}, onError: (_) {}),
     ]);
   }
 }
