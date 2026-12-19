@@ -6,6 +6,7 @@ import { AppLayout } from '@/components/layout/app-layout'
 import { ComingSoonPage } from '@/pages/coming-soon-page'
 import { ListSkeleton } from '@/components/states'
 import { LoginPage } from '@/pages/login/login-page'
+import { NotFoundPage } from '@/pages/not-found-page'
 import {
   AdminPage,
   AssistantPage,
@@ -69,7 +70,7 @@ export const router = createBrowserRouter([
               </RequireRole>
             ),
           },
-          { path: '*', element: <ComingSoonPage title="Страница не найдена" /> },
+          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],
