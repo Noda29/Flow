@@ -128,8 +128,9 @@ function AssistantBanner({ highRisk }: { highRisk: number }) {
 }
 
 function DashboardSkeleton() {
+  const { t } = useI18n()
   return (
-    <div role="status" aria-label="Загрузка" className="grid gap-5 xl:grid-cols-3">
+    <div role="status" aria-label={t('state.loading')} className="grid gap-5 xl:grid-cols-3">
       <Skeleton className="h-64 xl:col-span-2" />
       <Skeleton className="h-64" />
       <Skeleton className="h-56" />

@@ -3,6 +3,7 @@ import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { formatTimeRange, LESSON_TYPE_LABELS, LESSON_TYPE_TONES } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 const ICONS = {
   LECTURE: { icon: BookMarked, bg: 'bg-primary' },
@@ -26,6 +27,7 @@ type LessonRowProps = {
 /** One lesson card, as on the «Расписание» lists of dashboard.jpg and learning.jpg. */
 export function LessonRow({ type = 'LECTURE', subjectName, startsAt, endsAt, roomCode, teacherName, dateLabel, compact }: LessonRowProps) {
   const { icon: Icon, bg } = ICONS[type as keyof typeof ICONS] ?? ICONS.LECTURE
+  const { t } = useI18n()
   const typeLabel = LESSON_TYPE_LABELS[type] ?? type
 
   return (
@@ -41,7 +43,7 @@ export function LessonRow({ type = 'LECTURE', subjectName, startsAt, endsAt, roo
         <p className="truncate font-semibold">{subjectName}</p>
         <p className="text-xs text-muted-foreground">
           {compact && <span className="mr-2">{typeLabel}</span>}
-          {roomCode && `Аудитория ${roomCode}`}
+          {roomCode && t('lesson.room', { room: roomCode })}
         </p>
       </div>
       {!compact && teacherName && (
@@ -49,7 +51,7 @@ export function LessonRow({ type = 'LECTURE', subjectName, startsAt, endsAt, roo
           <Avatar name={teacherName} className="size-8 text-sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{teacherName}</p>
-            <p className="text-xs text-muted-foreground">Преподаватель</p>
+            <p className="text-xs text-muted-foreground">{t('lesson.teacher')}</p>
           </div>
         </div>
       )}

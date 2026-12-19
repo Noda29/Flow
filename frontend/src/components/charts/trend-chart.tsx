@@ -1,9 +1,11 @@
 import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { WeekTrendResponse } from '@/api/generated/model'
 import { formatDayMonth } from '@/lib/format'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** Deadlines per week vs. how many of them were done on time. */
 export function TrendChart({ weeks }: { weeks: WeekTrendResponse[] }) {
+  const { t } = useI18n()
   const data = weeks.map((w) => ({
     label: w.weekStart ? formatDayMonth(`${w.weekStart}T12:00:00`) : '',
     due: Math.max(0, w.due ?? 0),
@@ -20,8 +22,8 @@ export function TrendChart({ weeks }: { weeks: WeekTrendResponse[] }) {
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 12 }} />
           <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--color-border)' }} />
           <Legend iconType="circle" />
-          <Area type="monotone" dataKey="due" name="Дедлайнов" stroke="var(--color-accent-blue)" fill="var(--color-accent-blue)" fillOpacity={0.15} />
-          <Area type="monotone" dataKey="onTime" name="Вовремя" stroke="var(--color-primary)" fill="var(--color-primary)" fillOpacity={0.25} />
+          <Area type="monotone" dataKey="due" name={t('progress.chart.due')} stroke="var(--color-accent-blue)" fill="var(--color-accent-blue)" fillOpacity={0.15} />
+          <Area type="monotone" dataKey="onTime" name={t('progress.chart.onTime')} stroke="var(--color-primary)" fill="var(--color-primary)" fillOpacity={0.25} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

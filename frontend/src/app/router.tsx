@@ -61,7 +61,7 @@ export const router = createBrowserRouter([
           { path: 'community', element: page(<CommunityPage />) },
           { path: 'feed', element: page(<FeedPage />) },
           { path: 'calendar', element: page(<CalendarPage />) },
-          { path: 'portfolio', element: <ComingSoonPage title="Портфолио" /> },
+          { path: 'portfolio', element: <ComingSoonPage titleKey="soon.portfolio" /> },
           {
             path: 'assistant',
             element: (

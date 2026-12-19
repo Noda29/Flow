@@ -13,15 +13,17 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { notificationStyle } from './notification-style'
+import { useI18n } from '@/i18n/use-i18n'
+import { formatDateTime } from '@/lib/format'
 
 const PARAMS = { page: 0, size: 10 }
-const dateTime = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** Bell in the topbar: unread badge (polled every 30 s) and a dropdown with the last 10 notifications. */
 export function NotificationsMenu() {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
+  const { t } = useI18n()
 
   const unread = useUnreadCount({ query: { refetchInterval: 30_000 } })
   const list = useNotifications(PARAMS, { query: { enabled: open } })
@@ -57,7 +59,7 @@ export function NotificationsMenu() {
       <Button
         variant="ghost"
         size="icon"
-        aria-label={`Уведомления: ${count}`}
+        aria-label={t('notifications.button', { n: count })}
         aria-expanded={open}
         aria-haspopup="dialog"
         className="relative"
@@ -74,14 +76,14 @@ export function NotificationsMenu() {
       {open && (
         <div
           role="dialog"
-          aria-label="Уведомления"
+          aria-label={t('notifications.title')}
           className="fixed inset-x-3 top-16 z-50 rounded-card border border-border bg-surface p-3 shadow-card sm:absolute sm:inset-x-auto sm:top-12 sm:right-0 sm:w-96"
         >
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <h2 className="font-semibold">Уведомления</h2>
+            <h2 className="font-semibold">{t('notifications.title')}</h2>
             {count > 0 && (
               <Button variant="link" size="sm" className="h-auto px-0" disabled={markAll.isPending} onClick={() => markAll.mutate()}>
-                Прочитать все
+                {t('notifications.readAll')}
               </Button>
             )}
           </div>
@@ -92,7 +94,7 @@ export function NotificationsMenu() {
             ) : list.isError ? (
               <ErrorState onRetry={() => list.refetch()} className="py-4" />
             ) : items.length === 0 ? (
-              <EmptyState icon={<BellOff className="size-6" />} title="Уведомлений нет" className="py-4" />
+              <EmptyState icon={<BellOff className="size-6" />} title={t('notifications.empty')} className="py-4" />
             ) : (
               <ul className="flex flex-col gap-1">
                 {items.map((n) => {
@@ -114,10 +116,10 @@ export function NotificationsMenu() {
                             <p className="text-sm font-semibold">{n.title}</p>
                             {n.body && <p className="text-sm text-muted-foreground">{n.body}</p>}
                             {n.createdAt && (
-                              <p className="mt-1 text-xs text-muted-foreground">{dateTime.format(new Date(n.createdAt))}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">{formatDateTime(n.createdAt)}</p>
                             )}
                           </div>
-                          {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label="Новое" />}
+                          {!n.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" aria-label={t('notifications.new')} />}
                         </div>
                       </button>
                     </li>

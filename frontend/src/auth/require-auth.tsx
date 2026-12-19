@@ -3,14 +3,16 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { ErrorState, ListSkeleton } from '@/components/states'
 import { useAuth } from './use-auth'
 import { type Role } from './roles'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** Route guard: no token → /login (remembering where the user wanted to go). */
 export function RequireAuth() {
   const { token, isLoading, isError, retry, user } = useAuth()
   const location = useLocation()
+  const { t } = useI18n()
 
   if (!token) return <Navigate to="/login" replace state={{ from: location.pathname }} />
-  if (isError) return <ErrorState message="Сервер недоступен" onRetry={retry} className="py-24" />
+  if (isError) return <ErrorState message={t('state.serverDown')} onRetry={retry} className="py-24" />
   if (isLoading || !user)
     return (
       <div className="mx-auto max-w-md p-8">

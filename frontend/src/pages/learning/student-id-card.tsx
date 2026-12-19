@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Logo } from '@/components/layout/logo'
 import { academicYear, CODE_SIZE, codePattern, studentIdNumber } from '@/lib/student-id'
+import { useI18n } from '@/i18n/use-i18n'
 
 type StudentIdCardProps = {
   userId: number
@@ -16,37 +17,38 @@ type StudentIdCardProps = {
  */
 export function StudentIdCard({ userId, fullName, groupCode, today }: StudentIdCardProps) {
   const [now] = useState(() => today ?? new Date())
+  const { t } = useI18n()
   const number = studentIdNumber(userId)
   const cells = useMemo(() => codePattern(number), [number])
 
   return (
     <article
-      aria-label="Студенческий билет"
+      aria-label={t('studentId.title')}
       className="relative overflow-hidden rounded-card bg-gradient-to-br from-primary to-[#8b84ff] p-5 text-primary-foreground shadow-card"
     >
       <div className="flex items-start justify-between gap-3">
         <Logo compact className="[&_span]:text-primary-foreground [&_svg]:fill-primary-foreground" />
-        <p className="text-right text-xs font-semibold tracking-wide uppercase opacity-90">Студенческий билет</p>
+        <p className="text-right text-xs font-semibold tracking-wide uppercase opacity-90">{t('studentId.title')}</p>
       </div>
 
       <div className="mt-5 flex items-end justify-between gap-4">
         <dl className="min-w-0 space-y-2">
           <div>
-            <dt className="text-xs opacity-80">Студент</dt>
+            <dt className="text-xs opacity-80">{t('studentId.student')}</dt>
             <dd className="text-lg leading-tight font-bold break-words">{fullName || '—'}</dd>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <div>
-              <dt className="text-xs opacity-80">Группа</dt>
+              <dt className="text-xs opacity-80">{t('studentId.group')}</dt>
               <dd className="font-semibold">{groupCode ?? '—'}</dd>
             </div>
             <div>
-              <dt className="text-xs opacity-80">Учебный год</dt>
+              <dt className="text-xs opacity-80">{t('studentId.year')}</dt>
               <dd className="font-semibold">{academicYear(now)}</dd>
             </div>
           </div>
           <div>
-            <dt className="text-xs opacity-80">Номер билета</dt>
+            <dt className="text-xs opacity-80">{t('studentId.number')}</dt>
             <dd className="font-mono text-base font-semibold tracking-wider">{number}</dd>
           </div>
         </dl>
