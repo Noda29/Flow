@@ -1,16 +1,18 @@
 import { LogOut, Menu, Music, Search } from 'lucide-react'
 import { useAuth } from '@/auth/use-auth'
-import { ROLE_LABELS } from '@/auth/roles'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
+import { LanguageSwitcher } from '@/i18n/language-switcher'
+import { useI18n } from '@/i18n/use-i18n'
 import { NotificationsMenu } from './notifications-menu'
 
 export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { user, role, signOut } = useAuth()
+  const { t } = useI18n()
 
   return (
     <header className="flex items-center gap-2 sm:gap-3">
-      <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Открыть меню" onClick={onOpenMenu}>
+      <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t('topbar.openMenu')} onClick={onOpenMenu}>
         <Menu className="size-5" />
       </Button>
 
@@ -19,26 +21,27 @@ export function Topbar({ onOpenMenu }: { onOpenMenu: () => void }) {
         <Search className="size-5" aria-hidden />
         <input
           disabled
-          placeholder="Поиск по платформе — скоро"
+          placeholder={t('topbar.search')}
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
       </label>
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <LanguageSwitcher />
         <NotificationsMenu />
-        <Button variant="ghost" className="hidden sm:inline-flex" disabled title="Скоро">
+        <Button variant="ghost" className="hidden sm:inline-flex" disabled title={t('topbar.soon')}>
           <Music className="size-5 text-primary" />
-          Фокус-режим
+          {t('topbar.focus')}
         </Button>
 
         <div className="flex items-center gap-3 pl-1">
           <Avatar name={user?.fullName ?? ''} />
           <div className="hidden leading-tight sm:block">
             <p className="text-sm font-semibold">{user?.fullName}</p>
-            <p className="text-xs text-muted-foreground">{role ? ROLE_LABELS[role] : ''}</p>
+            <p className="text-xs text-muted-foreground">{role ? t(`role.${role}`) : ''}</p>
           </div>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Выйти" onClick={signOut}>
+        <Button variant="ghost" size="icon" aria-label={t('topbar.signOut')} onClick={signOut}>
           <LogOut className="size-5" />
         </Button>
       </div>
