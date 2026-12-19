@@ -7,7 +7,7 @@
  * Sources of the templates (keep in sync): RiskReasonExplainer, StudentRiskSignals.factors(), MakePlanAction,
  * ShowRisksAction, RecalculateRisksAction.
  */
-import { LOCALES, MESSAGES, type Language, type MessageKey } from './messages'
+import { MESSAGES, type Language, type MessageKey } from './messages'
 import { translate, type Vars } from './use-i18n'
 
 type Matcher = { pattern: RegExp; key: MessageKey; vars: (m: RegExpMatchArray) => Vars }
@@ -86,10 +86,23 @@ function apply(matchers: Matcher[], text: string, lang: Language): string {
   return text
 }
 
-/** Short weekday of Monday + index in the language: «пн» → «Mon» / «дүй». */
-function weekday(index: number, lang: Language): string {
-  const date = new Date(Date.UTC(2024, 0, 1 + index)) // 2024-01-01 is a Monday
-  return new Intl.DateTimeFormat(LOCALES[lang], { weekday: 'short', timeZone: 'UTC' }).format(date)
+const WEEKDAY_KEYS: MessageKey[] = [
+  'weekday.mon',
+  'weekday.tue',
+  'weekday.wed',
+  'weekday.thu',
+  'weekday.fri',
+  'weekday.sat',
+  'weekday.sun',
+]
+
+/**
+ * Short weekday of Monday + index in the language: «пн» → «Mon» / «Дш». Taken from the dictionary, not from
+ * `Intl.DateTimeFormat`: browsers without Kyrgyz ICU data (Chrome) fall back to Russian there. Russian keeps the
+ * server text as it is.
+ */
+function weekday(index: number, serverText: string, lang: Language): string {
+  return lang === 'ru' ? serverText : translate(lang, WEEKDAY_KEYS[index])
 }
 
 /** A reason of a task risk («До дедлайна менее 24 ч»). Unknown text stays as the server sent it. */
@@ -106,7 +119,7 @@ export function localizeFactor(text: string, lang: Language): string {
 export function localizeReply(text: string, lang: Language): string {
   const day = text.match(PLAN_DAY)
   if (day) {
-    const label = `${day[1]}, ${weekday(WEEKDAYS.indexOf(day[2]), lang)}`
+    const label = `${day[1]}, ${weekday(WEEKDAYS.indexOf(day[2]), day[2], lang)}`
     return day[3] ? translate(lang, 'reply.tight', { day: label }) : label
   }
   return apply(REPLIES, text, lang)

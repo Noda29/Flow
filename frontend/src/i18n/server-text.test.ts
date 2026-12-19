@@ -78,6 +78,20 @@ describe('server text localisation', () => {
     expect(localizeReply('22.12, вт · впритык к сроку или позже', 'ru')).toBe('22.12, вт · впритык к сроку или позже')
   })
 
+  it('should_take_kyrgyz_weekday_from_dictionary_when_browser_has_no_kyrgyz_icu', () => {
+    // Chrome without Kyrgyz ICU data formats `ky-KG` weekdays in Russian; the dictionary must not depend on it.
+    const icu = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(() => {
+      throw new Error('Intl.DateTimeFormat must not be used for plan weekdays')
+    })
+    try {
+      expect(localizeReply('21.12, пн', 'ky')).toBe('21.12, Дш')
+      expect(localizeReply('27.12, вс', 'ky')).toBe('27.12, Жш')
+      expect(localizeReply('21.12, пн', 'en')).toBe('21.12, Mon')
+    } finally {
+      icu.mockRestore()
+    }
+  })
+
   it('should_translate_command_title_and_description_by_code_when_known', () => {
     expect(localizeCommand('make-plan', 'title', 'Составить план', 'en')).toBe('Make a plan')
     expect(localizeCommand('show-risks', 'title', 'x', 'ky')).toBe('Кайда үлгүрбөй калышым мүмкүн')

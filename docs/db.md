@@ -1,7 +1,7 @@
 # FLOW: база данных
 
 Документ описывает схему PostgreSQL 16 проекта FLOW так, как её создают Flyway-миграции
-`backend/src/main/resources/db/migration/V1…V22`. Каждое утверждение ниже опирается на конкретную миграцию
+`backend/src/main/resources/db/migration/V1…V23`. Каждое утверждение ниже опирается на конкретную миграцию
 (номер указан в скобках) или на класс бэкенда, который эту схему использует.
 
 | Миграция | Что создаёт |
@@ -28,6 +28,7 @@
 | `V20__create_attendance_records` | `attendance_records` (посещаемость: одна отметка на студента и занятие) |
 | `V21__add_location_and_topic_to_calendar_items_view` | `v_calendar_items` отдаёт аудиторию (`location`) и тему (`topic`) занятия для экспорта в `.ics` |
 | `V22__expand_v_task_features_v2` | `v_task_features` v2: 15 признаков ML вместо 10 (посещаемость, возвраты на доработку, пары до дедлайна, история по курсу) |
+| `V23__add_submission_to_task_assignments` | `task_assignments.submission_link` (только `http(s)`, `CHECK`) и `submission_comment` (не пустой): что студент сдал на проверку |
 
 Итого: **25 таблиц**, **2 представления**, **2 расширения**, **5 пользовательских функций**, **14 триггеров**
 (12 × `trg_set_updated_at` и 2 триггера статусов задач).
@@ -36,7 +37,7 @@
 
 ## 1. ER-диаграмма
 
-Показаны все 21 таблица, первичные ключи (PK), внешние ключи (FK), уникальные ключи (UK) и ключевые колонки.
+Показаны все 25 таблиц, первичные ключи (PK), внешние ключи (FK), уникальные ключи (UK) и ключевые колонки.
 Служебные колонки `created_at`/`updated_at` опущены, если они не участвуют в логике.
 
 ```mermaid
@@ -108,6 +109,8 @@ erDiagram
         varchar student_role "always STUDENT"
         varchar status "TODO IN_PROGRESS SUBMITTED DONE"
         numeric score
+        varchar submission_link "http(s) only, V23"
+        varchar submission_comment "V23"
     }
     task_status_history {
         bigint id PK
@@ -149,6 +152,10 @@ erDiagram
         varchar content
         bigint course_offering_id FK
     }
+    note_tags {
+        bigint note_id PK, FK
+        varchar tag PK "lower, trimmed"
+    }
     chats {
         bigint id PK
         varchar kind "GROUP DIRECT"
@@ -162,8 +169,20 @@ erDiagram
         bigint author_id FK
         varchar body
     }
+    chat_read_markers {
+        bigint id PK
+        bigint chat_id FK "UK with user_id"
+        bigint user_id FK
+        bigint last_read_message_id
+    }
     posts {
         bigint id PK
+        bigint author_id FK
+        varchar body
+    }
+    post_comments {
+        bigint id PK
+        bigint post_id FK
         bigint author_id FK
         varchar body
     }
@@ -220,14 +239,19 @@ erDiagram
     study_groups |o--o{ calendar_events : "group event"
     users ||--o{ notes : "writes"
     course_offerings |o--o{ notes : "about course"
+    notes ||--o{ note_tags : "tagged"
     study_groups |o--o| chats : "group chat"
     users |o--o{ chats : "direct low"
     users |o--o{ chats : "direct high"
     chats ||--o{ chat_messages : "contains"
     users ||--o{ chat_messages : "sends"
+    chats ||--o{ chat_read_markers : "read by"
+    users ||--o{ chat_read_markers : "reads"
     users ||--o{ posts : "publishes"
     posts ||--o{ post_likes : "liked"
     users ||--o{ post_likes : "likes"
+    posts ||--o{ post_comments : "commented"
+    users ||--o{ post_comments : "comments"
     users ||--o{ follows : "follower"
     users ||--o{ follows : "followed author"
     course_offerings ||--o{ course_materials : "has"
@@ -441,6 +465,9 @@ V20 хранит только факты: одна строка = отметка
 - **Вероятность риска в [0, 1]:** `chk_task_risk_scores_probability` (V7).
 - **Одна отметка посещаемости на студента и занятие:** `uq_attendance_records_lesson_student` (V20); пустой
   комментарий запрещён `chk_attendance_records_note_not_blank`.
+- **Ссылка на сданную работу только `http(s)` без пробелов:** `chk_task_assignments_submission_link`
+  (`submission_link ~* '^https?://[^[:space:]]+$'`, V23), поэтому `javascript:` и `file:` не попадут к проверяющему;
+  пустой комментарий к сдаче запрещён `chk_task_assignments_submission_comment_not_blank`. Обе колонки необязательные.
 
 ---
 
