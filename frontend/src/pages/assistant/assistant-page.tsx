@@ -13,6 +13,7 @@ import { deadlineTone, formatDayMonth, parseLocalDate, formatLongDate } from '@/
 import { ReasonChips } from './reason-chips'
 import { RISK_LEVELS } from './risk-levels'
 import { RiskRadarView } from './risk-radar'
+import { localizeCommand, localizeReply } from '@/i18n/server-text'
 import { useI18n } from '@/i18n/use-i18n'
 import type { MessageKey } from '@/i18n/messages'
 
@@ -153,7 +154,7 @@ function PlanCard() {
 function CommandsCard() {
   const query = useActions()
   const execute = useExecute()
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
 
   return (
     <Card className="xl:col-span-2">
@@ -162,8 +163,8 @@ function CommandsCard() {
         {(actions) => (
           <div className="flex flex-wrap gap-2">
             {actions.map((a) => (
-              <Button key={a.id} variant="soft" title={a.description} disabled={execute.isPending} onClick={() => execute.mutate({ actionId: a.id! })}>
-                <Sparkles className="size-4" /> {a.title}
+              <Button key={a.id} variant="soft" title={localizeCommand(a.id, 'description', a.description ?? '', lang)} disabled={execute.isPending} onClick={() => execute.mutate({ actionId: a.id! })}>
+                <Sparkles className="size-4" /> {localizeCommand(a.id, 'title', a.title ?? '', lang)}
               </Button>
             ))}
           </div>
@@ -177,14 +178,14 @@ function CommandsCard() {
       )}
       {execute.data && (
         <section aria-label={t('assistant.answer')} className="mt-4 rounded-card bg-primary-soft p-4">
-          <p className="font-medium">{execute.data.message}</p>
+          <p className="font-medium">{localizeReply(execute.data.message ?? '', lang)}</p>
           {(execute.data.items ?? []).length > 0 && (
             <ul className="mt-2 flex flex-col gap-1 text-sm">
               {(execute.data.items ?? []).map((i, idx) => (
                 <li key={idx} className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{i.title}</span>
-                  {i.detail && <span className="text-muted-foreground">{i.detail}</span>}
-                  {i.tag && <Badge tone="violet">{i.tag}</Badge>}
+                  {i.detail && <span className="text-muted-foreground">{localizeReply(i.detail, lang)}</span>}
+                  {i.tag && <Badge tone="violet">{i.tag in RISK_LEVELS ? t(`risk.${i.tag}` as MessageKey) : i.tag}</Badge>}
                 </li>
               ))}
             </ul>

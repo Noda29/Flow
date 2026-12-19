@@ -147,7 +147,7 @@ function RadarStudentCard({ student: s }: { student: RadarStudentResponse }) {
           <dd className={cn('truncate font-semibold', debt > 0 && 'text-danger')}>{debt > 0 ? formatMoney(debt, s.currency) : t('radar.noDebt')}</dd>
         </div>
       </dl>
-      <ReasonChips reasons={s.factors} label={t('radar.factors')} />
+      <ReasonChips kind="factor" reasons={s.factors} label={t('radar.factors')} />
       <Button
         size="sm"
         variant="soft"
