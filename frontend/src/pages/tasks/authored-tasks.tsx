@@ -23,18 +23,20 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { formatDayMonth, TASK_STATUS } from '@/lib/format'
 import { isWebLink, KIND_LABELS } from './task-helpers'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** Teacher's view: tasks they authored with submission progress; open one to accept, send back or score work. */
 export function AuthoredTasks() {
   const [creating, setCreating] = useState(false)
+  const { t } = useI18n()
   const query = useAuthored({ page: 0, size: 50 })
 
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Задачи группам</h1>
+        <h1 className="text-2xl font-bold">{t('tasks.authored')}</h1>
         <Button size="sm" onClick={() => setCreating((v) => !v)}>
-          <Plus className="size-4" /> Новая задача
+          <Plus className="size-4" /> {t('tasks.new')}
         </Button>
       </div>
 
@@ -43,7 +45,7 @@ export function AuthoredTasks() {
       <QueryState
         query={query}
         isEmpty={(page) => (page.items ?? []).length === 0}
-        empty={<EmptyState title="Вы ещё не создавали задач" description="Нажмите «Новая задача», чтобы назначить задание группе." />}
+        empty={<EmptyState title={t('tasks.authoredEmpty')} description={t('tasks.authoredEmptyHint')} />}
       >
         {(page) => (
           <ul className="flex flex-col gap-3">
@@ -59,6 +61,7 @@ export function AuthoredTasks() {
 
 function AuthoredRow({ task }: { task: AuthoredTaskResponse }) {
   const [open, setOpen] = useState(false)
+  const { t } = useI18n()
   // «Сдали» never exceeds «назначено»: keeps a broken count from showing «17 из 5».
   const assigned = task.assigned ?? 0
   const done = Math.min(task.done ?? 0, assigned)
@@ -77,10 +80,10 @@ function AuthoredRow({ task }: { task: AuthoredTaskResponse }) {
             {[task.subjectName, KIND_LABELS[task.kind ?? ''] ?? task.kind].filter(Boolean).join(' · ')}
           </span>
         </span>
-        {task.deadline && <Badge tone="gray">Срок: {formatDayMonth(task.deadline)}</Badge>}
-        <Badge tone="orange">На проверке: {task.submitted ?? 0}</Badge>
+        {task.deadline && <Badge tone="gray">{t('tasks.due', { date: formatDayMonth(task.deadline) })}</Badge>}
+        <Badge tone="orange">{t('tasks.underReview', { n: task.submitted ?? 0 })}</Badge>
         <Badge tone="green">
-          Готово: {done} из {assigned}
+          {t('tasks.doneOf', { done, total: assigned })}
         </Badge>
         <ChevronDown className={open ? 'size-4 rotate-180' : 'size-4'} aria-hidden />
       </button>
@@ -91,12 +94,13 @@ function AuthoredRow({ task }: { task: AuthoredTaskResponse }) {
 
 function Assignments({ taskId }: { taskId: number }) {
   const query = useDetails(taskId)
+  const { t } = useI18n()
   return (
     <div className="mt-3 border-t border-border pt-3">
       <QueryState
         query={query}
         isEmpty={(d) => (d.assignments ?? []).length === 0}
-        empty={<EmptyState title="Никому не назначено" />}
+        empty={<EmptyState title={t('tasks.noAssignees')} />}
       >
         {(d) => (
           <ul className="flex flex-col gap-2">
@@ -124,6 +128,7 @@ function AssignmentRow({ taskId, maxScore, assignment }: { taskId: number; maxSc
   const busy = accept.isPending || sendBack.isPending || grade.isPending
   const failed = accept.isError || sendBack.isError || grade.isError
   const status = TASK_STATUS[assignment.status ?? 'TODO']
+  const { t } = useI18n()
 
   return (
     <li className="flex flex-wrap items-center gap-2 text-sm">
@@ -132,10 +137,10 @@ function AssignmentRow({ taskId, maxScore, assignment }: { taskId: number; maxSc
       {assignment.status === 'SUBMITTED' && (
         <>
           <Button size="sm" variant="soft" disabled={busy} onClick={() => accept.mutate({ taskId, studentId })}>
-            Принять
+            {t('tasks.accept')}
           </Button>
           <Button size="sm" variant="outline" disabled={busy} onClick={() => sendBack.mutate({ taskId, studentId })}>
-            Вернуть
+            {t('tasks.sendBack')}
           </Button>
         </>
       )}
@@ -148,7 +153,7 @@ function AssignmentRow({ taskId, maxScore, assignment }: { taskId: number; maxSc
           }}
         >
           <input
-            aria-label={`Оценка: ${assignment.student?.fullName}`}
+            aria-label={t('tasks.scoreAria', { name: assignment.student?.fullName ?? '' })}
             type="number"
             min={0}
             max={maxScore}
@@ -158,7 +163,7 @@ function AssignmentRow({ taskId, maxScore, assignment }: { taskId: number; maxSc
           />
           {maxScore != null && <span className="text-xs text-muted-foreground">/ {maxScore}</span>}
           <Button type="submit" size="sm" variant="soft" disabled={busy || score === ''}>
-            Оценить
+            {t('tasks.grade')}
           </Button>
         </form>
       )}
@@ -182,7 +187,7 @@ function AssignmentRow({ taskId, maxScore, assignment }: { taskId: number; maxSc
       )}
       {failed && (
         <span role="alert" className="basis-full text-xs text-danger">
-          Не удалось выполнить действие
+          {t('tasks.actionError')}
         </span>
       )}
     </li>
@@ -198,6 +203,7 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
   const [deadline, setDeadline] = useState('')
   const [maxScore, setMaxScore] = useState('')
   const [team, setTeam] = useState(false)
+  const { t } = useI18n()
   const [studentIds, setStudentIds] = useState<number[]>([])
   const options = {
     mutation: {
@@ -229,14 +235,14 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label="Новая задача группе">
-      <FormField label="Вид задачи">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label={t('tasks.form.teacher')}>
+      <FormField label={t('tasks.form.kind')}>
         <select className={CONTROL_CLASS} value={team ? 'group' : 'teacher'} onChange={(e) => setTeam(e.target.value === 'group')}>
-          <option value="teacher">Всей группе (каждый сдаёт сам)</option>
-          <option value="group">Команде студентов (сдают вместе)</option>
+          <option value="teacher">{t('tasks.form.kindTeacher')}</option>
+          <option value="group">{t('tasks.form.kindGroup')}</option>
         </select>
       </FormField>
-      <FormField label="Курс">
+      <FormField label={t('tasks.form.course')}>
         <select
           className={CONTROL_CLASS}
           value={courseId}
@@ -246,7 +252,7 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
           }}
           required
         >
-          <option value="">Выберите курс</option>
+          <option value="">{t('tasks.form.chooseCourse')}</option>
           {(courses.data ?? []).map((c) => (
             <option key={c.id} value={c.id}>
               {c.subjectName} · {c.groupCode}
@@ -256,11 +262,11 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
       </FormField>
       {team && (
         <fieldset className="flex flex-col gap-1 text-sm">
-          <legend className="mb-1 font-medium">Команда (минимум 2 студента)</legend>
+          <legend className="mb-1 font-medium">{t('tasks.form.team')}</legend>
           {courseId === '' ? (
-            <p className="text-muted-foreground">Сначала выберите курс.</p>
+            <p className="text-muted-foreground">{t('tasks.form.courseFirst')}</p>
           ) : (
-            <QueryState query={students} isEmpty={(list) => list.length === 0} empty={<EmptyState title="В группе нет студентов" />}>
+            <QueryState query={students} isEmpty={(list) => list.length === 0} empty={<EmptyState title={t('tasks.form.noStudents')} />}>
               {(list) => (
                 <ul className="grid gap-1 sm:grid-cols-2">
                   {list.map((g) => (
@@ -281,31 +287,31 @@ function TeacherTaskForm({ onDone }: { onDone: () => void }) {
           )}
         </fieldset>
       )}
-      <FormField label="Название">
+      <FormField label={t('tasks.form.title')}>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
       </FormField>
-      <FormField label="Описание">
+      <FormField label={t('tasks.form.description')}>
         <textarea className={CONTROL_CLASS} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </FormField>
       <div className="grid gap-3 sm:grid-cols-2">
-        <FormField label="Срок">
+        <FormField label={t('tasks.form.deadline')}>
           <input type="datetime-local" required className={CONTROL_CLASS} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
         </FormField>
-        <FormField label="Максимальный балл">
+        <FormField label={t('tasks.form.maxScore')}>
           <input type="number" min={1} className={CONTROL_CLASS} value={maxScore} onChange={(e) => setMaxScore(e.target.value)} />
         </FormField>
       </div>
       {create.isError && (
         <p role="alert" className="text-sm text-danger">
-          Не удалось создать задачу
+          {t('tasks.form.createError')}
         </p>
       )}
       <div className="flex gap-2">
         <Button type="submit" disabled={create.isPending || !title.trim() || !courseId || !deadline || (team && studentIds.length < 2)}>
-          Создать
+          {t('action.create')}
         </Button>
         <Button variant="ghost" onClick={onDone}>
-          Отмена
+          {t('action.cancel')}
         </Button>
       </div>
     </form>

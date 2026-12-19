@@ -14,6 +14,7 @@ import { attendanceTone, formatMoney, formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { ReasonChips } from './reason-chips'
 import { RADAR_STATUSES } from './risk-levels'
+import { useI18n } from '@/i18n/use-i18n'
 
 const STATUS_ORDER: RadarStudentResponseRiskStatus[] = ['CRITICAL', 'ATTENTION', 'OK']
 const ALL_GROUPS = { page: 0, size: 100 } as const
@@ -28,14 +29,15 @@ export function RiskRadarView({ isAdmin }: { isAdmin: boolean }) {
   const [filter, setFilter] = useState<RadarStudentResponseRiskStatus | undefined>()
   const query = useGetRiskRadar(groupId === undefined ? undefined : { groupId })
   const groups = useAdminGroups(ALL_GROUPS, { query: { enabled: isAdmin } })
+  const { t } = useI18n()
 
   return (
     <Card className="flex flex-col gap-4 xl:col-span-2">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="mr-auto text-lg font-semibold">Радар рисков</h2>
+        <h2 className="mr-auto text-lg font-semibold">{t('radar.title')}</h2>
         {isAdmin && (
           <select
-            aria-label="Группа"
+            aria-label={t('radar.group')}
             className="rounded-control bg-surface-muted px-3 py-2 text-sm"
             value={groupId ?? ''}
             onChange={(e) => {
@@ -43,7 +45,7 @@ export function RiskRadarView({ isAdmin }: { isAdmin: boolean }) {
               setFilter(undefined)
             }}
           >
-            <option value="">Все группы</option>
+            <option value="">{t('radar.allGroups')}</option>
             {(groups.data?.items ?? []).map((g) => (
               <option key={g.id} value={g.id}>
                 {g.code}
@@ -55,7 +57,7 @@ export function RiskRadarView({ isAdmin }: { isAdmin: boolean }) {
       <QueryState
         query={query}
         isEmpty={(radar) => (radar.students ?? []).length === 0}
-        empty={<EmptyState title="Студентов нет" description="В ваших группах пока нет студентов." />}
+        empty={<EmptyState title={t('radar.empty')} description={t('radar.emptyHint')} />}
       >
         {(radar) => {
           const summary = radar.summary ?? {}
@@ -67,7 +69,7 @@ export function RiskRadarView({ isAdmin }: { isAdmin: boolean }) {
           const students = (radar.students ?? []).filter((s) => filter === undefined || s.riskStatus === filter)
           return (
             <>
-              <div role="group" aria-label="Фильтр по статусу" className="grid grid-cols-3 gap-2">
+              <div role="group" aria-label={t('radar.statusFilter')} className="grid grid-cols-3 gap-2">
                 {STATUS_ORDER.map((status) => (
                   <button
                     key={status}
@@ -85,7 +87,7 @@ export function RiskRadarView({ isAdmin }: { isAdmin: boolean }) {
                 ))}
               </div>
               {students.length === 0 ? (
-                <EmptyState title="Никого с таким статусом" />
+                <EmptyState title={t('radar.noneWithStatus')} />
               ) : (
                 <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {students.map((s) => (
@@ -115,6 +117,7 @@ function RadarStudentCard({ student: s }: { student: RadarStudentResponse }) {
     },
   })
   const status = RADAR_STATUSES[s.riskStatus ?? 'OK']
+  const { t } = useI18n()
   const debt = s.tuitionDebt ?? 0
 
   return (
@@ -130,21 +133,21 @@ function RadarStudentCard({ student: s }: { student: RadarStudentResponse }) {
       </div>
       <dl className="grid grid-cols-3 gap-2 text-sm">
         <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">ML-риск</dt>
+          <dt className="text-xs text-muted-foreground">{t('radar.mlRisk')}</dt>
           <dd className="font-semibold">{Math.round((s.maxRiskProbability ?? 0) * 100)}%</dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">Посещаемость</dt>
+          <dt className="text-xs text-muted-foreground">{t('radar.attendance')}</dt>
           <dd>
             <Badge tone={attendanceTone(s.attendancePercent)}>{formatPercent(s.attendancePercent)}</Badge>
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">Долг</dt>
-          <dd className={cn('truncate font-semibold', debt > 0 && 'text-danger')}>{debt > 0 ? formatMoney(debt, s.currency) : 'Нет'}</dd>
+          <dt className="text-xs text-muted-foreground">{t('radar.debt')}</dt>
+          <dd className={cn('truncate font-semibold', debt > 0 && 'text-danger')}>{debt > 0 ? formatMoney(debt, s.currency) : t('radar.noDebt')}</dd>
         </div>
       </dl>
-      <ReasonChips reasons={s.factors} label="Факторы" />
+      <ReasonChips reasons={s.factors} label={t('radar.factors')} />
       <Button
         size="sm"
         variant="soft"
@@ -152,11 +155,11 @@ function RadarStudentCard({ student: s }: { student: RadarStudentResponse }) {
         disabled={open.isPending || s.studentId === undefined}
         onClick={() => open.mutate({ data: { userId: s.studentId! } })}
       >
-        <MessageCircle className="size-4" /> Написать в чат
+        <MessageCircle className="size-4" /> {t('radar.message')}
       </Button>
       {open.isError && (
         <p role="alert" className="text-sm text-danger">
-          Не удалось открыть чат
+          {t('radar.openError')}
         </p>
       )}
     </li>

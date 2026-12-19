@@ -14,20 +14,23 @@ import { Input } from '@/components/ui/input'
 import { OverdueBadge } from '@/components/overdue-badge'
 import { deadlineTone, formatDayMonth, isOverdue, TASK_STATUS } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { advanceLabel, isWebLink, KIND_LABELS, SUBMIT_LABEL } from './task-helpers'
+import { advanceLabel, isSubmitStep, isWebLink, KIND_LABELS } from './task-helpers'
+import { useI18n } from '@/i18n/use-i18n'
+import type { MessageKey } from '@/i18n/messages'
 
-type Filter = { id: string; label: string; kind?: MyKindItem; done?: boolean }
+type Filter = { id: string; label: MessageKey; kind?: MyKindItem; done?: boolean }
 
 const FILTERS: Filter[] = [
-  { id: 'all', label: 'Все', done: false },
-  { id: 'personal', label: 'Мои задачи', kind: 'PERSONAL', done: false },
-  { id: 'teacher', label: 'От преподавателя', kind: 'TEACHER', done: false },
-  { id: 'group', label: 'Групповые', kind: 'GROUP', done: false },
-  { id: 'done', label: 'Выполненные', done: true },
+  { id: 'all', label: 'tasks.filter.all', done: false },
+  { id: 'personal', label: 'tasks.filter.personal', kind: 'PERSONAL', done: false },
+  { id: 'teacher', label: 'tasks.filter.teacher', kind: 'TEACHER', done: false },
+  { id: 'group', label: 'tasks.filter.group', kind: 'GROUP', done: false },
+  { id: 'done', label: 'tasks.filter.done', done: true },
 ]
 
 export function MyTasks() {
   const [filterId, setFilterId] = useState('all')
+  const { t } = useI18n()
   const [creating, setCreating] = useState(false)
   const filter = FILTERS.find((f) => f.id === filterId) ?? FILTERS[0]
   const query = useMy({ kind: filter.kind ? [filter.kind] : undefined, done: filter.done, page: 0, size: 50 })
@@ -35,15 +38,15 @@ export function MyTasks() {
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Мои задачи</h1>
+        <h1 className="text-2xl font-bold">{t('tasks.my')}</h1>
         <Button size="sm" onClick={() => setCreating((v) => !v)}>
-          <Plus className="size-4" /> Новая задача
+          <Plus className="size-4" /> {t('tasks.new')}
         </Button>
       </div>
 
       {creating && <PersonalTaskForm onDone={() => setCreating(false)} />}
 
-      <div role="group" aria-label="Фильтр задач" className="flex gap-2 overflow-x-auto pb-1">
+      <div role="group" aria-label={t('tasks.filter')} className="flex gap-2 overflow-x-auto pb-1">
         {FILTERS.map((f) => (
           <Button
             key={f.id}
@@ -52,7 +55,7 @@ export function MyTasks() {
             aria-pressed={f.id === filterId}
             onClick={() => setFilterId(f.id)}
           >
-            {f.label}
+            {t(f.label)}
           </Button>
         ))}
       </div>
@@ -60,7 +63,7 @@ export function MyTasks() {
       <QueryState
         query={query}
         isEmpty={(page) => (page.items ?? []).length === 0}
-        empty={<EmptyState title="Задач нет" description="Создайте личную задачу или дождитесь задания от преподавателя." />}
+        empty={<EmptyState title={t('tasks.empty')} description={t('tasks.emptyHint')} />}
       >
         {(page) => (
           <ul className="flex flex-col gap-3">
@@ -77,6 +80,7 @@ export function MyTasks() {
 function TaskRow({ task }: { task: StudentTaskResponse }) {
   const queryClient = useQueryClient()
   const [submitting, setSubmitting] = useState(false)
+  const { t } = useI18n()
   const advance = useAdvance({
     mutation: {
       onSuccess: async () => {
@@ -100,7 +104,7 @@ function TaskRow({ task }: { task: StudentTaskResponse }) {
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
         {isOverdue(task.deadline, task.status) && <OverdueBadge />}
         {task.deadline && (
-          <Badge tone={task.status === 'DONE' ? 'gray' : deadlineTone(task.deadline)}>Срок: {formatDayMonth(task.deadline)}</Badge>
+          <Badge tone={task.status === 'DONE' ? 'gray' : deadlineTone(task.deadline)}>{t('tasks.due', { date: formatDayMonth(task.deadline) })}</Badge>
         )}
         <span className="flex items-center -space-x-2">
           {people.slice(0, 3).map((p) => (
@@ -118,7 +122,7 @@ function TaskRow({ task }: { task: StudentTaskResponse }) {
             size="sm"
             variant="soft"
             disabled={advance.isPending}
-            onClick={() => (label === SUBMIT_LABEL ? setSubmitting(true) : advance.mutate({ taskId: task.taskId! }))}
+            onClick={() => (isSubmitStep(task) ? setSubmitting(true) : advance.mutate({ taskId: task.taskId! }))}
           >
             {label}
           </Button>
@@ -128,7 +132,7 @@ function TaskRow({ task }: { task: StudentTaskResponse }) {
         <SubmitForm
           title={task.title ?? ''}
           pending={advance.isPending}
-          error={advance.isError ? problemMessage(advance.error, 'Не удалось сдать работу') : undefined}
+          error={advance.isError ? problemMessage(advance.error, t('tasks.submitError')) : undefined}
           onSubmit={(data) => advance.mutate({ taskId: task.taskId!, data })}
           onCancel={() => {
             advance.reset()
@@ -138,7 +142,7 @@ function TaskRow({ task }: { task: StudentTaskResponse }) {
       )}
       {advance.isError && !submitting && (
         <p role="alert" className={cn('text-xs text-danger sm:basis-full')}>
-          Не удалось изменить статус
+          {t('tasks.statusError')}
         </p>
       )}
     </li>
@@ -160,6 +164,7 @@ function SubmitForm({
   onCancel: () => void
 }) {
   const [link, setLink] = useState('')
+  const { t } = useI18n()
   const [comment, setComment] = useState('')
   const badLink = link.trim() !== '' && !isWebLink(link.trim())
 
@@ -169,8 +174,8 @@ function SubmitForm({
   }
 
   return (
-    <form onSubmit={submit} aria-label={`Сдать работу: ${title}`} className="flex flex-col gap-3 rounded-card bg-surface-muted p-3 sm:basis-full">
-      <FormField label="Ссылка на работу (GitHub, Google Диск, документ)">
+    <form onSubmit={submit} aria-label={t('tasks.submit.form', { title })} className="flex flex-col gap-3 rounded-card bg-surface-muted p-3 sm:basis-full">
+      <FormField label={t('tasks.submit.link')}>
         <Input
           type="url"
           inputMode="url"
@@ -181,8 +186,8 @@ function SubmitForm({
           aria-invalid={badLink || undefined}
         />
       </FormField>
-      {badLink && <p className="text-xs text-danger">Ссылка должна начинаться с https:// или http://</p>}
-      <FormField label="Комментарий для преподавателя">
+      {badLink && <p className="text-xs text-danger">{t('tasks.submit.badLink')}</p>}
+      <FormField label={t('tasks.submit.comment')}>
         <textarea className={CONTROL_CLASS} rows={2} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} />
       </FormField>
       {error && (
@@ -192,10 +197,10 @@ function SubmitForm({
       )}
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={pending || badLink}>
-          Сдать
+          {t('tasks.submit.send')}
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>
-          Отмена
+          {t('action.cancel')}
         </Button>
       </div>
     </form>
@@ -207,6 +212,7 @@ function PersonalTaskForm({ onDone }: { onDone: () => void }) {
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [deadline, setDeadline] = useState('')
+  const { t } = useI18n()
   const create = useCreatePersonal({
     mutation: {
       onSuccess: async () => {
@@ -228,27 +234,27 @@ function PersonalTaskForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label="Новая личная задача">
-      <FormField label="Название">
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required placeholder="Что нужно сделать?" />
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label={t('tasks.form.personal')}>
+      <FormField label={t('tasks.form.title')}>
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required placeholder={t('tasks.form.titleHint')} />
       </FormField>
-      <FormField label="Описание">
+      <FormField label={t('tasks.form.description')}>
         <textarea className={CONTROL_CLASS} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} />
       </FormField>
-      <FormField label="Срок">
+      <FormField label={t('tasks.form.deadline')}>
         <input type="datetime-local" className={CONTROL_CLASS} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
       </FormField>
       {create.isError && (
         <p role="alert" className="text-sm text-danger">
-          Не удалось создать задачу
+          {t('tasks.form.createError')}
         </p>
       )}
       <div className="flex gap-2">
         <Button type="submit" disabled={create.isPending || !title.trim()}>
-          Создать
+          {t('action.create')}
         </Button>
         <Button variant="ghost" onClick={onDone}>
-          Отмена
+          {t('action.cancel')}
         </Button>
       </div>
     </form>

@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** Messages are polled every 4 s (no WebSocket in the Lite scope). */
 export const MESSAGES_POLL_MS = 4000
@@ -31,6 +32,7 @@ export function CommunityPage() {
   // Clear history.state after reading it so F5 does not reopen the old chat after switching.
   const location = useLocation()
   const navigate = useNavigate()
+  const { t } = useI18n()
   const initialChatId = (location.state as { chatId?: number } | null)?.chatId
   const [chatId, setChatId] = useState<number | null>(() => initialChatId ?? null)
   useEffect(() => {
@@ -45,12 +47,12 @@ export function CommunityPage() {
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[22rem_minmax(0,1fr)] [&>*]:min-w-0">
       {/* On phones only one pane is shown at a time: the list, or the open chat with a back button. */}
       <Card className={cn('flex flex-col gap-4', chatId !== null && 'hidden lg:flex')}>
-        <h1 className="text-2xl font-bold">Сообщество</h1>
+        <h1 className="text-2xl font-bold">{t('community.title')}</h1>
         <DirectChatForm onOpen={setChatId} />
         <QueryState
           query={query}
           isEmpty={(chats) => chats.length === 0}
-          empty={<EmptyState title="Чатов пока нет" description="Чат вашей группы появится здесь." />}
+          empty={<EmptyState title={t('community.noChats')} description={t('community.noChatsHint')} />}
         >
           {(chats) => (
             <ul className="flex flex-col gap-2">
@@ -64,7 +66,7 @@ export function CommunityPage() {
 
       <Card className={cn('flex min-h-[28rem] flex-col', chatId === null && 'hidden lg:flex')}>
         {chatId === null ? (
-          <EmptyState title="Выберите чат" description="Сообщения откроются здесь." className="my-auto" />
+          <EmptyState title={t('community.choose')} description={t('community.chooseHint')} className="my-auto" />
         ) : (
           <Conversation
             key={chatId}
@@ -79,6 +81,7 @@ export function CommunityPage() {
 }
 
 function ChatItem({ chat, active, onOpen }: { chat: ChatResponse; active: boolean; onOpen: () => void }) {
+  const { t } = useI18n()
   return (
     <li>
       <button
@@ -97,13 +100,13 @@ function ChatItem({ chat, active, onOpen }: { chat: ChatResponse; active: boolea
             <span className={cn('shrink-0 text-xs', active ? 'text-white/80' : 'text-muted-foreground')}>{formatTime(chat.lastMessageAt)}</span>
           </span>
           <span className={cn('block truncate text-xs', active ? 'text-white/80' : 'text-muted-foreground')}>
-            {chat.lastMessage ?? 'Сообщений пока нет'}
+            {chat.lastMessage ?? t('community.noMessages')}
           </span>
         </span>
-        {chat.kind === 'DIRECT' && <Badge tone={active ? 'gray' : 'violet'}>Личный</Badge>}
+        {chat.kind === 'DIRECT' && <Badge tone={active ? 'gray' : 'violet'}>{t('community.direct')}</Badge>}
         {(chat.unread ?? 0) > 0 && !active && (
           <span
-            aria-label={`Непрочитанных: ${chat.unread}`}
+            aria-label={t('community.unread', { n: chat.unread ?? 0 })}
             className="grid min-w-6 shrink-0 place-items-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
           >
             {chat.unread}
@@ -118,6 +121,7 @@ function ChatItem({ chat, active, onOpen }: { chat: ChatResponse; active: boolea
 function DirectChatForm({ onOpen }: { onOpen: (chatId: number) => void }) {
   const queryClient = useQueryClient()
   const [userId, setUserId] = useState('')
+  const { t } = useI18n()
   const open = useOpenDirect({
     mutation: {
       onSuccess: async (res) => {
@@ -134,24 +138,24 @@ function DirectChatForm({ onOpen }: { onOpen: (chatId: number) => void }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-1" aria-label="Личный чат">
+    <form onSubmit={submit} className="flex flex-col gap-1" aria-label={t('community.directChat')}>
       <div className="flex gap-2">
         <Input
           type="number"
           min={1}
-          aria-label="ID пользователя"
-          placeholder="ID пользователя"
+          aria-label={t('community.userId')}
+          placeholder={t('community.userId')}
           className="h-10 flex-1"
           value={userId}
           onChange={(e) => setUserId(e.target.value)}
         />
-        <Button type="submit" variant="soft" aria-label="Начать личный чат" disabled={open.isPending || userId === ''}>
+        <Button type="submit" variant="soft" aria-label={t('community.startDirect')} disabled={open.isPending || userId === ''}>
           <UserPlus className="size-4" />
         </Button>
       </div>
       {open.isError && (
         <p role="alert" className="text-xs text-danger">
-          Не удалось открыть чат
+          {t('community.openError')}
         </p>
       )}
     </form>
@@ -162,6 +166,7 @@ function Conversation({ chatId, title, onBack }: { chatId: number; title?: strin
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
+  const { t } = useI18n()
   const listRef = useRef<HTMLDivElement>(null)
   const query = useMessages(chatId, MESSAGES_PARAMS, { query: { refetchInterval: MESSAGES_POLL_MS } })
   const send = useSend({
@@ -190,11 +195,11 @@ function Conversation({ chatId, title, onBack }: { chatId: number; title?: strin
   return (
     <>
       <header className="mb-3 flex items-center gap-3 border-b border-border pb-3">
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="К списку чатов" onClick={onBack}>
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t('community.backToList')} onClick={onBack}>
           <ArrowLeft className="size-5" />
         </Button>
         <Avatar name={title ?? '?'} />
-        <h2 className="truncate text-lg font-semibold">{title ?? 'Чат'}</h2>
+        <h2 className="truncate text-lg font-semibold">{title ?? t('community.chat')}</h2>
       </header>
 
       <div ref={listRef} className="flex max-h-[60vh] min-h-64 flex-1 flex-col gap-3 overflow-y-auto" aria-live="polite">
@@ -203,28 +208,28 @@ function Conversation({ chatId, title, onBack }: { chatId: number; title?: strin
         ) : query.isError || !messages ? (
           <ErrorState onRetry={() => query.refetch()} />
         ) : messages.length === 0 ? (
-          <EmptyState title="Сообщений пока нет" description="Напишите первым." />
+          <EmptyState title={t('community.noMessages')} description={t('community.writeFirst')} />
         ) : (
           messages.map((m) => <Bubble key={m.id} message={m} mine={m.authorId === user?.id} />)
         )}
       </div>
 
-      <form onSubmit={submit} className="mt-3 flex gap-2" aria-label="Новое сообщение">
+      <form onSubmit={submit} className="mt-3 flex gap-2" aria-label={t('community.newMessage')}>
         <Input
-          aria-label="Сообщение"
-          placeholder="Написать сообщение"
+          aria-label={t('community.message')}
+          placeholder={t('community.messageHint')}
           className="h-11 flex-1"
           value={text}
           maxLength={2000}
           onChange={(e) => setText(e.target.value)}
         />
-        <Button type="submit" size="icon" aria-label="Отправить" disabled={send.isPending || !text.trim()}>
+        <Button type="submit" size="icon" aria-label={t('action.send')} disabled={send.isPending || !text.trim()}>
           <Send className="size-4" />
         </Button>
       </form>
       {send.isError && (
         <p role="alert" className="mt-1 text-xs text-danger">
-          Не удалось отправить сообщение
+          {t('community.sendError')}
         </p>
       )}
     </>
