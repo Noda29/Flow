@@ -8,6 +8,7 @@
 export * from './actionResponse';
 export * from './adminCoursesParams';
 export * from './adminGroupsParams';
+export * from './advanceRequest';
 export * from './assignCuratorRequest';
 export * from './assignmentResponse';
 export * from './assignmentResponseStatus';
