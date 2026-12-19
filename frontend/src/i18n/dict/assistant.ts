@@ -116,7 +116,7 @@ export const assistant = defineMessages({
     'risk.MEDIUM': 'Орточо коркунуч',
     'risk.HIGH': 'Жогорку коркунуч',
 
-    'radar.title': 'Коркунуч радары',
+    'radar.title': 'Тобокелдик радары',
     'radar.group': 'Топ',
     'radar.allGroups': 'Бардык топтор',
     'radar.empty': 'Студенттер жок',
