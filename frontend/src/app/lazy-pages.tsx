@@ -11,3 +11,4 @@ export const CommunityPage = lazy(() => import('@/pages/community/community-page
 export const FeedPage = lazy(() => import('@/pages/feed/feed-page').then((m) => ({ default: m.FeedPage })))
 export const CalendarPage = lazy(() => import('@/pages/calendar/calendar-page').then((m) => ({ default: m.CalendarPage })))
 export const AssistantPage = lazy(() => import('@/pages/assistant/assistant-page').then((m) => ({ default: m.AssistantPage })))
+export const PortfolioPage = lazy(() => import('@/pages/portfolio/portfolio-page').then((m) => ({ default: m.PortfolioPage })))
