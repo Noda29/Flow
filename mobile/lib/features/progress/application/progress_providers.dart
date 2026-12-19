@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/models/gpa_models.dart';
 import '../data/models/progress_models.dart';
 import '../data/progress_api.dart';
 
@@ -24,5 +25,10 @@ final weekTrendProvider = FutureProvider.autoDispose<List<WeekTrend>>(
 
 final courseProgressProvider = FutureProvider.autoDispose<List<CourseProgress>>(
   (ref) => ref.watch(progressApiProvider).courses(),
+  retry: _noRetry,
+);
+
+final gpaProvider = FutureProvider.autoDispose<GpaSummary>(
+  (ref) => ref.watch(progressApiProvider).myGpa(),
   retry: _noRetry,
 );

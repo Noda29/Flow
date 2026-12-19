@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flow_mobile/features/progress/data/models/gpa_models.dart';
 import 'package:flow_mobile/features/progress/data/models/progress_models.dart';
 import 'package:flow_mobile/features/progress/data/progress_api.dart';
 
@@ -22,6 +23,7 @@ class FakeProgressApi implements ProgressApi {
   );
   Object trendResult = const <WeekTrend>[];
   Object coursesResult = const <CourseProgress>[];
+  Object gpaResult = const GpaSummary();
 
   int monthCalls = 0;
   int coursesCalls = 0;
@@ -50,4 +52,7 @@ class FakeProgressApi implements ProgressApi {
     coursesCalls++;
     return _answer(coursesResult);
   }
+
+  @override
+  Future<GpaSummary> myGpa() => _answer(gpaResult);
 }
