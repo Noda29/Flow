@@ -103,11 +103,12 @@ function QuickLinks() {
       <h2 className="mb-3 font-semibold">{t('learning.quickLinks')}</h2>
       <div className="grid grid-cols-3 gap-2">
         {links.map(({ to, label, icon: Icon, bg }) => (
-          <Link key={to} to={to} className="flex flex-col items-center gap-1 text-center text-xs font-medium">
-            <span className={cn('grid size-11 place-items-center rounded-control text-white', bg)}>
+          <Link key={to} to={to} className="flex min-w-0 flex-col items-center gap-1 text-center text-xs font-medium">
+            <span className={cn('grid size-11 shrink-0 place-items-center rounded-control text-white', bg)}>
               <Icon className="size-5" aria-hidden />
             </span>
-            {label}
+            {/* Long words (Kyrgyz, English) stay inside their third of the card instead of running into the next one. */}
+            <span className="w-full leading-tight [overflow-wrap:anywhere] hyphens-auto">{label}</span>
           </Link>
         ))}
       </div>
