@@ -55,8 +55,9 @@ class TaskDetailsScreen extends ConsumerWidget {
           children: [
             _Header(task: task),
             const SizedBox(height: 12),
-            TaskExtrasCard(task: task),
             if (isTeacher) _Works(task: task) else ..._myPart(task, user?.id),
+            const SizedBox(height: 12),
+            TaskExtrasCard(task: task),
           ],
         ),
       ),
