@@ -1,13 +1,61 @@
 # FLOW — «знания в движении»
 
+[![CI](https://github.com/Noda29/Flow/actions/workflows/ci.yml/badge.svg)](https://github.com/Noda29/Flow/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Noda29/Flow)](https://github.com/Noda29/Flow/releases/latest)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F)
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6)
+![Flutter](https://img.shields.io/badge/Flutter-3.50-02569B)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
+![ONNX Runtime](https://img.shields.io/badge/ONNX%20Runtime-1.29-005CED)
+
 Образовательная экосистема колледжа: расписание и курсы, задачи с проверкой преподавателем, заметки, чаты группы,
 лента кампуса, календарь, экран «Прогресс» и «Помощник Флоу», который оценивает риск не успеть к дедлайну с помощью
 ML-модели. Учебный проект для экзамена по ООП и базам данных.
 
+**Живой стенд:** <https://flow-production-4705c5c8.up.railway.app> (сайт устанавливается как PWA).
+**Мобильное приложение (Android APK):** [последний релиз](https://github.com/Noda29/Flow/releases/latest).
+
 > **Состояние репозитория.** В `main` всё приложение: бэкенд (`backend/`, Spring Boot), сайт (`frontend/`, React SPA,
 > устанавливается как PWA), мобильное приложение для iOS и Android (`mobile/`, Flutter), ML-часть (`ml/`) и
-> документация. Все три клиента работают с одним API. Рабочий стенд с демо-данными:
-> <https://flow-production-4705c5c8.up.railway.app>.
+> документация. Все три клиента работают с одним API. Все данные на стенде синтетические.
+
+## Ключевые возможности
+
+- **Веб (PWA) и Flutter-приложение (Android APK)** с одним API: один и тот же бэкенд, одни и те же данные.
+- **Четыре роли:** студент, преподаватель, куратор, администратор; права проверяются на бэкенде.
+- **Три языка интерфейса:** русский, английский, кыргызский (RU / EN / KG), включая ответы помощника.
+- **ML-оценка риска срыва дедлайна:** модель `risk.onnx` работает внутри Java через ONNX Runtime, показывает понятные
+  причины риска, при сбое переключается на правила.
+- **«Радар рисков» куратора:** ML-риск, посещаемость и долг по каждому студенту группы.
+- **Посещаемость:** процент считается из отметок по занятиям.
+- **GPA по шкале 4.0** и оценивание по заменяемым стратегиям.
+- **Экспорт расписания в `.ics`** (RFC 5545) для Google Календаря и Outlook.
+- Расписание без накладок аудиторий (`EXCLUDE USING gist`), задачи со статусами (State + триггер БД), уведомления,
+  заметки, чаты группы, лента кампуса.
+
+## Попробовать
+
+Пароль у всех демо-аккаунтов общий: `Demo12345!` (задаётся переменной `FLOW_DEMO_PASSWORD`, на другом стенде может
+отличаться). Полный список аккаунтов: раздел [«Демо-данные»](#демо-данные).
+
+| Роль | Email | Что смотреть |
+| --- | --- | --- |
+| Студент | `student@flow.edu` | риски ML, горящие дедлайны, долг по оплате, GPA |
+| Преподаватель | `aidar@flow.edu` | задачи и проверка работ, оценки, посещаемость |
+| Куратор | `curator@flow.edu` | «Радар рисков» группы D-23-2 |
+
+## Скачать и посмотреть
+
+- **Android APK:** [releases/latest](https://github.com/Noda29/Flow/releases/latest)
+  (прямая ссылка: [app-release.apk](https://github.com/Noda29/Flow/releases/download/v1.0.0/app-release.apk)).
+  APK подписан debug-ключом, поэтому Android при установке покажет предупреждение.
+- **Демо-видео:** _ссылка будет добавлена_
+
+## Документация
+
+[Архитектура](docs/architecture.md) · [База данных](docs/db.md) · [Деплой](docs/deploy.md) · [ML](ml/README.md)
 
 ## Стек
 
