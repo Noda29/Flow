@@ -4,7 +4,7 @@ import { OverdueBadge } from '@/components/overdue-badge'
 import { EmptyState } from '@/components/states'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardHeader } from '@/components/ui/card'
-import { deadlineTone, EVENT_SUBTYPE_LABELS, formatDayMonth, isOverdue, TASK_STATUS } from '@/lib/format'
+import { deadlineTone, EVENT_SUBTYPE_LABELS, formatDate, formatDayMonth, isOverdue, TASK_STATUS } from '@/lib/format'
 import { progressSummary } from '@/lib/progress'
 import { MoreLink } from '@/components/more-link'
 import { useI18n } from '@/i18n/use-i18n'
@@ -118,7 +118,7 @@ export function EventsWidget({ events }: { events: EventCard[] }) {
                 <div className="w-12 shrink-0 text-center leading-tight">
                   <p className="text-xl font-bold">{date?.getDate()}</p>
                   <p className="text-xs text-muted-foreground">
-                    {date?.toLocaleDateString('ru-RU', { month: 'short' })}
+                    {date && formatDate(date, { month: 'short' })}
                   </p>
                 </div>
                 <span className={`size-2 shrink-0 rounded-full ${EVENT_DOT[e.itemType ?? ''] ?? 'bg-accent-blue'}`} aria-hidden />

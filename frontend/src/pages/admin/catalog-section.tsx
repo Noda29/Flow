@@ -17,8 +17,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { FormError, TextField } from './admin-ui'
 import { ALL, confirmDelete, useInvalidate } from './admin-utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 export function SubjectsSection() {
+  const { t } = useI18n()
   const query = useListSubjects(ALL)
   const invalidate = useInvalidate()
   const refresh = () => invalidate(getListSubjectsQueryKey())
@@ -32,7 +34,7 @@ export function SubjectsSection() {
   return (
     <div className="flex flex-col gap-5">
       <Card>
-        <CardHeader title="Новый предмет" />
+        <CardHeader title={t('admin.subjects.new')} />
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -40,17 +42,17 @@ export function SubjectsSection() {
             create.mutate({ data: { name: name.trim() } }, { onSuccess: () => { setName(''); refresh() } })
           }}
         >
-          <TextField label="Название предмета" value={name} onValueChange={setName} required />
+          <TextField label={t('admin.subjects.name')} value={name} onValueChange={setName} required />
           <FormError error={create.error} />
           <Button type="submit" disabled={create.isPending || !name.trim()} className="self-start">
-            Создать предмет
+            {t('admin.subjects.create')}
           </Button>
         </form>
       </Card>
       <Card>
-        <CardHeader title="Предметы" />
+        <CardHeader title={t('admin.subjects.title')} />
         <FormError error={rename.error ?? remove.error} />
-        <QueryState query={query} isEmpty={(d) => !d.items?.length} empty={<EmptyState title="Предметов пока нет" />}>
+        <QueryState query={query} isEmpty={(d) => !d.items?.length} empty={<EmptyState title={t('admin.subjects.empty')} />}>
           {(d) => (
             <ul className="flex flex-col divide-y divide-border">
               {d.items?.map((s) => (
@@ -66,20 +68,20 @@ export function SubjectsSection() {
                         )
                       }}
                     >
-                      <TextField label="Название" value={editName} onValueChange={setEditName} className="flex-1" required />
-                      <Button type="submit" size="sm">Сохранить</Button>
+                      <TextField label={t('admin.name')} value={editName} onValueChange={setEditName} className="flex-1" required />
+                      <Button type="submit" size="sm">{t('action.save')}</Button>
                     </form>
                   ) : (
                     <>
                       <span className="flex-1 font-medium">{s.name}</span>
-                      <Button variant="ghost" size="icon" aria-label={`Переименовать ${s.name}`} onClick={() => { setEditId(s.id); setEditName(s.name ?? '') }}>
+                      <Button variant="ghost" size="icon" aria-label={t('admin.subjects.rename', { name: s.name ?? '' })} onClick={() => { setEditId(s.id); setEditName(s.name ?? '') }}>
                         <Pencil className="size-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`Удалить ${s.name}`}
-                        onClick={() => confirmDelete(`предмет «${s.name}»`) && remove.mutate({ subjectId: s.id! }, { onSuccess: refresh })}
+                        aria-label={t('admin.subjects.delete', { name: s.name ?? '' })}
+                        onClick={() => confirmDelete(t('admin.subjects.what', { name: s.name ?? '' })) && remove.mutate({ subjectId: s.id! }, { onSuccess: refresh })}
                       >
                         <Trash2 className="size-4" />
                       </Button>
@@ -96,6 +98,7 @@ export function SubjectsSection() {
 }
 
 export function RoomsSection() {
+  const { t } = useI18n()
   const query = useListRooms(ALL)
   const invalidate = useInvalidate()
   const refresh = () => invalidate(getListRoomsQueryKey())
@@ -111,7 +114,7 @@ export function RoomsSection() {
   return (
     <div className="flex flex-col gap-5">
       <Card>
-        <CardHeader title="Новая аудитория" />
+        <CardHeader title={t('admin.rooms.new')} />
         <form
           className="grid gap-3 md:grid-cols-2"
           onSubmit={(e) => {
@@ -122,20 +125,20 @@ export function RoomsSection() {
             )
           }}
         >
-          <TextField label="Номер аудитории" value={code} onValueChange={setCode} required />
-          <TextField label="Вместимость" type="number" min={1} value={capacity} onValueChange={setCapacity} />
+          <TextField label={t('admin.rooms.code')} value={code} onValueChange={setCode} required />
+          <TextField label={t('admin.rooms.capacity')} type="number" min={1} value={capacity} onValueChange={setCapacity} />
           <div className="flex flex-col gap-3 md:col-span-2">
             <FormError error={create.error} />
             <Button type="submit" disabled={create.isPending || !code.trim()} className="self-start">
-              Создать аудиторию
+              {t('admin.rooms.create')}
             </Button>
           </div>
         </form>
       </Card>
       <Card>
-        <CardHeader title="Аудитории" />
+        <CardHeader title={t('admin.rooms.title')} />
         <FormError error={update.error ?? remove.error} />
-        <QueryState query={query} isEmpty={(d) => !d.items?.length} empty={<EmptyState title="Аудиторий пока нет" />}>
+        <QueryState query={query} isEmpty={(d) => !d.items?.length} empty={<EmptyState title={t('admin.rooms.empty')} />}>
           {(d) => (
             <ul className="flex flex-col divide-y divide-border">
               {d.items?.map((r) => (
@@ -151,22 +154,22 @@ export function RoomsSection() {
                         )
                       }}
                     >
-                      <TextField label="Номер" value={editCode} onValueChange={setEditCode} required />
-                      <TextField label="Вместимость" type="number" min={1} value={editCapacity} onValueChange={setEditCapacity} />
-                      <Button type="submit" size="sm" className="mb-2">Сохранить</Button>
+                      <TextField label={t('admin.rooms.number')} value={editCode} onValueChange={setEditCode} required />
+                      <TextField label={t('admin.rooms.capacity')} type="number" min={1} value={editCapacity} onValueChange={setEditCapacity} />
+                      <Button type="submit" size="sm" className="mb-2">{t('action.save')}</Button>
                     </form>
                   ) : (
                     <>
                       <span className="flex-1 font-medium">{r.code}</span>
-                      <span className="text-sm text-muted-foreground">{r.capacity ? `${r.capacity} мест` : 'вместимость не указана'}</span>
-                      <Button variant="ghost" size="icon" aria-label={`Изменить ${r.code}`} onClick={() => { setEditId(r.id); setEditCode(r.code ?? ''); setEditCapacity(r.capacity ? String(r.capacity) : '') }}>
+                      <span className="text-sm text-muted-foreground">{r.capacity ? t('admin.rooms.seats', { n: r.capacity }) : t('admin.rooms.noCapacity')}</span>
+                      <Button variant="ghost" size="icon" aria-label={t('admin.rooms.edit', { name: r.code ?? '' })} onClick={() => { setEditId(r.id); setEditCode(r.code ?? ''); setEditCapacity(r.capacity ? String(r.capacity) : '') }}>
                         <Pencil className="size-4" />
                       </Button>
                       <Button
                         variant="ghost"
                         size="icon"
-                        aria-label={`Удалить ${r.code}`}
-                        onClick={() => confirmDelete(`аудиторию ${r.code}`) && remove.mutate({ roomId: r.id! }, { onSuccess: refresh })}
+                        aria-label={t('admin.rooms.delete', { name: r.code ?? '' })}
+                        onClick={() => confirmDelete(t('admin.rooms.what', { name: r.code ?? '' })) && remove.mutate({ roomId: r.id! }, { onSuccess: refresh })}
                       >
                         <Trash2 className="size-4" />
                       </Button>
