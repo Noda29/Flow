@@ -1,6 +1,7 @@
 package app.flow.tasks.api;
 
 import app.flow.shared.api.PageResponse;
+import app.flow.tasks.api.TaskDtos.AdvanceRequest;
 import app.flow.tasks.api.TaskDtos.AuthoredTaskResponse;
 import app.flow.tasks.api.TaskDtos.CreateCourseTaskRequest;
 import app.flow.tasks.api.TaskDtos.CreatePersonalTaskRequest;
@@ -9,6 +10,7 @@ import app.flow.tasks.api.TaskDtos.StudentTaskResponse;
 import app.flow.tasks.api.TaskDtos.TaskDetailsResponse;
 import app.flow.tasks.application.TaskQueryService;
 import app.flow.tasks.application.TaskService;
+import app.flow.tasks.domain.Submission;
 import app.flow.tasks.domain.TaskKind;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -107,10 +109,16 @@ class TaskController {
     // --- status and score -----------------------------------------------------------------------------------------
 
     @PostMapping("/{taskId}/advance")
-    @Operation(summary = "Студент: взять в работу, затем сдать на проверку (личную задачу: завершить)")
-    TaskDetailsResponse advance(@AuthenticationPrincipal Jwt jwt, @PathVariable Long taskId) {
+    @Operation(
+            summary = "Студент: взять в работу, затем сдать на проверку (личную задачу: завершить)",
+            description = "При сдаче на проверку можно приложить ссылку на работу и комментарий (тело запроса "
+                    + "необязательно). На других шагах ссылка и комментарий не принимаются: ответ 400.")
+    TaskDetailsResponse advance(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable Long taskId,
+            @Valid @RequestBody(required = false) AdvanceRequest request) {
         Long userId = userId(jwt);
-        commands.advance(userId, taskId);
+        commands.advance(userId, taskId, request == null ? Submission.NONE : request.toSubmission());
         return details(userId, taskId);
     }
 

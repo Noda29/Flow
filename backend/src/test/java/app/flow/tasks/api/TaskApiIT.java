@@ -183,6 +183,40 @@ class TaskApiIT {
     }
 
     @Test
+    void should_showSubmissionToAuthorAndStudentOnly_when_studentHandsInLink() throws Exception {
+        long task = createTeacherTask();
+        as(anna, post("/api/tasks/%d/advance".formatted(task)), null);
+
+        as(anna, post("/api/tasks/%d/advance".formatted(task)), """
+                        {"submissionLink": "https://github.com/anna/essay", "submissionComment": "Готово"}
+                        """)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assignments[0].status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.assignments[0].submissionLink").value("https://github.com/anna/essay"));
+
+        as(teacher, get("/api/tasks/" + task), null)
+                .andExpect(jsonPath("$.assignments[0].submissionLink").value("https://github.com/anna/essay"))
+                .andExpect(jsonPath("$.assignments[0].submissionComment").value("Готово"));
+        as(boris, get("/api/tasks/" + task), null)
+                .andExpect(jsonPath("$.assignments[0].submissionLink").value(nullValue()))
+                .andExpect(jsonPath("$.assignments[0].submissionComment").value(nullValue()));
+    }
+
+    @Test
+    void should_return400_when_linkIsNotWebOrStepIsNotHandingIn() throws Exception {
+        long task = createTeacherTask();
+        String link = "{\"submissionLink\": \"https://github.com/anna/essay\"}";
+
+        as(anna, post("/api/tasks/%d/advance".formatted(task)), link).andExpect(status().isBadRequest());
+        as(anna, post("/api/tasks/%d/advance".formatted(task)), null);
+        as(anna, post("/api/tasks/%d/advance".formatted(task)), "{\"submissionLink\": \"javascript:alert(1)\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("https://")));
+        as(anna, get("/api/tasks/" + task), null)
+                .andExpect(jsonPath("$.assignments[0].status").value("IN_PROGRESS"));
+    }
+
+    @Test
     void should_rejectScore_when_notAcceptedOrAboveMaximum() throws Exception {
         long task = createTeacherTask();
         as(teacher, put("/api/tasks/%d/assignments/%d/score".formatted(task, anna)), "{\"score\": 5}")

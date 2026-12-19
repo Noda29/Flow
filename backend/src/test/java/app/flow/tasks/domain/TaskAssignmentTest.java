@@ -41,6 +41,45 @@ class TaskAssignmentTest {
     }
 
     @Test
+    void should_keepSubmission_when_studentHandsInWithLink() {
+        TaskAssignment a = graded("10", "1");
+        a.advanceByStudent();
+
+        a.advanceByStudent(new Submission("https://github.com/anna/lab", "Готово"));
+
+        assertThat(a.getStatus()).isEqualTo(TaskStatus.SUBMITTED);
+        assertThat(a.getSubmission()).isEqualTo(new Submission("https://github.com/anna/lab", "Готово"));
+    }
+
+    @Test
+    void should_refuseSubmission_when_stepIsNotHandingIn() {
+        TaskAssignment fresh = graded("10", "1");
+        TaskAssignment personal = new PersonalTask("Своё", null, 7L, null, null, NOW)
+                .getAssignments()
+                .getFirst();
+        personal.advanceByStudent();
+        Submission link = new Submission("https://example.com", null);
+
+        assertThatThrownBy(() -> fresh.advanceByStudent(link)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> personal.advanceByStudent(link)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(fresh.getStatus()).isEqualTo(TaskStatus.TODO);
+        assertThat(personal.getStatus()).isEqualTo(TaskStatus.IN_PROGRESS);
+    }
+
+    @Test
+    void should_keepLastSubmissionUntilResubmitted_when_workSentBack() {
+        TaskAssignment a = graded("10", "1");
+        a.advanceByStudent();
+        a.advanceByStudent(new Submission("https://example.com/v1", null));
+
+        a.sendBack();
+        assertThat(a.getSubmission().link()).isEqualTo("https://example.com/v1");
+
+        a.advanceByStudent(new Submission("https://example.com/v2", "Исправил"));
+        assertThat(a.getSubmission()).isEqualTo(new Submission("https://example.com/v2", "Исправил"));
+    }
+
+    @Test
     void should_acceptOrSendBack_when_submitted() {
         TaskAssignment accepted = submitted();
         TaskAssignment returned = submitted();

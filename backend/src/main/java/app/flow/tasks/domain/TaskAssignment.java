@@ -48,6 +48,12 @@ public class TaskAssignment {
     @Column(name = "score", precision = 6, scale = 2)
     private BigDecimal score;
 
+    @Column(name = "submission_link", length = Submission.MAX_LINK_LENGTH)
+    private String submissionLink;
+
+    @Column(name = "submission_comment", length = Submission.MAX_COMMENT_LENGTH)
+    private String submissionComment;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -80,10 +86,29 @@ public class TaskAssignment {
      * is waiting for review or already done cannot be moved by the student.
      */
     public TaskStatus advanceByStudent() {
+        return advanceByStudent(Submission.NONE);
+    }
+
+    /**
+     * The same step, handing in a link and a comment with «Сдать на проверку». They can only go with that step: there
+     * is nobody to read them when the student merely takes the task or finishes a personal one. Submitting again after
+     * the work was sent back replaces the previous submission.
+     */
+    public TaskStatus advanceByStudent(Submission submission) {
+        Objects.requireNonNull(submission, "submission must not be null");
         if (status == TaskStatus.SUBMITTED) {
             throw new IllegalStatusTransitionException(status, TaskStatus.DONE);
         }
-        return advance();
+        boolean handingIn = status.next(task.requiresReview()) == TaskStatus.SUBMITTED;
+        if (!submission.isEmpty() && !handingIn) {
+            throw new IllegalArgumentException("Ссылку и комментарий можно приложить только при сдаче на проверку");
+        }
+        TaskStatus next = advance();
+        if (handingIn) {
+            submissionLink = submission.link();
+            submissionComment = submission.comment();
+        }
+        return next;
     }
 
     /** The reviewer accepts submitted work. */
@@ -140,6 +165,11 @@ public class TaskAssignment {
 
     public BigDecimal getScore() {
         return score;
+    }
+
+    /** The last thing handed in for review; {@link Submission#NONE} if nothing was attached. */
+    public Submission getSubmission() {
+        return new Submission(submissionLink, submissionComment);
     }
 
     public Instant getCreatedAt() {

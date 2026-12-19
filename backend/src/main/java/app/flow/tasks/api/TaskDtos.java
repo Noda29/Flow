@@ -9,9 +9,11 @@ import app.flow.tasks.application.PersonView;
 import app.flow.tasks.application.StudentGradeView;
 import app.flow.tasks.application.StudentTaskView;
 import app.flow.tasks.application.TaskDetailsView;
+import app.flow.tasks.domain.Submission;
 import app.flow.tasks.domain.TaskKind;
 import app.flow.tasks.domain.TaskStatus;
 import app.flow.tasks.domain.grading.GradingMethod;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -131,9 +133,33 @@ final class TaskDtos {
         }
     }
 
-    record AssignmentResponse(PersonResponse student, TaskStatus status, BigDecimal score) {
+    record AssignmentResponse(
+            PersonResponse student,
+            TaskStatus status,
+            BigDecimal score,
+
+            @Schema(description = "Ссылка на работу при сдаче; видят только автор задачи и сам студент")
+            String submissionLink,
+
+            @Schema(description = "Комментарий студента при сдаче; видят только автор задачи и сам студент")
+            String submissionComment) {
         static AssignmentResponse from(AssignmentView v) {
-            return new AssignmentResponse(PersonResponse.from(v.student()), v.status(), v.score());
+            return new AssignmentResponse(
+                    PersonResponse.from(v.student()), v.status(), v.score(), v.submissionLink(), v.submissionComment());
+        }
+    }
+
+    /** Optional body of «Сдать на проверку». */
+    record AdvanceRequest(
+            @Schema(description = "Ссылка на работу (http или https), только при сдаче на проверку")
+            @Size(max = Submission.MAX_LINK_LENGTH)
+            String submissionLink,
+
+            @Schema(description = "Комментарий для преподавателя, только при сдаче на проверку")
+            @Size(max = Submission.MAX_COMMENT_LENGTH)
+            String submissionComment) {
+        Submission toSubmission() {
+            return new Submission(submissionLink, submissionComment);
         }
     }
 

@@ -6,6 +6,7 @@ import app.flow.shared.domain.DomainEventPublisher;
 import app.flow.shared.error.ConflictException;
 import app.flow.shared.error.ForbiddenException;
 import app.flow.shared.error.NotFoundException;
+import app.flow.tasks.domain.Submission;
 import app.flow.tasks.domain.Task;
 import app.flow.tasks.domain.TaskAssignment;
 import app.flow.tasks.domain.TaskDraft;
@@ -122,9 +123,15 @@ public class TaskService {
     /** The student takes the task, then hands it in (or finishes a personal task). */
     @Transactional
     public void advance(Long studentId, Long taskId) {
+        advance(studentId, taskId, Submission.NONE);
+    }
+
+    /** The same step; a link and a comment may go with «Сдать на проверку» (400 with any other step). */
+    @Transactional
+    public void advance(Long studentId, Long taskId, Submission submission) {
         Task task = require(taskId);
         TaskAssignment own = task.findAssignment(studentId).orElseThrow(() -> notFound(taskId));
-        change(task, own, own::advanceByStudent);
+        change(task, own, () -> own.advanceByStudent(submission));
     }
 
     /** The author accepts a student's submitted work. */
