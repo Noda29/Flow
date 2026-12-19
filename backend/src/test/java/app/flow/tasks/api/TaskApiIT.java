@@ -169,6 +169,18 @@ class TaskApiIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gradedWorks").value(1))
                 .andExpect(jsonPath("$.finalPercent").value(80.0));
+        // 80% is a B: 3 points on the 4.0 scale; Борис has nothing graded yet.
+        as(anna, get("/api/grades/my/gpa"), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gpa").value(3.0))
+                .andExpect(jsonPath("$.maxPoints").value(4.0))
+                .andExpect(jsonPath("$.courses[0].subjectName").value("Веб-разработка"))
+                .andExpect(jsonPath("$.courses[0].points").value(3));
+        as(boris, get("/api/grades/my/gpa"), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gpa").value(nullValue()))
+                .andExpect(jsonPath("$.courses[0].finalPercent").value(nullValue()));
+        as(teacher, get("/api/grades/my/gpa"), null).andExpect(status().isForbidden());
     }
 
     @Test

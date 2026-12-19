@@ -7,9 +7,13 @@ import app.flow.tasks.domain.StudentGrade;
 import app.flow.tasks.domain.TaskRepository;
 import app.flow.tasks.domain.grading.CourseGradingPolicy;
 import app.flow.tasks.domain.grading.CourseGradingPolicyRepository;
+import app.flow.tasks.domain.grading.GpaScale;
 import app.flow.tasks.domain.grading.GradingMethod;
+import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,16 +28,19 @@ public class GradingService {
     private final TaskRepository tasks;
     private final PeopleGateway people;
     private final LearningGateway learning;
+    private final GpaScale gpaScale;
 
     public GradingService(
             CourseGradingPolicyRepository policies,
             TaskRepository tasks,
             PeopleGateway people,
-            LearningGateway learning) {
+            LearningGateway learning,
+            GpaScale gpaScale) {
         this.policies = policies;
         this.tasks = tasks;
         this.people = people;
         this.learning = learning;
+        this.gpaScale = gpaScale;
     }
 
     /** The course's teacher or one of its students may see how the course is graded. */
@@ -67,6 +74,32 @@ public class GradingService {
         UserView student = people.requireStudent(studentId);
         learning.requireStudiedBy(courseId, student);
         return grades(courseId, List.of(studentId)).getFirst();
+    }
+
+    /**
+     * The student's GPA over the courses of their group: each course's final result (by that course's own grading
+     * strategy) turned into points by the college's {@link GpaScale}; courses without a result do not count.
+     */
+    @Transactional(readOnly = true)
+    public GpaView myGpa(Long studentId) {
+        UserView student = people.requireStudent(studentId);
+        List<GpaView.CourseGpaView> courses = learning.coursesOfGroup(student.groupId()).stream()
+                .sorted(Comparator.comparing(CourseView::subjectName))
+                .map(course -> {
+                    BigDecimal percent =
+                            grades(course.id(), List.of(studentId)).getFirst().finalPercent();
+                    return new GpaView.CourseGpaView(
+                            course.id(),
+                            course.subjectName(),
+                            percent,
+                            percent == null ? null : gpaScale.pointsFor(percent));
+                })
+                .toList();
+        List<BigDecimal> graded = courses.stream()
+                .map(GpaView.CourseGpaView::finalPercent)
+                .filter(Objects::nonNull)
+                .toList();
+        return new GpaView(gpaScale.average(graded).orElse(null), gpaScale.maxPoints(), courses);
     }
 
     private List<StudentGradeView> grades(Long courseId, List<Long> studentIds) {

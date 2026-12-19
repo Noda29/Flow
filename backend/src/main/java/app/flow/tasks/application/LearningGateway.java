@@ -5,6 +5,7 @@ import app.flow.learning.application.CourseQueryService;
 import app.flow.learning.application.CourseView;
 import app.flow.shared.error.ForbiddenException;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -26,6 +27,11 @@ public class LearningGateway {
     /** 404 if the course does not exist. */
     public CourseView course(Long courseId) {
         return courses.getById(courseId);
+    }
+
+    /** Every course of the study group (empty for a student without a group). */
+    public List<CourseView> coursesOfGroup(Long groupId) {
+        return groupId == null ? List.of() : courses.findByGroup(groupId);
     }
 
     public Map<Long, CourseView> coursesByIds(Collection<Long> courseIds) {

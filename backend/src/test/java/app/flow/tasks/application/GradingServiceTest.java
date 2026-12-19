@@ -17,6 +17,7 @@ import app.flow.tasks.domain.TaskRepository;
 import app.flow.tasks.domain.TeacherTask;
 import app.flow.tasks.domain.grading.CourseGradingPolicy;
 import app.flow.tasks.domain.grading.CourseGradingPolicyRepository;
+import app.flow.tasks.domain.grading.FourPointGpaScale;
 import app.flow.tasks.domain.grading.GradingMethod;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -41,7 +42,8 @@ class GradingServiceTest {
     private final TaskRepository tasks = mock(TaskRepository.class);
     private final PeopleGateway people = mock(PeopleGateway.class);
     private final LearningGateway learning = mock(LearningGateway.class);
-    private final GradingService service = new GradingService(policies, tasks, people, learning);
+    private final GradingService service =
+            new GradingService(policies, tasks, people, learning, new FourPointGpaScale());
 
     @BeforeEach
     void setUp() {
@@ -139,5 +141,54 @@ class GradingServiceTest {
         when(learning.requireTaughtOrCuratedBy(COURSE, 9L)).thenThrow(new ForbiddenException("нет доступа"));
 
         assertThatThrownBy(() -> service.courseGrades(9L, COURSE)).isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void should_averageGradedCoursesOnly_when_studentAsksForGpa() {
+        long math = 45L;
+        CourseView mathView = new CourseView(math, GROUP, "D-23-2", 23L, "Математика", TEACHER, "Преподаватель");
+        when(people.requireStudent(ANNA)).thenReturn(new UserView(ANNA, "a@flow.kg", "Анна", Role.STUDENT, GROUP));
+        when(learning.coursesOfGroup(GROUP)).thenReturn(List.of(COURSE_VIEW, mathView));
+        when(policies.findById(any())).thenReturn(Optional.empty());
+        when(tasks.findByCourseWithAssignments(COURSE)).thenReturn(List.of(gradedLab(ANNA, "8.5")));
+        when(tasks.findByCourseWithAssignments(math)).thenReturn(List.of());
+
+        GpaView gpa = service.myGpa(ANNA);
+
+        // UX-UI 85% -> 3 points; Математика has no grades and does not count.
+        assertThat(gpa.gpa()).isEqualByComparingTo("3.00");
+        assertThat(gpa.maxPoints()).isEqualByComparingTo("4.0");
+        assertThat(gpa.courses()).extracting(GpaView.CourseGpaView::subjectName).containsExactly("UX-UI", "Математика");
+        assertThat(gpa.courses().get(1).points()).isNull();
+        assertThat(gpa.courses().get(0).finalPercent()).isEqualByComparingTo("85");
+        assertThat(gpa.courses().get(0).points()).isEqualByComparingTo("3");
+    }
+
+    @Test
+    void should_haveNoGpa_when_nothingIsGradedYet() {
+        when(people.requireStudent(ANNA)).thenReturn(new UserView(ANNA, "a@flow.kg", "Анна", Role.STUDENT, GROUP));
+        when(learning.coursesOfGroup(GROUP)).thenReturn(List.of(COURSE_VIEW));
+        when(policies.findById(COURSE)).thenReturn(Optional.empty());
+        when(tasks.findByCourseWithAssignments(COURSE)).thenReturn(List.of());
+
+        assertThat(service.myGpa(ANNA).gpa()).isNull();
+    }
+
+    @Test
+    void should_refuseGpa_when_notStudent() {
+        when(people.requireStudent(TEACHER)).thenThrow(new ForbiddenException("только студенту"));
+
+        assertThatThrownBy(() -> service.myGpa(TEACHER)).isInstanceOf(ForbiddenException.class);
+    }
+
+    private TeacherTask gradedLab(long student, String score) {
+        TeacherTask lab = new TeacherTask(
+                "Лаба", null, TEACHER, COURSE, null, NOW.plusSeconds(60), List.of(student), BigDecimal.TEN, null, NOW);
+        TaskAssignment a = lab.findAssignment(student).orElseThrow();
+        a.advanceByStudent();
+        a.advanceByStudent();
+        a.accept();
+        a.grade(new BigDecimal(score));
+        return lab;
     }
 }
