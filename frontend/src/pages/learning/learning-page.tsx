@@ -2,6 +2,7 @@ import { ChevronRight, MessagesSquare, Megaphone, NotebookPen } from 'lucide-rea
 import { Link, NavLink, Navigate, useParams } from 'react-router'
 import { useAuth } from '@/auth/use-auth'
 import { canAccess } from '@/auth/roles'
+import { useI18n } from '@/i18n/use-i18n'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { AttendanceTab } from './attendance-tab'
@@ -13,13 +14,13 @@ import { ScheduleTab } from './schedule-tab'
 import { SubjectsTab } from './subjects-tab'
 
 const TABS = [
-  { slug: 'schedule', label: 'Расписание' },
-  { slug: 'subjects', label: 'Предметы' },
-  { slug: 'grades', label: 'Оценки', area: 'grades' },
-  { slug: 'attendance', label: 'Посещаемость', area: 'attendance' },
-  { slug: 'materials', label: 'Материалы' },
-  { slug: 'payment', label: 'Оплата', area: 'payment' },
-  { slug: 'profile', label: 'Личная карточка' },
+  { slug: 'schedule', labelKey: 'learning.tab.schedule' },
+  { slug: 'subjects', labelKey: 'learning.tab.subjects' },
+  { slug: 'grades', labelKey: 'learning.tab.grades', area: 'grades' },
+  { slug: 'attendance', labelKey: 'learning.tab.attendance', area: 'attendance' },
+  { slug: 'materials', labelKey: 'learning.tab.materials' },
+  { slug: 'payment', labelKey: 'learning.tab.payment', area: 'payment' },
+  { slug: 'profile', labelKey: 'learning.tab.profile' },
 ] as const
 
 type TabSlug = (typeof TABS)[number]['slug']
@@ -28,6 +29,7 @@ type TabSlug = (typeof TABS)[number]['slug']
 export function LearningPage() {
   const { tab = 'schedule' } = useParams()
   const { role } = useAuth()
+  const { t: tr } = useI18n()
   const tabs = TABS.filter((t) => !('area' in t) || canAccess(role, t.area))
   const current = tabs.find((t) => t.slug === tab)
 
@@ -38,8 +40,8 @@ export function LearningPage() {
       {/* On narrow screens the tabs become a horizontal scroller above the content. */}
       <aside className="flex flex-col gap-5 xl:order-2">
         <Card className="p-3">
-          <h2 className="hidden py-2 text-center font-semibold xl:block">Вкладки</h2>
-          <nav aria-label="Вкладки обучения" className="flex gap-2 overflow-x-auto xl:flex-col">
+          <h2 className="hidden py-2 text-center font-semibold xl:block">{tr('learning.tabs')}</h2>
+          <nav aria-label={tr('learning.tabsNav')} className="flex gap-2 overflow-x-auto xl:flex-col">
             {tabs.map((t) => (
               <NavLink
                 key={t.slug}
@@ -54,7 +56,7 @@ export function LearningPage() {
                   )
                 }
               >
-                {t.label}
+                {tr(t.labelKey)}
                 <ChevronRight className="hidden size-4 xl:block" aria-hidden />
               </NavLink>
             ))}
@@ -90,14 +92,15 @@ function TabContent({ slug }: { slug: TabSlug }) {
 }
 
 function QuickLinks() {
+  const { t } = useI18n()
   const links = [
-    { to: '/community', label: 'Сообщество', icon: MessagesSquare, bg: 'bg-primary' },
-    { to: '/notes', label: 'Заметки', icon: NotebookPen, bg: 'bg-accent-orange' },
-    { to: '/feed', label: 'Объявления', icon: Megaphone, bg: 'bg-accent-blue' },
+    { to: '/community', label: t('learning.link.community'), icon: MessagesSquare, bg: 'bg-primary' },
+    { to: '/notes', label: t('learning.link.notes'), icon: NotebookPen, bg: 'bg-accent-orange' },
+    { to: '/feed', label: t('learning.link.feed'), icon: Megaphone, bg: 'bg-accent-blue' },
   ]
   return (
     <Card className="hidden xl:block">
-      <h2 className="mb-3 font-semibold">Быстрые ссылки</h2>
+      <h2 className="mb-3 font-semibold">{t('learning.quickLinks')}</h2>
       <div className="grid grid-cols-3 gap-2">
         {links.map(({ to, label, icon: Icon, bg }) => (
           <Link key={to} to={to} className="flex flex-col items-center gap-1 text-center text-xs font-medium">

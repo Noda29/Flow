@@ -7,19 +7,21 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { deadlineTone, EVENT_SUBTYPE_LABELS, formatDayMonth, isOverdue, TASK_STATUS } from '@/lib/format'
 import { progressSummary } from '@/lib/progress'
 import { MoreLink } from '@/components/more-link'
+import { useI18n } from '@/i18n/use-i18n'
 
 type TasksWidgetProps = { tasks?: TaskCard[]; authored?: AuthoredTaskCard[] }
 
 /** «Мои задачи» for a student, «Задачи группам» for a teacher (same card, other data). */
 export function TasksWidget({ tasks, authored }: TasksWidgetProps) {
+  const { t: tr } = useI18n()
   const isTeacher = authored !== undefined
   const empty = isTeacher ? authored.length === 0 : (tasks ?? []).length === 0
 
   return (
     <Card>
-      <CardHeader title={isTeacher ? 'Задачи группам' : 'Мои задачи'} action={<MoreLink to="/tasks">Все задачи</MoreLink>} />
+      <CardHeader title={tr(isTeacher ? 'dashboard.groupTasks' : 'dashboard.myTasks')} action={<MoreLink to="/tasks">{tr('dashboard.allTasks')}</MoreLink>} />
       {empty ? (
-        <EmptyState icon={<ClipboardList className="size-6" />} title="Задач нет" description="Новые задачи появятся здесь." />
+        <EmptyState icon={<ClipboardList className="size-6" />} title={tr('dashboard.noTasks')} description={tr('dashboard.noTasksHint')} />
       ) : (
         <ul className="flex flex-col gap-2">
           {tasks?.map((t) => {
@@ -29,12 +31,12 @@ export function TasksWidget({ tasks, authored }: TasksWidgetProps) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{t.title}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {t.author ? `От: ${t.author}` : t.subjectName}
+                    {t.author ? tr('dashboard.from', { name: t.author }) : t.subjectName}
                   </p>
                   {t.deadline && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       <Badge tone={deadlineTone(t.deadline)} className="px-2 py-0.5">
-                        Срок: {formatDayMonth(t.deadline)}
+                        {tr('dashboard.due', { date: formatDayMonth(t.deadline) })}
                       </Badge>
                       {isOverdue(t.deadline, t.status) && <OverdueBadge className="px-2 py-0.5" />}
                     </div>
@@ -53,11 +55,11 @@ export function TasksWidget({ tasks, authored }: TasksWidgetProps) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{t.title}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {t.subjectName} · срок {formatDayMonth(t.deadline)}
+                    {t.subjectName} · {tr('dashboard.dueShort', { date: formatDayMonth(t.deadline) })}
                   </p>
                 </div>
                 <Badge tone={p.percent === 100 ? 'green' : 'violet'} className="shrink-0">
-                  {p.done} из {p.total}
+                  {tr('dashboard.doneOf', { done: p.done, total: p.total })}
                 </Badge>
               </li>
             )
@@ -69,11 +71,12 @@ export function TasksWidget({ tasks, authored }: TasksWidgetProps) {
 }
 
 export function ChatsWidget({ chats }: { chats: ChatCard[] }) {
+  const { t } = useI18n()
   return (
     <Card>
-      <CardHeader title="Сообщество" action={<MoreLink to="/community">Все группы</MoreLink>} />
+      <CardHeader title={t('dashboard.community')} action={<MoreLink to="/community">{t('dashboard.allGroups')}</MoreLink>} />
       {chats.length === 0 ? (
-        <EmptyState icon={<MessagesSquare className="size-6" />} title="Чатов пока нет" />
+        <EmptyState icon={<MessagesSquare className="size-6" />} title={t('dashboard.noChats')} />
       ) : (
         <ul className="flex flex-col gap-2">
           {chats.map((c) => (
@@ -83,7 +86,7 @@ export function ChatsWidget({ chats }: { chats: ChatCard[] }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{c.title}</p>
-                <p className="truncate text-sm text-muted-foreground">{c.lastMessage ?? 'Сообщений пока нет'}</p>
+                <p className="truncate text-sm text-muted-foreground">{c.lastMessage ?? t('dashboard.noMessages')}</p>
               </div>
             </li>
           ))}
@@ -100,11 +103,12 @@ const EVENT_DOT: Record<string, string> = {
 }
 
 export function EventsWidget({ events }: { events: EventCard[] }) {
+  const { t } = useI18n()
   return (
     <Card>
-      <CardHeader title="Ближайшие события" action={<MoreLink to="/calendar">Календарь</MoreLink>} />
+      <CardHeader title={t('dashboard.upcoming')} action={<MoreLink to="/calendar">{t('dashboard.calendar')}</MoreLink>} />
       {events.length === 0 ? (
-        <EmptyState title="Событий нет" description="Ближайшие пары, дедлайны и события кампуса появятся здесь." />
+        <EmptyState title={t('dashboard.noEvents')} description={t('dashboard.noEventsHint')} />
       ) : (
         <ul className="flex flex-col gap-2">
           {events.map((e, i) => {
