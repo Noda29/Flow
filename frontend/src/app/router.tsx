@@ -3,7 +3,6 @@ import { createBrowserRouter } from 'react-router'
 import { RequireAuth, RequireRole } from '@/auth/require-auth'
 import { ACCESS } from '@/auth/roles'
 import { AppLayout } from '@/components/layout/app-layout'
-import { ComingSoonPage } from '@/pages/coming-soon-page'
 import { ListSkeleton } from '@/components/states'
 import { LoginPage } from '@/pages/login/login-page'
 import { NotFoundPage } from '@/pages/not-found-page'
@@ -16,6 +15,7 @@ import {
   FeedPage,
   LearningPage,
   NotesPage,
+  PortfolioPage,
   ProgressPage,
   TasksPage,
 } from './lazy-pages'
@@ -25,7 +25,7 @@ const page = (node: ReactNode) => <Suspense fallback={<ListSkeleton rows={4} />}
 /**
  * Client routes. Spring Boot forwards every non-/api GET to index.html (SPA fallback),
  * so a refresh on /learning lands here and this router picks the screen.
- * Only /portfolio (Stretch) is still a «Скоро» placeholder.
+ * Unknown addresses get the 404 page.
  */
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -61,7 +61,7 @@ export const router = createBrowserRouter([
           { path: 'community', element: page(<CommunityPage />) },
           { path: 'feed', element: page(<FeedPage />) },
           { path: 'calendar', element: page(<CalendarPage />) },
-          { path: 'portfolio', element: <ComingSoonPage title="Портфолио" /> },
+          { path: 'portfolio', element: page(<PortfolioPage />) },
           {
             path: 'assistant',
             element: (
