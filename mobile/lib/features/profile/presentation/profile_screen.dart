@@ -9,9 +9,10 @@ import '../../../core/widgets/flow_button.dart';
 import '../../../core/widgets/flow_card.dart';
 import '../application/profile_providers.dart';
 import '../data/models/profile.dart';
+import 'widgets/student_id_card.dart';
 
-/// «Профиль» (web «Личная карточка»): name, role, e-mail, group of a student,
-/// and «Выйти» with a confirmation.
+/// «Профиль» (web «Личная карточка»): name, role, e-mail, the student ID card
+/// and group of a student, and «Выйти» with a confirmation.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -30,6 +31,14 @@ class ProfileScreen extends ConsumerWidget {
           children: [
             _Header(profile: p),
             const SizedBox(height: 16),
+            if (p.role == UserRole.student) ...[
+              StudentIdCard(
+                userId: p.id,
+                fullName: p.fullName,
+                groupCode: p.groupCode,
+              ),
+              const SizedBox(height: 16),
+            ],
             _Field(label: 'ФИО', value: p.fullName),
             _Field(label: 'Email', value: p.email),
             _Field(label: 'Роль', value: p.role.label),
