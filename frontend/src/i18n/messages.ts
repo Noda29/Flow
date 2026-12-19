@@ -1,250 +1,50 @@
 /**
- * UI dictionaries. Russian is the source: every other language must have the same keys
- * (TypeScript checks it through the Messages type). A value is either a string with
- * {placeholders} or plural forms chosen by Intl.PluralRules of the language.
+ * UI dictionaries, one module per area in ./dict. Russian is the source: every area must have the
+ * same keys in all languages (defineMessages checks it at compile time, i18n.test.tsx at run time).
  * Kyrgyz texts were written by the team; a native speaker should proofread them.
  */
-export type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string }
-export type Message = string | Plural
+import { LANGUAGES, type Language, type Message } from './types'
+import { admin } from './dict/admin'
+import { assistant } from './dict/assistant'
+import { calendar } from './dict/calendar'
+import { common } from './dict/common'
+import { community } from './dict/community'
+import { core } from './dict/core'
+import { feed } from './dict/feed'
+import { learning } from './dict/learning'
+import { login } from './dict/login'
+import { notes } from './dict/notes'
+import { progress } from './dict/progress'
+import { tasks } from './dict/tasks'
 
-const ru = {
-  'nav.mainMenu': 'Основное меню',
-  'nav.home': 'Главная',
-  'nav.learning': 'Обучение',
-  'nav.tasks': 'Задачи',
-  'nav.notes': 'Идеи',
-  'nav.community': 'Сообщество',
-  'nav.feed': 'Лента',
-  'nav.portfolio': 'Портфолио',
-  'nav.calendar': 'Календарь',
-  'nav.progress': 'Прогресс',
-  'nav.riskRadar': 'Радар рисков',
-  'nav.admin': 'Администрирование',
+export { LANGUAGES, type Language, type Message, type Plural } from './types'
 
-  'role.STUDENT': 'Студент',
-  'role.TEACHER': 'Преподаватель',
-  'role.CURATOR': 'Куратор',
-  'role.ADMIN': 'Администратор',
+const AREAS = [core, common, progress, learning, tasks, notes, community, feed, calendar, assistant, admin, login]
 
-  'topbar.openMenu': 'Открыть меню',
-  'topbar.search': 'Поиск по платформе — скоро',
-  'topbar.focus': 'Фокус-режим',
-  'topbar.soon': 'Скоро',
-  'topbar.signOut': 'Выйти',
-  'lang.label': 'Язык интерфейса',
-
-  'learning.tabs': 'Вкладки',
-  'learning.tabsNav': 'Вкладки обучения',
-  'learning.tab.schedule': 'Расписание',
-  'learning.tab.subjects': 'Предметы',
-  'learning.tab.grades': 'Оценки',
-  'learning.tab.attendance': 'Посещаемость',
-  'learning.tab.materials': 'Материалы',
-  'learning.tab.payment': 'Оплата',
-  'learning.tab.profile': 'Личная карточка',
-  'learning.quickLinks': 'Быстрые ссылки',
-  'learning.link.community': 'Сообщество',
-  'learning.link.notes': 'Заметки',
-  'learning.link.feed': 'Объявления',
-
-  'dashboard.hero.create': 'Создавай',
-  'dashboard.hero.learn': 'Учись',
-  'dashboard.hero.grow': 'развивайся',
-  'dashboard.hero.text': 'Твоё пространство для идей, знаний и проектов. Двигайся вперёд вместе с Flow!',
-  'dashboard.startLearning': 'Начать учиться',
-  'dashboard.myTasks': 'Мои задачи',
-  'dashboard.groupTasks': 'Задачи группам',
-  'dashboard.allTasks': 'Все задачи',
-  'dashboard.noTasks': 'Задач нет',
-  'dashboard.noTasksHint': 'Новые задачи появятся здесь.',
-  'dashboard.from': 'От: {name}',
-  'dashboard.due': 'Срок: {date}',
-  'dashboard.dueShort': 'срок {date}',
-  'dashboard.doneOf': '{done} из {total}',
-  'dashboard.todaySchedule': 'Расписание на сегодня',
-  'dashboard.fullSchedule': 'Всё расписание',
-  'dashboard.noLessons': 'Сегодня занятий нет — можно отдохнуть 🎉',
-  'dashboard.myProgress': 'Мой прогресс',
-  'dashboard.more': 'Подробнее',
-  'dashboard.progressCaption': 'задач выполнено в этом месяце',
-  'dashboard.noProgress': 'Данных о прогрессе пока нет',
-  'dashboard.community': 'Сообщество',
-  'dashboard.allGroups': 'Все группы',
-  'dashboard.noChats': 'Чатов пока нет',
-  'dashboard.noMessages': 'Сообщений пока нет',
-  'dashboard.upcoming': 'Ближайшие события',
-  'dashboard.calendar': 'Календарь',
-  'dashboard.noEvents': 'Событий нет',
-  'dashboard.noEventsHint': 'Ближайшие пары, дедлайны и события кампуса появятся здесь.',
-  'dashboard.assistant': 'Твой помощник Флоу',
-  'dashboard.assistantHint': 'Подобрать материалы · Составить план · Найти идеи',
-  'dashboard.startChat': 'Начать чат',
-  'dashboard.highRisk': {
-    one: '{n} задача с высоким риском не успеть к сроку',
-    few: '{n} задачи с высоким риском не успеть к сроку',
-    many: '{n} задач с высоким риском не успеть к сроку',
-    other: '{n} задачи с высоким риском не успеть к сроку',
-  },
-} satisfies Record<string, Message>
-
-export type MessageKey = keyof typeof ru
+// Listed one by one: inferring from the AREAS array would merge the areas into one type and lose the keys.
+type KeysOf<A> = A extends Record<Language, Record<infer K, Message>> ? K : never
+export type MessageKey =
+  | KeysOf<typeof core>
+  | KeysOf<typeof common>
+  | KeysOf<typeof progress>
+  | KeysOf<typeof learning>
+  | KeysOf<typeof tasks>
+  | KeysOf<typeof notes>
+  | KeysOf<typeof community>
+  | KeysOf<typeof feed>
+  | KeysOf<typeof calendar>
+  | KeysOf<typeof assistant>
+  | KeysOf<typeof admin>
+  | KeysOf<typeof login>
 export type Messages = Record<MessageKey, Message>
 
-const en: Messages = {
-  'nav.mainMenu': 'Main menu',
-  'nav.home': 'Home',
-  'nav.learning': 'Learning',
-  'nav.tasks': 'Tasks',
-  'nav.notes': 'Ideas',
-  'nav.community': 'Community',
-  'nav.feed': 'Feed',
-  'nav.portfolio': 'Portfolio',
-  'nav.calendar': 'Calendar',
-  'nav.progress': 'Progress',
-  'nav.riskRadar': 'Risk radar',
-  'nav.admin': 'Administration',
-
-  'role.STUDENT': 'Student',
-  'role.TEACHER': 'Teacher',
-  'role.CURATOR': 'Curator',
-  'role.ADMIN': 'Administrator',
-
-  'topbar.openMenu': 'Open menu',
-  'topbar.search': 'Search the platform — coming soon',
-  'topbar.focus': 'Focus mode',
-  'topbar.soon': 'Coming soon',
-  'topbar.signOut': 'Sign out',
-  'lang.label': 'Interface language',
-
-  'learning.tabs': 'Tabs',
-  'learning.tabsNav': 'Learning tabs',
-  'learning.tab.schedule': 'Schedule',
-  'learning.tab.subjects': 'Subjects',
-  'learning.tab.grades': 'Grades',
-  'learning.tab.attendance': 'Attendance',
-  'learning.tab.materials': 'Materials',
-  'learning.tab.payment': 'Payment',
-  'learning.tab.profile': 'Personal card',
-  'learning.quickLinks': 'Quick links',
-  'learning.link.community': 'Community',
-  'learning.link.notes': 'Notes',
-  'learning.link.feed': 'Announcements',
-
-  'dashboard.hero.create': 'Create',
-  'dashboard.hero.learn': 'Learn',
-  'dashboard.hero.grow': 'grow',
-  'dashboard.hero.text': 'Your space for ideas, knowledge and projects. Move forward with Flow!',
-  'dashboard.startLearning': 'Start learning',
-  'dashboard.myTasks': 'My tasks',
-  'dashboard.groupTasks': 'Group assignments',
-  'dashboard.allTasks': 'All tasks',
-  'dashboard.noTasks': 'No tasks',
-  'dashboard.noTasksHint': 'New tasks will appear here.',
-  'dashboard.from': 'From: {name}',
-  'dashboard.due': 'Due: {date}',
-  'dashboard.dueShort': 'due {date}',
-  'dashboard.doneOf': '{done} of {total}',
-  'dashboard.todaySchedule': "Today's schedule",
-  'dashboard.fullSchedule': 'Full schedule',
-  'dashboard.noLessons': 'No classes today — time to rest 🎉',
-  'dashboard.myProgress': 'My progress',
-  'dashboard.more': 'Details',
-  'dashboard.progressCaption': 'tasks done this month',
-  'dashboard.noProgress': 'No progress data yet',
-  'dashboard.community': 'Community',
-  'dashboard.allGroups': 'All groups',
-  'dashboard.noChats': 'No chats yet',
-  'dashboard.noMessages': 'No messages yet',
-  'dashboard.upcoming': 'Upcoming events',
-  'dashboard.calendar': 'Calendar',
-  'dashboard.noEvents': 'No events',
-  'dashboard.noEventsHint': 'Upcoming classes, deadlines and campus events will appear here.',
-  'dashboard.assistant': 'Your assistant Flow',
-  'dashboard.assistantHint': 'Find materials · Make a plan · Get ideas',
-  'dashboard.startChat': 'Start chat',
-  'dashboard.highRisk': {
-    one: '{n} task at high risk of missing the deadline',
-    other: '{n} tasks at high risk of missing the deadline',
-  },
+function merge(lang: Language): Messages {
+  return Object.assign({}, ...AREAS.map((area) => area[lang])) as Messages
 }
 
-const ky: Messages = {
-  'nav.mainMenu': 'Негизги меню',
-  'nav.home': 'Башкы бет',
-  'nav.learning': 'Окуу',
-  'nav.tasks': 'Тапшырмалар',
-  'nav.notes': 'Идеялар',
-  'nav.community': 'Коомчулук',
-  'nav.feed': 'Тасма',
-  'nav.portfolio': 'Портфолио',
-  'nav.calendar': 'Календарь',
-  'nav.progress': 'Прогресс',
-  'nav.riskRadar': 'Тобокелдик радары',
-  'nav.admin': 'Башкаруу',
-
-  'role.STUDENT': 'Студент',
-  'role.TEACHER': 'Окутуучу',
-  'role.CURATOR': 'Куратор',
-  'role.ADMIN': 'Администратор',
-
-  'topbar.openMenu': 'Менюну ачуу',
-  'topbar.search': 'Платформа боюнча издөө — жакында',
-  'topbar.focus': 'Фокус режими',
-  'topbar.soon': 'Жакында',
-  'topbar.signOut': 'Чыгуу',
-  'lang.label': 'Интерфейстин тили',
-
-  'learning.tabs': 'Бөлүмдөр',
-  'learning.tabsNav': 'Окуу бөлүмдөрү',
-  'learning.tab.schedule': 'Сабак жадыбалы',
-  'learning.tab.subjects': 'Сабактар',
-  'learning.tab.grades': 'Баалар',
-  'learning.tab.attendance': 'Катышуу',
-  'learning.tab.materials': 'Материалдар',
-  'learning.tab.payment': 'Төлөм',
-  'learning.tab.profile': 'Жеке карточка',
-  'learning.quickLinks': 'Тез шилтемелер',
-  'learning.link.community': 'Коомчулук',
-  'learning.link.notes': 'Эскертмелер',
-  'learning.link.feed': 'Кулактандыруулар',
-
-  'dashboard.hero.create': 'Түз',
-  'dashboard.hero.learn': 'Үйрөн',
-  'dashboard.hero.grow': 'өнүк',
-  'dashboard.hero.text': 'Идеялар, билим жана долбоорлор үчүн сенин мейкиндигиң. Flow менен алдыга жыл!',
-  'dashboard.startLearning': 'Окууну баштоо',
-  'dashboard.myTasks': 'Менин тапшырмаларым',
-  'dashboard.groupTasks': 'Топторго тапшырмалар',
-  'dashboard.allTasks': 'Бардык тапшырмалар',
-  'dashboard.noTasks': 'Тапшырма жок',
-  'dashboard.noTasksHint': 'Жаңы тапшырмалар ушул жерде пайда болот.',
-  'dashboard.from': 'Кимден: {name}',
-  'dashboard.due': 'Мөөнөтү: {date}',
-  'dashboard.dueShort': 'мөөнөтү {date}',
-  'dashboard.doneOf': '{total} ичинен {done}',
-  'dashboard.todaySchedule': 'Бүгүнкү сабактар',
-  'dashboard.fullSchedule': 'Толук жадыбал',
-  'dashboard.noLessons': 'Бүгүн сабак жок — эс алсаң болот 🎉',
-  'dashboard.myProgress': 'Менин прогрессим',
-  'dashboard.more': 'Кененирээк',
-  'dashboard.progressCaption': 'ушул айда аткарылган тапшырма',
-  'dashboard.noProgress': 'Прогресс боюнча маалымат азырынча жок',
-  'dashboard.community': 'Коомчулук',
-  'dashboard.allGroups': 'Бардык топтор',
-  'dashboard.noChats': 'Азырынча чат жок',
-  'dashboard.noMessages': 'Азырынча билдирүү жок',
-  'dashboard.upcoming': 'Жакынкы окуялар',
-  'dashboard.calendar': 'Календарь',
-  'dashboard.noEvents': 'Окуялар жок',
-  'dashboard.noEventsHint': 'Жакынкы сабактар, мөөнөттөр жана кампус окуялары ушул жерде көрүнөт.',
-  'dashboard.assistant': 'Сенин жардамчың Флоу',
-  'dashboard.assistantHint': 'Материал табуу · План түзүү · Идея табуу',
-  'dashboard.startChat': 'Чат баштоо',
-  'dashboard.highRisk': { other: '{n} тапшырманы мөөнөтүндө бүтүрбөй калуу коркунучу жогору' },
-}
-
-export const LANGUAGES = ['ru', 'en', 'ky'] as const
-export type Language = (typeof LANGUAGES)[number]
+export const MESSAGES: Record<Language, Messages> = Object.fromEntries(
+  LANGUAGES.map((lang) => [lang, merge(lang)]),
+) as Record<Language, Messages>
 
 /** Short codes on the switcher. Kyrgyz is `ky` in ISO 639-1; people know it as KG. */
 export const LANGUAGE_LABELS: Record<Language, { short: string; name: string }> = {
@@ -253,4 +53,5 @@ export const LANGUAGE_LABELS: Record<Language, { short: string; name: string }> 
   ky: { short: 'KG', name: 'Кыргызча' },
 }
 
-export const MESSAGES: Record<Language, Messages> = { ru, en, ky }
+/** BCP 47 locale of each language for Intl (dates, numbers). */
+export const LOCALES: Record<Language, string> = { ru: 'ru-RU', en: 'en-US', ky: 'ky-KG' }

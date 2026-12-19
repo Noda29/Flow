@@ -15,8 +15,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { FormError, SelectField, TextField } from './admin-ui'
 import { ALL, confirmDelete, useInvalidate } from './admin-utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 export function CoursesSection() {
+  const { t } = useI18n()
   const query = useAdminCourses(ALL)
   const invalidate = useInvalidate()
   const refresh = () => invalidate(getAdminCoursesQueryKey())
@@ -25,8 +27,8 @@ export function CoursesSection() {
     <div className="flex flex-col gap-5">
       <CreateCourseForm onDone={refresh} />
       <Card>
-        <CardHeader title="Курсы групп" />
-        <QueryState query={query} isEmpty={(d) => !d.items?.length} empty={<EmptyState title="Курсов пока нет" />}>
+        <CardHeader title={t('admin.courses.title')} />
+        <QueryState query={query} isEmpty={(d) => !d.items?.length} empty={<EmptyState title={t('admin.courses.empty')} />}>
           {(d) => (
             <ul className="flex flex-col divide-y divide-border">
               {d.items?.map((c) => <CourseRow key={c.id} course={c} onChanged={refresh} />)}
@@ -39,6 +41,7 @@ export function CoursesSection() {
 }
 
 function CreateCourseForm({ onDone }: { onDone: () => void }) {
+  const { t } = useI18n()
   const groups = useAdminGroups(ALL)
   const subjects = useListSubjects(ALL)
   const [groupId, setGroupId] = useState('')
@@ -48,7 +51,7 @@ function CreateCourseForm({ onDone }: { onDone: () => void }) {
 
   return (
     <Card>
-      <CardHeader title="Новый курс" />
+      <CardHeader title={t('admin.courses.new')} />
       <form
         className="grid gap-3 md:grid-cols-3"
         onSubmit={(e) => {
@@ -59,13 +62,13 @@ function CreateCourseForm({ onDone }: { onDone: () => void }) {
           )
         }}
       >
-        <SelectField label="Группа" value={groupId} onValueChange={setGroupId} required options={(groups.data?.items ?? []).map((g) => ({ value: g.id!, label: g.code ?? '' }))} />
-        <SelectField label="Предмет" value={subjectId} onValueChange={setSubjectId} required options={(subjects.data?.items ?? []).map((s) => ({ value: s.id!, label: s.name ?? '' }))} />
-        <TextField label="ID преподавателя" type="number" min={1} value={teacherId} onValueChange={setTeacherId} required />
+        <SelectField label={t('admin.courses.group')} value={groupId} onValueChange={setGroupId} required options={(groups.data?.items ?? []).map((g) => ({ value: g.id!, label: g.code ?? '' }))} />
+        <SelectField label={t('admin.courses.subject')} value={subjectId} onValueChange={setSubjectId} required options={(subjects.data?.items ?? []).map((s) => ({ value: s.id!, label: s.name ?? '' }))} />
+        <TextField label={t('admin.courses.teacherId')} type="number" min={1} value={teacherId} onValueChange={setTeacherId} required />
         <div className="flex flex-col gap-3 md:col-span-3">
           <FormError error={create.error} />
           <Button type="submit" disabled={create.isPending || !groupId || !subjectId || !teacherId} className="self-start">
-            Создать курс
+            {t('admin.courses.create')}
           </Button>
         </div>
       </form>
@@ -74,6 +77,7 @@ function CreateCourseForm({ onDone }: { onDone: () => void }) {
 }
 
 function CourseRow({ course, onChanged }: { course: CourseResponse; onChanged: () => void }) {
+  const { t } = useI18n()
   const courseId = course.id!
   const [teacherId, setTeacherId] = useState('')
   const reassign = useReassign()
@@ -85,13 +89,13 @@ function CourseRow({ course, onChanged }: { course: CourseResponse; onChanged: (
       <div className="flex flex-wrap items-center gap-2">
         <span className="flex-1 font-semibold">{title}</span>
         <span className="text-sm text-muted-foreground">
-          Курс #{courseId} · {course.teacherName ?? `преподаватель #${course.teacherId}`}
+          {t('admin.courses.course', { id: courseId })} · {course.teacherName ?? t('admin.courses.teacher', { id: course.teacherId ?? '' })}
         </span>
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Удалить курс ${title}`}
-          onClick={() => confirmDelete(`курс «${title}»`) && remove.mutate({ courseId }, { onSuccess: onChanged })}
+          aria-label={t('admin.courses.delete', { name: title })}
+          onClick={() => confirmDelete(t('admin.courses.what', { name: title })) && remove.mutate({ courseId }, { onSuccess: onChanged })}
         >
           <Trash2 className="size-4" />
         </Button>
@@ -103,9 +107,9 @@ function CourseRow({ course, onChanged }: { course: CourseResponse; onChanged: (
           reassign.mutate({ courseId, data: { teacherId: Number(teacherId) } }, { onSuccess: () => { setTeacherId(''); onChanged() } })
         }}
       >
-        <TextField label={`Новый преподаватель (ID) для ${title}`} type="number" min={1} value={teacherId} onValueChange={setTeacherId} className="w-72" />
+        <TextField label={t('admin.courses.newTeacher', { name: title })} type="number" min={1} value={teacherId} onValueChange={setTeacherId} className="w-72" />
         <Button type="submit" variant="soft" size="sm" className="mb-2" disabled={!teacherId || reassign.isPending}>
-          <UserCog className="size-4" /> Сменить
+          <UserCog className="size-4" /> {t('admin.courses.change')}
         </Button>
       </form>
       <FormError error={reassign.error ?? remove.error} />

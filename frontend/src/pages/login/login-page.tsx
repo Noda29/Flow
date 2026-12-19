@@ -8,12 +8,15 @@ import { Logo } from '@/components/layout/logo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Mascot } from '@/components/mascot'
+import { useI18n } from '@/i18n/use-i18n'
+import { LanguageSwitcher } from '@/i18n/language-switcher'
 
 /** docs/design/login.jpg — «С возвращением!» */
 export function LoginPage() {
   const { token, signIn } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const { t } = useI18n()
   const from = (location.state as { from?: string } | null)?.from ?? '/'
 
   const [email, setEmail] = useState('')
@@ -40,27 +43,30 @@ export function LoginPage() {
 
   const error =
     login.isError &&
-    ((login.error.response?.status === 401 && 'Неверный логин или пароль') ||
-      problemMessage(login.error, 'Не удалось войти. Попробуйте ещё раз'))
+    ((login.error.response?.status === 401 && t('login.wrong')) || problemMessage(login.error, t('login.failed')))
 
   return (
     <div className="relative grid min-h-dvh place-items-center px-4 py-10">
       <div className="pointer-events-none absolute bottom-6 left-6 hidden items-end gap-2 xl:flex">
         <Mascot className="w-52" />
         <div className="mb-40 -ml-6 rounded-card bg-surface px-4 py-3 text-sm shadow-card">
-          <p className="font-semibold text-primary">Привет!</p>
+          <p className="font-semibold text-primary">{t('login.hello')}</p>
           <p className="text-muted-foreground">
-            Твои проекты
-            <br />и материалы уже ждут тебя.
+            {t('login.helloText1')}
+            <br />
+            {t('login.helloText2')}
           </p>
         </div>
       </div>
 
       <main className="w-full max-w-md rounded-card bg-surface/85 p-6 shadow-card backdrop-blur sm:p-8">
-        <Logo />
-        <h1 className="mt-6 text-3xl font-extrabold tracking-tight sm:text-4xl">С возвращением!</h1>
+        <div className="flex items-start justify-between gap-3">
+          <Logo />
+          <LanguageSwitcher />
+        </div>
+        <h1 className="mt-6 text-3xl font-extrabold tracking-tight sm:text-4xl">{t('login.title')}</h1>
         <p className="mt-3 text-muted-foreground">
-          Войдите в своё пространство, чтобы продолжить обучение, работу с проектами и учебными материалами.
+          {t('login.subtitle')}
         </p>
 
         <form className="mt-6 flex flex-col gap-4" onSubmit={onSubmit} noValidate>
@@ -69,8 +75,8 @@ export function LoginPage() {
             type="email"
             name="email"
             autoComplete="username"
-            placeholder="Логин (email)"
-            aria-label="Логин"
+            placeholder={t('login.emailHint')}
+            aria-label={t('login.email')}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -80,8 +86,8 @@ export function LoginPage() {
             type={showPassword ? 'text' : 'password'}
             name="password"
             autoComplete="current-password"
-            placeholder="Пароль"
-            aria-label="Пароль"
+            placeholder={t('login.password')}
+            aria-label={t('login.password')}
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -89,7 +95,7 @@ export function LoginPage() {
               <button
                 type="button"
                 className="text-primary"
-                aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                aria-label={showPassword ? t('login.hidePassword') : t('login.showPassword')}
                 onClick={() => setShowPassword((v) => !v)}
               >
                 {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
@@ -105,10 +111,10 @@ export function LoginPage() {
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
               />
-              Запомнить меня
+              {t('login.remember')}
             </label>
-            <span className="text-primary" title="Пароль восстанавливает куратор или администратор">
-              Забыли пароль?
+            <span className="text-primary" title={t('login.forgotHint')}>
+              {t('login.forgot')}
             </span>
           </div>
 
@@ -119,7 +125,7 @@ export function LoginPage() {
           )}
 
           <Button type="submit" size="lg" className="mt-2" disabled={login.isPending || !email || !password}>
-            {login.isPending ? 'Входим…' : 'Войти в Flow'}
+            {login.isPending ? t('login.signingIn') : t('login.submit')}
             <ArrowRight className="size-5" />
           </Button>
         </form>
@@ -127,9 +133,9 @@ export function LoginPage() {
         <div className="mt-6 flex items-start gap-3 text-sm">
           <Headset className="mt-0.5 size-6 shrink-0 text-primary" aria-hidden />
           <p>
-            <span className="font-semibold">Проблемы со входом?</span>
+            <span className="font-semibold">{t('login.trouble')}</span>
             <br />
-            <span className="text-muted-foreground">Свяжитесь с куратором или администрацией колледжа.</span>
+            <span className="text-muted-foreground">{t('login.troubleHint')}</span>
           </p>
         </div>
       </main>

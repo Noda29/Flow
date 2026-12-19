@@ -1,12 +1,53 @@
-/** Date/label helpers. The backend sends ISO instants; we show them in the user's local time. */
+/**
+ * Date/label helpers. The backend sends ISO instants; we show them in the user's local time and in the
+ * language chosen in the top bar (currentLang()). Components that render these labels call useI18n(),
+ * so they re-render when the language changes.
+ */
+import { LOCALES, type MessageKey } from '@/i18n/messages'
+import { currentLang, tr } from '@/i18n/use-i18n'
 
-const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' })
-const dayMonth = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long' })
-const dayMonthWeekday = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', weekday: 'long' })
-const shortWeekday = new Intl.DateTimeFormat('ru-RU', { weekday: 'short' })
+const formatters = new Map<string, Intl.DateTimeFormat>()
+
+/** Intl.DateTimeFormat of the current language, created once per language and option set. */
+function dateFormat(name: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const locale = LOCALES[currentLang()]
+  const id = `${locale}|${name}`
+  let format = formatters.get(id)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options)
+    formatters.set(id, format)
+  }
+  return format
+}
+
+const time = () => dateFormat('time', { hour: '2-digit', minute: '2-digit' })
+const dayMonth = () => dateFormat('dayMonth', { day: 'numeric', month: 'long' })
+const dayMonthWeekday = () => dateFormat('dayMonthWeekday', { day: 'numeric', month: 'long', weekday: 'long' })
+
+/** «12 дек., 14:30» / «Dec 12, 2:30 PM»: notifications and messages. */
+export function formatDateTime(iso: string | undefined): string {
+  return iso ? dateFormat('dateTime', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : ''
+}
+
+/** Any other date format in the current language (charts, headers). */
+export function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return dateFormat(JSON.stringify(options), options).format(date)
+}
+
+/**
+ * Object whose properties are translated when read: `LABELS[code]` stays a plain lookup for the
+ * callers, but follows the language. Unknown codes give undefined, so `LABELS[x] ?? x` still works.
+ */
+function translatedLabels(keys: Record<string, MessageKey>): Record<string, string> {
+  const labels: Record<string, string> = {}
+  for (const [code, key] of Object.entries(keys)) {
+    Object.defineProperty(labels, code, { get: () => tr(key), enumerable: true })
+  }
+  return labels
+}
 
 export function formatTime(iso: string | undefined): string {
-  return iso ? time.format(new Date(iso)) : ''
+  return iso ? time().format(new Date(iso)) : ''
 }
 
 /** «10:00 – 11:30» */
@@ -16,20 +57,27 @@ export function formatTimeRange(startsAt: string | undefined, endsAt: string | u
 
 /** «30 апреля» */
 export function formatDayMonth(iso: string | undefined): string {
-  return iso ? dayMonth.format(new Date(iso)) : ''
+  return iso ? dayMonth().format(new Date(iso)) : ''
 }
 
 /** «20 мая, вторник» */
 export function formatLongDate(date: Date): string {
-  const parts = dayMonthWeekday.formatToParts(date)
+  if (currentLang() !== 'ru') return dayMonthWeekday().format(date)
+  const parts = dayMonthWeekday().formatToParts(date)
   const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
   return `${get('day')} ${get('month')}, ${get('weekday')}`
 }
 
+/** Monday-first short weekday names: Пн–Вс / Mon–Sun / Дш–Жш (Intl has no such short Kyrgyz form). */
+const WEEKDAY_KEYS = ['weekday.mon', 'weekday.tue', 'weekday.wed', 'weekday.thu', 'weekday.fri', 'weekday.sat', 'weekday.sun'] as const
+
 /** «Пн» for a yyyy-mm-dd date (parsed as a local calendar day, not UTC midnight). */
 export function formatShortWeekday(isoDate: string): string {
-  const w = shortWeekday.format(parseLocalDate(isoDate))
-  return w.charAt(0).toUpperCase() + w.slice(1)
+  return shortWeekdayOf(parseLocalDate(isoDate))
+}
+
+export function shortWeekdayOf(date: Date): string {
+  return tr(WEEKDAY_KEYS[(date.getDay() + 6) % 7])
 }
 
 export function parseLocalDate(isoDate: string): Date {
@@ -49,8 +97,8 @@ export function formatWeekRange(date: Date): string {
   const sunday = addDays(monday, 6)
   const sameMonth = monday.getMonth() === sunday.getMonth()
   return sameMonth
-    ? `${monday.getDate()} – ${dayMonth.format(sunday)}`
-    : `${dayMonth.format(monday)} – ${dayMonth.format(sunday)}`
+    ? `${monday.getDate()} – ${dayMonth().format(sunday)}`
+    : `${dayMonth().format(monday)} – ${dayMonth().format(sunday)}`
 }
 
 export function addDays(date: Date, days: number): Date {
@@ -59,12 +107,14 @@ export function addDays(date: Date, days: number): Date {
   return next
 }
 
-export const LESSON_TYPE_LABELS: Record<string, string> = {
-  LECTURE: 'Лекция',
-  PRACTICE: 'Практика',
-  LAB_WORK: 'Лабораторная',
-  EXAM: 'Экзамен',
+const LESSON_TYPE_KEYS: Record<string, MessageKey> = {
+  LECTURE: 'lessonType.LECTURE',
+  PRACTICE: 'lessonType.PRACTICE',
+  LAB_WORK: 'lessonType.LAB_WORK',
+  EXAM: 'lessonType.EXAM',
 }
+
+export const LESSON_TYPE_LABELS: Record<string, string> = translatedLabels(LESSON_TYPE_KEYS)
 
 export type Tone = 'violet' | 'orange' | 'green' | 'red' | 'gray'
 
@@ -75,19 +125,29 @@ export const LESSON_TYPE_TONES: Record<string, Tone> = {
   EXAM: 'red',
 }
 
+/** `{ label, tone }` whose label is translated when read. */
+function status(key: MessageKey, tone: Tone): { label: string; tone: Tone } {
+  return {
+    get label() {
+      return tr(key)
+    },
+    tone,
+  }
+}
+
 export const TASK_STATUS: Record<string, { label: string; tone: Tone }> = {
-  TODO: { label: 'Не начато', tone: 'gray' },
-  IN_PROGRESS: { label: 'В процессе', tone: 'violet' },
-  SUBMITTED: { label: 'На проверке', tone: 'orange' },
-  DONE: { label: 'Готово', tone: 'green' },
+  TODO: status('taskStatus.TODO', 'gray'),
+  IN_PROGRESS: status('taskStatus.IN_PROGRESS', 'violet'),
+  SUBMITTED: status('taskStatus.SUBMITTED', 'orange'),
+  DONE: status('taskStatus.DONE', 'green'),
 }
 
 /** Attendance marks (`AttendanceStatus` on the backend), in the order a teacher picks them. */
 export const ATTENDANCE_STATUS: Record<string, { label: string; tone: Tone }> = {
-  PRESENT: { label: 'Присутствовал', tone: 'green' },
-  LATE: { label: 'Опоздал', tone: 'orange' },
-  EXCUSED: { label: 'Уважительная', tone: 'violet' },
-  ABSENT: { label: 'Отсутствовал', tone: 'red' },
+  PRESENT: status('attendance.PRESENT', 'green'),
+  LATE: status('attendance.LATE', 'orange'),
+  EXCUSED: status('attendance.EXCUSED', 'violet'),
+  ABSENT: status('attendance.ABSENT', 'red'),
 }
 
 /** Attendance percentage colour: ≥ 80 green, 60–79 warning (yellow/orange), < 60 red, unknown gray. */
@@ -121,19 +181,19 @@ export function isOverdue(deadline: string | undefined, status: string | undefin
   return new Date(deadline).getTime() < now.getTime()
 }
 
-/** Calendar item subtypes from v_calendar_items → Russian. Unknown values are shown as is. */
-export const EVENT_SUBTYPE_LABELS: Record<string, string> = {
-  ...LESSON_TYPE_LABELS,
-  PERSONAL: 'Личная задача',
-  TEACHER: 'От преподавателя',
-  GROUP: 'Групповая задача',
-  COLLEGE: 'Событие колледжа',
-}
+/** Calendar item subtypes from v_calendar_items. Unknown values are shown as is. */
+export const EVENT_SUBTYPE_LABELS: Record<string, string> = translatedLabels({
+  ...LESSON_TYPE_KEYS,
+  PERSONAL: 'eventType.PERSONAL',
+  TEACHER: 'eventType.TEACHER',
+  GROUP: 'eventType.GROUP',
+  COLLEGE: 'eventType.COLLEGE',
+})
 
-const CURRENCY_LABELS: Record<string, string> = { KGS: 'сом' }
+const CURRENCY_LABELS: Record<string, string> = translatedLabels({ KGS: 'currency.KGS' })
 
 /** "38 500 сом": whole amounts without ",00"; unknown currency codes are shown as is. */
 export function formatMoney(amount: number | undefined, currency = 'KGS'): string {
-  const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 }).format(amount ?? 0)
+  const number = new Intl.NumberFormat(LOCALES[currentLang()], { maximumFractionDigits: 2 }).format(amount ?? 0)
   return `${number} ${CURRENCY_LABELS[currency] ?? currency}`
 }

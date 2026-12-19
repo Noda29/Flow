@@ -7,13 +7,16 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { ROLE_LABELS, toRole } from '@/auth/roles'
 import { FormError, FormSuccess, SelectField, TextField } from './admin-ui'
 import { ALL } from './admin-utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 type RoleValue = (typeof CreateUserRequestRole)[keyof typeof CreateUserRequestRole]
 
-const roleOptions = Object.values(CreateUserRequestRole).map((r) => ({ value: r, label: ROLE_LABELS[toRole(r)!] }))
+/** Built on render: the labels follow the chosen language. */
+const roleOptions = () => Object.values(CreateUserRequestRole).map((r) => ({ value: r, label: ROLE_LABELS[toRole(r)!] }))
 
 /** The backend has no «list users» endpoint, so this section only creates accounts. */
 export function UsersSection() {
+  const { t } = useI18n()
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +28,7 @@ export function UsersSection() {
 
   return (
     <Card>
-      <CardHeader title="Новый пользователь" />
+      <CardHeader title={t('admin.users.new')} />
       <form
         className="grid gap-3 md:grid-cols-2"
         onSubmit={(e) => {
@@ -52,29 +55,29 @@ export function UsersSection() {
           )
         }}
       >
-        <TextField label="ФИО" value={fullName} onValueChange={setFullName} required />
+        <TextField label={t('admin.users.fullName')} value={fullName} onValueChange={setFullName} required />
         <TextField label="Email" type="email" value={email} onValueChange={setEmail} required />
-        <TextField label="Пароль" type="password" value={password} onValueChange={setPassword} required autoComplete="new-password" />
-        <SelectField label="Роль" value={role} options={roleOptions} onValueChange={(v) => setRole(v as RoleValue | '')} required />
+        <TextField label={t('admin.users.password')} type="password" value={password} onValueChange={setPassword} required autoComplete="new-password" />
+        <SelectField label={t('admin.users.role')} value={role} options={roleOptions()} onValueChange={(v) => setRole(v as RoleValue | '')} required />
         {role === 'STUDENT' && (
           <SelectField
-            label="Группа"
+            label={t('admin.users.group')}
             value={groupId}
             onValueChange={setGroupId}
             options={(groups.data?.items ?? []).map((g) => ({ value: g.id!, label: g.code ?? '' }))}
             required
           />
         )}
-        {role === 'TEACHER' && <TextField label="Кафедра" value={department} onValueChange={setDepartment} />}
+        {role === 'TEACHER' && <TextField label={t('admin.users.department')} value={department} onValueChange={setDepartment} />}
         <div className="flex flex-col gap-3 md:col-span-2">
           <FormError error={create.error} />
           {create.isSuccess && (
             <FormSuccess>
-              Пользователь создан, ID: {create.data.id} (он нужен для назначения куратором, преподавателем и начислений).
+              {t('admin.users.created', { id: create.data.id ?? '' })}
             </FormSuccess>
           )}
           <Button type="submit" disabled={create.isPending || !role} className="self-start">
-            Создать пользователя
+            {t('admin.users.create')}
           </Button>
         </div>
       </form>

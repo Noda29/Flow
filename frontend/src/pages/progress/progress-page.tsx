@@ -7,6 +7,8 @@ import { EmptyState, QueryState, Skeleton } from '@/components/states'
 import { Card, CardHeader } from '@/components/ui/card'
 import { clampPercent, progressSummary } from '@/lib/progress'
 import { GpaCard } from './gpa-card'
+import { tr, useI18n } from '@/i18n/use-i18n'
+import { formatDate } from '@/lib/format'
 
 /**
  * «Прогресс» (Data Analytics). Each card shows one analytics query of the backend
@@ -14,6 +16,7 @@ import { GpaCard } from './gpa-card'
  * Mockup bugs fixed here: every card appears once (no duplicates) and done never exceeds total.
  */
 export function ProgressPage() {
+  const { t } = useI18n()
   const month = useMonth()
   const week = useWeek()
   const trend = useTrend({ weeks: 8 })
@@ -21,20 +24,20 @@ export function ProgressPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">Прогресс</h1>
+      <h1 className="text-2xl font-bold">{t('progress.title')}</h1>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] [&>*]:min-w-0">
         <Card>
-          <CardHeader title="Мой прогресс" />
+          <CardHeader title={t('progress.my')} />
           <QueryState query={month} loading={<Skeleton className="h-32" />}>
-            {(m) => <ProgressRing done={m.done} total={m.total} caption={`задач выполнено за ${monthName(m.month)}`} />}
+            {(m) => <ProgressRing done={m.done} total={m.total} caption={t('progress.doneIn', { month: monthName(m.month) })} />}
           </QueryState>
         </Card>
 
         <Card>
           <CardHeader
-            title="Статистика недели"
-            action={week.data && <span className="text-sm text-muted-foreground">дедлайнов: {Math.max(0, week.data.total ?? 0)}</span>}
+            title={t('progress.week')}
+            action={week.data && <span className="text-sm text-muted-foreground">{t('progress.deadlines', { n: Math.max(0, week.data.total ?? 0) })}</span>}
           />
           <QueryState query={week} loading={<Skeleton className="h-56" />}>
             {(w) => <WeekLoadChart days={w.days ?? []} />}
@@ -45,23 +48,23 @@ export function ProgressPage() {
       <GpaCard />
 
       <Card>
-        <CardHeader title="Сдано вовремя по неделям" action={<TrendBadge change={trend.data?.at(-1)?.changeFromPrevious} />} />
+        <CardHeader title={t('progress.trend')} action={<TrendBadge change={trend.data?.at(-1)?.changeFromPrevious} />} />
         <QueryState
           query={trend}
           loading={<Skeleton className="h-60" />}
           isEmpty={(t) => t.length === 0}
-          empty={<EmptyState title="Пока нет данных за прошлые недели" />}
+          empty={<EmptyState title={t('progress.trendEmpty')} />}
         >
           {(t) => <TrendChart weeks={t} />}
         </QueryState>
       </Card>
 
       <Card>
-        <CardHeader title="Успеваемость по предметам" />
+        <CardHeader title={t('progress.courses')} />
         <QueryState
           query={courses}
           isEmpty={(c) => c.length === 0}
-          empty={<EmptyState title="Предметов пока нет" />}
+          empty={<EmptyState title={t('progress.coursesEmpty')} />}
         >
           {(list) => (
             <ul className="grid gap-3 md:grid-cols-2">
@@ -74,11 +77,11 @@ export function ProgressPage() {
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-semibold">{c.subjectName}</p>
                       <span className="text-sm text-muted-foreground">
-                        задач {tasks.done} из {tasks.total}
+                        {t('progress.tasksOf', { done: tasks.done, total: tasks.total })}
                       </span>
                     </div>
-                    <Bar label="Мой балл" value={mine} className="bg-primary" />
-                    <Bar label="Средний по группе" value={group} className="bg-accent-blue" />
+                    <Bar label={t('progress.myScore')} value={mine} className="bg-primary" />
+                    <Bar label={t('progress.groupScore')} value={group} className="bg-accent-blue" />
                   </li>
                 )
               })}
@@ -103,22 +106,21 @@ function Bar({ label, value, className }: { label: string; value: number; classN
 }
 
 function TrendBadge({ change }: { change: number | undefined }) {
+  const { t } = useI18n()
   if (change === undefined || change === 0) return null
   const up = change > 0
   const Icon = up ? TrendingUp : TrendingDown
   return (
     <span className={`inline-flex items-center gap-1 text-sm font-medium ${up ? 'text-success' : 'text-danger'}`}>
       <Icon className="size-4" aria-hidden />
-      {up ? '+' : ''}
-      {change} к прошлой неделе
+      {t('progress.change', { sign: up ? '+' : '', n: change })}
     </span>
   )
 }
 
-/** "2026-12" → «декабрь» (prepositional-free form is fine after «за»). */
+/** "2026-12" → «декабрь» / «December» in the current language. */
 function monthName(month: string | undefined): string {
-  if (!month) return 'месяц'
-  const [y, m] = month.split('-').map(Number)
-  if (!y || !m) return 'месяц'
-  return new Date(y, m - 1, 1).toLocaleDateString('ru-RU', { month: 'long' })
+  const [y, m] = (month ?? '').split('-').map(Number)
+  if (!y || !m) return tr('progress.month')
+  return formatDate(new Date(y, m - 1, 1), { month: 'long' })
 }

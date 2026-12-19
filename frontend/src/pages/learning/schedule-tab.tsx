@@ -8,11 +8,13 @@ import { EmptyState, QueryState } from '@/components/states'
 import { Button } from '@/components/ui/button'
 import { addDays, formatDayMonth, formatLongDate, formatWeekRange, toIsoDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 type Period = (typeof SchedulePeriod)[keyof typeof SchedulePeriod]
 
 /** «Расписание на сегодня» with День/Неделя switch and ‹ date › navigation. */
 export function ScheduleTab() {
+  const { t } = useI18n()
   const [period, setPeriod] = useState<Period>(SchedulePeriod.DAY)
   const [today] = useState(() => toIsoDate(new Date()))
   const [date, setDate] = useState(() => new Date())
@@ -25,13 +27,13 @@ export function ScheduleTab() {
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">
-          {period === SchedulePeriod.WEEK ? 'Расписание на неделю' : isToday ? 'Расписание на сегодня' : 'Расписание'}
+          {period === SchedulePeriod.WEEK ? t('schedule.week') : isToday ? t('schedule.today') : t('schedule.title')}
         </h1>
 
-        <div role="radiogroup" aria-label="Период" className="flex rounded-control bg-primary-soft p-1">
+        <div role="radiogroup" aria-label={t('schedule.period')} className="flex rounded-control bg-primary-soft p-1">
           {[
-            [SchedulePeriod.DAY, 'День'],
-            [SchedulePeriod.WEEK, 'Неделя'],
+            [SchedulePeriod.DAY, t('schedule.day')],
+            [SchedulePeriod.WEEK, t('schedule.weekTab')],
           ].map(([value, label]) => (
             <button
               key={value}
@@ -49,13 +51,13 @@ export function ScheduleTab() {
         </div>
 
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="Назад" onClick={() => setDate((d) => addDays(d, -step))}>
+          <Button variant="ghost" size="icon" aria-label={t('action.prev')} onClick={() => setDate((d) => addDays(d, -step))}>
             <ChevronLeft className="size-5" />
           </Button>
           <span className="min-w-40 text-center font-medium">
             {period === SchedulePeriod.WEEK ? formatWeekRange(date) : formatLongDate(date)}
           </span>
-          <Button variant="ghost" size="icon" aria-label="Вперёд" onClick={() => setDate((d) => addDays(d, step))}>
+          <Button variant="ghost" size="icon" aria-label={t('action.next')} onClick={() => setDate((d) => addDays(d, step))}>
             <ChevronRight className="size-5" />
           </Button>
         </div>
@@ -69,8 +71,8 @@ export function ScheduleTab() {
         empty={
           <EmptyState
             icon={<CalendarX2 className="size-6" />}
-            title="Занятий нет"
-            description={period === SchedulePeriod.DAY ? 'В этот день пар нет.' : 'На этой неделе пар нет.'}
+            title={t('schedule.empty')}
+            description={period === SchedulePeriod.DAY ? t('schedule.emptyDay') : t('schedule.emptyWeek')}
           />
         }
       >

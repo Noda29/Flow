@@ -2,6 +2,7 @@ import { useMyGpa } from '@/api/generated/grades/grades'
 import type { CourseGpaResponse } from '@/api/generated/model'
 import { EmptyState, QueryState, Skeleton } from '@/components/states'
 import { Card, CardHeader } from '@/components/ui/card'
+import { useI18n } from '@/i18n/use-i18n'
 
 /**
  * «Средний балл (GPA)»: the backend turns each course's final percent into points on the 4.0 scale
@@ -9,19 +10,20 @@ import { Card, CardHeader } from '@/components/ui/card'
  */
 export function GpaCard() {
   const gpa = useMyGpa()
+  const { t } = useI18n()
 
   return (
     <Card>
-      <CardHeader title="Средний балл (GPA)" />
+      <CardHeader title={t('gpa.title')} />
       <QueryState
         query={gpa}
         loading={<Skeleton className="h-28" />}
         isEmpty={(g) => g.gpa == null}
-        empty={<EmptyState title="Оценок пока нет" description="GPA появится после первой оценённой работы" />}
+        empty={<EmptyState title={t('gpa.empty')} description={t('gpa.emptyHint')} />}
       >
         {(g) => (
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-            <p className="shrink-0" aria-label={`GPA ${formatPoints(g.gpa)} из ${formatPoints(g.maxPoints)}`}>
+            <p className="shrink-0" aria-label={t('gpa.aria', { gpa: formatPoints(g.gpa), max: formatPoints(g.maxPoints) })}>
               <span className="text-4xl font-bold text-primary">{formatPoints(g.gpa)}</span>
               <span className="text-lg text-muted-foreground"> / {formatPoints(g.maxPoints)}</span>
             </p>
@@ -38,12 +40,13 @@ export function GpaCard() {
 }
 
 function CourseRow({ course }: { course: CourseGpaResponse }) {
+  const { t } = useI18n()
   const graded = course.points != null
   return (
     <li className="flex items-center justify-between gap-3">
       <span className="truncate">{course.subjectName}</span>
       <span className={`shrink-0 ${graded ? 'font-semibold' : 'text-muted-foreground'}`}>
-        {graded ? `${Math.round(course.finalPercent ?? 0)}% → ${formatPoints(course.points)}` : 'нет оценок'}
+        {graded ? `${Math.round(course.finalPercent ?? 0)}% → ${formatPoints(course.points)}` : t('gpa.noGrades')}
       </span>
     </li>
   )

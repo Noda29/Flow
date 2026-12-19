@@ -6,19 +6,21 @@ import { useAuth } from '@/auth/use-auth'
 import { EmptyState, ErrorState, QueryState, Skeleton } from '@/components/states'
 import { clampPercent } from '@/lib/progress'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** «Оценки»: a student sees own final grade per course, a teacher/curator sees the group list. */
 export function GradesTab() {
   const { role } = useAuth()
   const courses = useMyCourses()
+  const { t } = useI18n()
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Оценки</h1>
+      <h1 className="text-2xl font-bold">{t('grades.title')}</h1>
       <QueryState
         query={courses}
         isEmpty={(data) => data.length === 0}
-        empty={<EmptyState icon={<Award className="size-6" />} title="Оценок пока нет" />}
+        empty={<EmptyState icon={<Award className="size-6" />} title={t('grades.empty')} />}
       >
         {(list) =>
           role === 'STUDENT' ? (
@@ -41,6 +43,7 @@ export function GradesTab() {
 }
 
 function MyGradeRow({ course }: { course: CourseResponse }) {
+  const { t } = useI18n()
   const grade = useMyGrade(course.id ?? 0, { query: { enabled: course.id !== undefined } })
 
   return (
@@ -48,13 +51,13 @@ function MyGradeRow({ course }: { course: CourseResponse }) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{course.subjectName}</p>
         <p className="text-xs text-muted-foreground">
-          {grade.data ? `Оценено работ: ${grade.data.gradedWorks ?? 0}` : course.teacherName}
+          {grade.data ? t('grades.graded', { n: grade.data.gradedWorks ?? 0 }) : course.teacherName}
         </p>
       </div>
       {grade.isPending ? (
         <Skeleton className="h-8 w-28" />
       ) : grade.isError ? (
-        <span className="text-xs text-danger">ошибка</span>
+        <span className="text-xs text-danger">{t('grades.error')}</span>
       ) : (
         <PercentBar value={grade.data?.finalPercent} hasWorks={(grade.data?.gradedWorks ?? 0) > 0} />
       )}
@@ -63,6 +66,7 @@ function MyGradeRow({ course }: { course: CourseResponse }) {
 }
 
 function GroupGrades({ course }: { course: CourseResponse }) {
+  const { t } = useI18n()
   const grades = useGrades(course.id ?? 0, { query: { enabled: course.id !== undefined } })
 
   return (
@@ -75,15 +79,15 @@ function GroupGrades({ course }: { course: CourseResponse }) {
       ) : grades.isError ? (
         <ErrorState onRetry={() => grades.refetch()} className="py-4" />
       ) : (grades.data ?? []).length === 0 ? (
-        <p className="text-sm text-muted-foreground">В группе пока нет студентов</p>
+        <p className="text-sm text-muted-foreground">{t('grades.noStudents')}</p>
       ) : (
         <div className="overflow-x-auto rounded-card bg-surface">
           <table className="w-full text-sm">
             <thead className="text-left text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 font-medium">Студент</th>
-                <th className="px-3 py-2 font-medium">Работ</th>
-                <th className="px-3 py-2 font-medium">Итог</th>
+                <th className="px-3 py-2 font-medium">{t('grades.student')}</th>
+                <th className="px-3 py-2 font-medium">{t('grades.works')}</th>
+                <th className="px-3 py-2 font-medium">{t('grades.final')}</th>
               </tr>
             </thead>
             <tbody>
@@ -105,11 +109,12 @@ function GroupGrades({ course }: { course: CourseResponse }) {
 }
 
 function PercentBar({ value, hasWorks }: { value: number | undefined; hasWorks: boolean }) {
-  if (!hasWorks) return <span className="text-xs text-muted-foreground">нет оценок</span>
+  const { t } = useI18n()
+  if (!hasWorks) return <span className="text-xs text-muted-foreground">{t('grades.noGrades')}</span>
   const p = clampPercent(value)
   const color = p >= 85 ? 'bg-success' : p >= 60 ? 'bg-primary' : 'bg-danger'
   return (
-    <div className="flex items-center gap-2" aria-label={`Итог ${p}%`}>
+    <div className="flex items-center gap-2" aria-label={t('grades.finalAria', { p })}>
       <div className="h-2 w-20 overflow-hidden rounded-full bg-primary-soft">
         <div className={cn('h-full rounded-full', color)} style={{ width: `${p}%` }} />
       </div>

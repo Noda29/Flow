@@ -2,6 +2,7 @@ import { AlertTriangle, Inbox } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 /**
  * The three mandatory screen states from CLAUDE.md: loading (skeleton), empty and error.
@@ -14,8 +15,9 @@ export function Skeleton({ className }: { className?: string }) {
 
 /** A few grey bars in place of a list while data is loading. */
 export function ListSkeleton({ rows = 3, className }: { rows?: number; className?: string }) {
+  const { t } = useI18n()
   return (
-    <div role="status" aria-label="Загрузка" className={cn('flex flex-col gap-3', className)}>
+    <div role="status" aria-label={t('state.loading')} className={cn('flex flex-col gap-3', className)}>
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-16 w-full" />
       ))}
@@ -48,16 +50,17 @@ type ErrorStateProps = {
   className?: string
 }
 
-export function ErrorState({ message = 'Не удалось загрузить данные', onRetry, className }: ErrorStateProps) {
+export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
+  const { t } = useI18n()
   return (
     <div role="alert" className={cn('flex flex-col items-center gap-2 py-8 text-center', className)}>
       <span className="grid size-12 place-items-center rounded-full bg-danger-soft text-danger">
         <AlertTriangle className="size-6" />
       </span>
-      <p className="font-semibold">{message}</p>
+      <p className="font-semibold">{message ?? t('state.loadError')}</p>
       {onRetry && (
         <Button variant="soft" size="sm" onClick={onRetry}>
-          Повторить
+          {t('state.retry')}
         </Button>
       )}
     </div>
@@ -85,8 +88,9 @@ type QueryStateProps<T> = {
  * the same if/else: pending → skeleton, error → retry, empty → placeholder, else content.
  */
 export function QueryState<T>({ query, isEmpty, empty, loading, children }: QueryStateProps<T>) {
+  const { t } = useI18n()
   if (query.isPending) return <>{loading ?? <ListSkeleton />}</>
   if (query.isError || query.data === undefined) return <ErrorState onRetry={() => query.refetch()} />
-  if (isEmpty?.(query.data)) return <>{empty ?? <EmptyState title="Здесь пока пусто" />}</>
+  if (isEmpty?.(query.data)) return <>{empty ?? <EmptyState title={t('state.empty')} />}</>
   return <>{children(query.data)}</>
 }

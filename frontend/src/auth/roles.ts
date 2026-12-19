@@ -1,3 +1,5 @@
+import { tr } from '@/i18n/use-i18n'
+
 /** Roles as the backend sends them (`users.role` discriminator). */
 export const ROLES = ['STUDENT', 'TEACHER', 'CURATOR', 'ADMIN'] as const
 export type Role = (typeof ROLES)[number]
@@ -6,12 +8,13 @@ export function toRole(value: string | undefined): Role | undefined {
   return ROLES.find((r) => r === value)
 }
 
-export const ROLE_LABELS: Record<Role, string> = {
-  STUDENT: 'Студент',
-  TEACHER: 'Преподаватель',
-  CURATOR: 'Куратор',
-  ADMIN: 'Администратор',
-}
+/** Role names in the current language (read when used, so they follow the language switcher). */
+export const ROLE_LABELS = Object.defineProperties({} as Record<Role, string>, {
+  STUDENT: { get: () => tr('role.STUDENT'), enumerable: true },
+  TEACHER: { get: () => tr('role.TEACHER'), enumerable: true },
+  CURATOR: { get: () => tr('role.CURATOR'), enumerable: true },
+  ADMIN: { get: () => tr('role.ADMIN'), enumerable: true },
+})
 
 /** Who sees which part of the app. The backend still checks access; this only hides useless UI. */
 export const ACCESS = {

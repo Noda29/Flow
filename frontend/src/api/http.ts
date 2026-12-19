@@ -1,5 +1,6 @@
 import axios, { type AxiosRequestConfig } from 'axios'
 import { tokenStore } from '@/auth/token-store'
+import { tr } from '@/i18n/use-i18n'
 
 /**
  * The single HTTP entry point of the SPA. Every generated hook (orval) calls `http`,
@@ -30,7 +31,7 @@ export type ErrorType<E> = import('axios').AxiosError<E>
 export type BodyType<B> = B
 
 /** Text of an RFC 7807 ProblemDetail returned by the backend, for showing in forms. */
-export function problemMessage(error: unknown, fallback = 'Что-то пошло не так'): string {
+export function problemMessage(error: unknown, fallback = tr('state.genericError')): string {
   if (axios.isAxiosError(error)) {
     const body = error.response?.data as { detail?: string; title?: string } | undefined
     return body?.detail ?? body?.title ?? fallback

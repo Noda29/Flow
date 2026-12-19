@@ -9,22 +9,24 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDayMonth, formatMoney } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 const PAGE = { page: 0, size: 20 }
 
 /** «Оплата»: balance, a simulated payment (one backend transaction) and the charge/payment journal. */
 export function PaymentTab() {
   const query = useMyPayments(PAGE)
+  const { t } = useI18n()
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Оплата</h1>
+      <h1 className="text-2xl font-bold">{t('payment.title')}</h1>
       <QueryState query={query}>
         {({ balance, entries }) => (
           <>
             <BalanceCards balance={balance} />
             {(balance?.debt ?? 0) > 0 && <PayForm balance={balance!} />}
-            <h2 className="mt-2 font-semibold">Журнал</h2>
+            <h2 className="mt-2 font-semibold">{t('payment.journal')}</h2>
             {entries?.items?.length ? (
               <ul className="flex flex-col gap-2">
                 {entries.items.map((e) => (
@@ -32,12 +34,12 @@ export function PaymentTab() {
                 ))}
               </ul>
             ) : (
-              <EmptyState icon={<Receipt className="size-6" />} title="Начислений пока нет" />
+              <EmptyState icon={<Receipt className="size-6" />} title={t('payment.empty')} />
             )}
           </>
         )}
       </QueryState>
-      <p className="text-xs text-muted-foreground">Оплата учебная: деньги не списываются, запись только появляется в журнале.</p>
+      <p className="text-xs text-muted-foreground">{t('payment.note')}</p>
     </section>
   )
 }
@@ -45,11 +47,12 @@ export function PaymentTab() {
 function BalanceCards({ balance }: { balance: BalanceResponse | undefined }) {
   const currency = balance?.currency
   const debt = balance?.debt ?? 0
+  const { t } = useI18n()
   const cards = [
-    { label: 'Начислено', value: balance?.totalCharged, className: 'bg-surface-muted' },
-    { label: 'Оплачено', value: balance?.totalPaid, className: 'bg-success-soft text-success' },
+    { label: t('payment.charged'), value: balance?.totalCharged, className: 'bg-surface-muted' },
+    { label: t('payment.paid'), value: balance?.totalPaid, className: 'bg-success-soft text-success' },
     {
-      label: debt > 0 ? 'К оплате' : 'Долга нет',
+      label: debt > 0 ? t('payment.due') : t('payment.noDebt'),
       value: debt,
       className: debt > 0 ? 'bg-danger-soft text-danger' : 'bg-success-soft text-success',
     },
@@ -69,6 +72,7 @@ function BalanceCards({ balance }: { balance: BalanceResponse | undefined }) {
 function PayForm({ balance }: { balance: BalanceResponse }) {
   const queryClient = useQueryClient()
   const debt = balance.debt ?? 0
+  const { t } = useI18n()
   const [amount, setAmount] = useState(String(debt))
   const pay = usePay({
     mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getMyPaymentsQueryKey(PAGE) }) },
@@ -82,10 +86,10 @@ function PayForm({ balance }: { balance: BalanceResponse }) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Оплатить" className="flex flex-col gap-2 rounded-card bg-surface-muted p-4">
+    <form onSubmit={submit} aria-label={t('payment.pay')} className="flex flex-col gap-2 rounded-card bg-surface-muted p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input
-          aria-label="Сумма"
+          aria-label={t('payment.amount')}
           inputMode="decimal"
           icon={<Wallet className="size-5" />}
           value={amount}
@@ -93,14 +97,14 @@ function PayForm({ balance }: { balance: BalanceResponse }) {
           className="sm:max-w-60"
         />
         <Button type="submit" disabled={invalid || pay.isPending}>
-          Оплатить
+          {t('payment.pay')}
         </Button>
-        <span className="text-sm text-muted-foreground">Можно частично, не больше {formatMoney(debt, balance.currency)}</span>
+        <span className="text-sm text-muted-foreground">{t('payment.partial', { max: formatMoney(debt, balance.currency) })}</span>
       </div>
-      {pay.isSuccess && <p className="text-sm text-success">Оплата прошла</p>}
+      {pay.isSuccess && <p className="text-sm text-success">{t('payment.success')}</p>}
       {pay.isError && (
         <p role="alert" className="text-sm text-danger">
-          {problemMessage(pay.error, 'Оплата не прошла')}
+          {problemMessage(pay.error, t('payment.failed'))}
         </p>
       )}
     </form>
@@ -109,6 +113,7 @@ function PayForm({ balance }: { balance: BalanceResponse }) {
 
 function EntryRow({ entry }: { entry: PaymentEntryResponse }) {
   const isPayment = entry.kind === 'PAYMENT'
+  const { t } = useI18n()
   const Icon = isPayment ? ArrowDownLeft : ArrowUpRight
   return (
     <li className="flex items-center gap-3 rounded-card bg-surface p-3 shadow-sm">
@@ -121,7 +126,7 @@ function EntryRow({ entry }: { entry: PaymentEntryResponse }) {
         <Icon className="size-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-medium break-words">{entry.description || (isPayment ? 'Оплата' : 'Начисление')}</p>
+        <p className="font-medium break-words">{entry.description || (isPayment ? t('payment.payment') : t('payment.charge'))}</p>
         <p className="text-xs text-muted-foreground">{formatDayMonth(entry.createdAt)}</p>
       </div>
       <span className={cn('font-semibold whitespace-nowrap', isPayment && 'text-success')}>

@@ -33,6 +33,7 @@ import {
   type Tone,
 } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { tr, useI18n } from '@/i18n/use-i18n'
 
 type Status = AttendanceMarkRequestStatus
 const STATUSES = Object.values(AttendanceMarkRequestStatus)
@@ -51,9 +52,10 @@ const BAR: Record<Tone, string> = {
  */
 export function AttendanceTab() {
   const { role } = useAuth()
+  const { t } = useI18n()
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Посещаемость</h1>
+      <h1 className="text-2xl font-bold">{t('attendance.title')}</h1>
       {role === 'STUDENT' ? <MyAttendance /> : <GroupAttendance />}
     </section>
   )
@@ -63,6 +65,7 @@ export function AttendanceTab() {
 
 function MyAttendance() {
   const query = useMyAttendance()
+  const { t } = useI18n()
   const [courseId, setCourseId] = useState<number>()
   const [status, setStatus] = useState<string>('')
 
@@ -70,7 +73,7 @@ function MyAttendance() {
     <QueryState
       query={query}
       isEmpty={(data) => (data.courses ?? []).length === 0}
-      empty={<EmptyState icon={<CalendarCheck className="size-6" />} title="Курсов пока нет" />}
+      empty={<EmptyState icon={<CalendarCheck className="size-6" />} title={t('attendance.noCourses')} />}
     >
       {(my) => {
         const courses = my.courses ?? []
@@ -79,8 +82,8 @@ function MyAttendance() {
         )
         return (
           <>
-            <SummaryCard title="Общая посещаемость" summary={my.overall} />
-            <ul className="grid gap-3 sm:grid-cols-2" aria-label="Посещаемость по курсам">
+            <SummaryCard title={t('attendance.overall')} summary={my.overall} />
+            <ul className="grid gap-3 sm:grid-cols-2" aria-label={t('attendance.byCourse')}>
               {courses.map((c) => (
                 <CourseCard
                   key={c.courseId}
@@ -92,14 +95,14 @@ function MyAttendance() {
             </ul>
 
             <div className="flex flex-wrap items-center gap-3">
-              <h2 className="mr-auto text-lg font-semibold">История занятий</h2>
+              <h2 className="mr-auto text-lg font-semibold">{t('attendance.history')}</h2>
               <select
-                aria-label="Курс"
+                aria-label={t('attendance.course')}
                 className="rounded-control bg-surface-muted px-3 py-2 text-sm"
                 value={courseId ?? ''}
                 onChange={(e) => setCourseId(e.target.value === '' ? undefined : Number(e.target.value))}
               >
-                <option value="">Все курсы</option>
+                <option value="">{t('attendance.allCourses')}</option>
                 {courses.map((c) => (
                   <option key={c.courseId} value={c.courseId}>
                     {c.subjectName}
@@ -107,12 +110,12 @@ function MyAttendance() {
                 ))}
               </select>
               <select
-                aria-label="Статус"
+                aria-label={t('attendance.status')}
                 className="rounded-control bg-surface-muted px-3 py-2 text-sm"
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
-                <option value="">Все статусы</option>
+                <option value="">{t('attendance.allStatuses')}</option>
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {ATTENDANCE_STATUS[s].label}
@@ -123,10 +126,10 @@ function MyAttendance() {
             {history.length === 0 ? (
               <EmptyState
                 icon={<CalendarCheck className="size-6" />}
-                title={(my.history ?? []).length === 0 ? 'Отметок пока нет' : 'Нет занятий с такими отметками'}
+                title={(my.history ?? []).length === 0 ? t('attendance.noMarks') : t('attendance.noMatches')}
               />
             ) : (
-              <ul className="flex flex-col gap-2" aria-label="История занятий">
+              <ul className="flex flex-col gap-2" aria-label={t('attendance.history')}>
                 {history.map((h) => (
                   <HistoryRow key={h.lessonId} entry={h} />
                 ))}
@@ -141,6 +144,7 @@ function MyAttendance() {
 
 function SummaryCard({ title, summary }: { title: string; summary?: AttendanceSummaryResponse }) {
   const tone = attendanceTone(summary?.percent)
+  useI18n()
   return (
     <div className="flex items-center gap-4 rounded-card bg-surface p-4 shadow-sm">
       <div className="min-w-0 flex-1">
@@ -164,6 +168,7 @@ function CourseCard({
   onSelect: () => void
 }) {
   const summary = course.summary
+  useI18n()
   const tone = attendanceTone(summary?.percent)
   return (
     <li>
@@ -199,6 +204,7 @@ function PercentBar({ percent }: { percent?: number | null }) {
 }
 
 function HistoryRow({ entry }: { entry: AttendanceHistoryEntryResponse }) {
+  useI18n()
   const style = entry.status ? ATTENDANCE_STATUS[entry.status] : undefined
   return (
     <li className="flex items-center gap-3 rounded-card bg-surface p-3 shadow-sm">
@@ -215,8 +221,13 @@ function HistoryRow({ entry }: { entry: AttendanceHistoryEntryResponse }) {
 }
 
 function countsLine(summary?: AttendanceSummaryResponse): string {
-  if (!summary?.total) return 'Отметок пока нет'
-  return `Занятий: ${summary.total} · опозданий: ${summary.late ?? 0} · уважительных: ${summary.excused ?? 0} · пропусков: ${summary.absent ?? 0}`
+  if (!summary?.total) return tr('attendance.noMarks')
+  return tr('attendance.counts', {
+    total: summary.total,
+    late: summary.late ?? 0,
+    excused: summary.excused ?? 0,
+    absent: summary.absent ?? 0,
+  })
 }
 
 // --- teacher and curator -------------------------------------------------------------------------------------------
@@ -224,20 +235,21 @@ function countsLine(summary?: AttendanceSummaryResponse): string {
 function GroupAttendance() {
   const courses = useMyCourses()
   const { user } = useAuth()
+  const { t } = useI18n()
   const [selectedId, setSelectedId] = useState<number>()
 
   return (
     <QueryState
       query={courses}
       isEmpty={(data) => data.length === 0}
-      empty={<EmptyState icon={<CalendarCheck className="size-6" />} title="Курсов пока нет" />}
+      empty={<EmptyState icon={<CalendarCheck className="size-6" />} title={t('attendance.noCourses')} />}
     >
       {(list) => {
         const course = list.find((c) => c.id === selectedId) ?? list[0]
         const showGroup = new Set(list.map((c) => c.groupCode)).size > 1
         return (
           <>
-            <div role="tablist" aria-label="Курс" className="flex gap-2 overflow-x-auto pb-1">
+            <div role="tablist" aria-label={t('attendance.course')} className="flex gap-2 overflow-x-auto pb-1">
               {list.map((c) => (
                 <button
                   key={c.id}
@@ -267,6 +279,7 @@ function GroupAttendance() {
 function CourseAttendance({ course, canMark }: { course: CourseResponse; canMark: boolean }) {
   const courseId = course.id!
   const query = useCourseAttendance(courseId)
+  const { t } = useI18n()
   const [lessonId, setLessonId] = useState<number>()
 
   return (
@@ -276,8 +289,8 @@ function CourseAttendance({ course, canMark }: { course: CourseResponse; canMark
       empty={
         <EmptyState
           icon={<CalendarCheck className="size-6" />}
-          title="Занятий ещё не было"
-          description="Посещаемость отмечается после начала занятия."
+          title={t('attendance.noLessons')}
+          description={t('attendance.noLessonsHint')}
         />
       }
     >
@@ -287,7 +300,7 @@ function CourseAttendance({ course, canMark }: { course: CourseResponse; canMark
         return (
           <div className="flex flex-col gap-4">
             <label className="flex flex-col gap-1 text-sm font-medium">
-              Занятие
+              {t('attendance.lesson')}
               <select
                 className="rounded-control bg-surface-muted px-3 py-2"
                 value={lesson.lessonId}
@@ -296,7 +309,7 @@ function CourseAttendance({ course, canMark }: { course: CourseResponse; canMark
                 {lessons.map((l) => (
                   <option key={l.lessonId} value={l.lessonId}>
                     {formatDayMonth(l.startsAt)}, {formatTime(l.startsAt)} · {LESSON_TYPE_LABELS[l.type ?? ''] ?? l.type}
-                    {l.topic ? ` · ${l.topic}` : ''} (отмечено: {l.markedCount ?? 0})
+                    {l.topic ? ` · ${l.topic}` : ''} {t('attendance.marked', { n: l.markedCount ?? 0 })}
                   </option>
                 ))}
               </select>
@@ -313,6 +326,7 @@ function CourseAttendance({ course, canMark }: { course: CourseResponse; canMark
 function LessonSheet({ lessonId, courseId, canMark }: { lessonId: number; courseId: number; canMark: boolean }) {
   const queryClient = useQueryClient()
   const sheet = useLessonAttendance(lessonId)
+  const { t } = useI18n()
   const [draft, setDraft] = useState<Record<number, Status>>({})
   const save = useMarkLessonAttendance({
     mutation: {
@@ -331,14 +345,14 @@ function LessonSheet({ lessonId, courseId, canMark }: { lessonId: number; course
     <QueryState
       query={sheet}
       isEmpty={(data) => (data.students ?? []).length === 0}
-      empty={<EmptyState title="В группе пока нет студентов" />}
+      empty={<EmptyState title={t('attendance.noStudents')} />}
     >
       {(data) => {
         const students = data.students ?? []
         const statusOf = (id: number, saved?: Status) => draft[id] ?? saved
         return (
           <div className="flex flex-col gap-3 rounded-card bg-surface-muted p-3">
-            <ul className="flex flex-col gap-2" aria-label="Студенты занятия">
+            <ul className="flex flex-col gap-2" aria-label={t('attendance.lessonStudents')}>
               {students.map((s) => {
                 const current = statusOf(s.studentId!, s.status)
                 return (
@@ -369,7 +383,7 @@ function LessonSheet({ lessonId, courseId, canMark }: { lessonId: number; course
                     ) : current ? (
                       <Badge tone={ATTENDANCE_STATUS[current].tone}>{ATTENDANCE_STATUS[current].label}</Badge>
                     ) : (
-                      <Badge tone="gray">Не отмечен</Badge>
+                      <Badge tone="gray">{t('attendance.notMarked')}</Badge>
                     )}
                   </li>
                 )
@@ -379,12 +393,12 @@ function LessonSheet({ lessonId, courseId, canMark }: { lessonId: number; course
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {save.isError && (
                   <p role="alert" className="mr-auto text-sm text-danger">
-                    {problemMessage(save.error, 'Не удалось сохранить посещаемость')}
+                    {problemMessage(save.error, t('attendance.saveError'))}
                   </p>
                 )}
                 {save.isSuccess && !dirty && (
                   <p role="status" className="mr-auto text-sm text-success">
-                    Посещаемость сохранена
+                    {t('attendance.saved')}
                   </p>
                 )}
                 <Button
@@ -398,7 +412,7 @@ function LessonSheet({ lessonId, courseId, canMark }: { lessonId: number; course
                     })
                   }
                 >
-                  <CheckCheck className="size-4" /> Все присутствуют
+                  <CheckCheck className="size-4" /> {t('attendance.allPresent')}
                 </Button>
                 <Button
                   disabled={!dirty || save.isPending}
@@ -416,7 +430,7 @@ function LessonSheet({ lessonId, courseId, canMark }: { lessonId: number; course
                     })
                   }
                 >
-                  <Check className="size-4" /> Сохранить
+                  <Check className="size-4" /> {t('action.save')}
                 </Button>
               </div>
             )}
@@ -428,18 +442,19 @@ function LessonSheet({ lessonId, courseId, canMark }: { lessonId: number; course
 }
 
 function StudentSummaries({ students }: { students: StudentAttendanceResponse[] }) {
+  const { t } = useI18n()
   if (students.length === 0) return null
   return (
     <div className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">Итоги по студентам</h2>
+      <h2 className="text-lg font-semibold">{t('attendance.summaries')}</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[20rem] text-sm">
           <thead className="text-left text-xs text-muted-foreground">
             <tr>
-              <th className="py-2 font-medium">Студент</th>
-              <th className="py-2 text-right font-medium">Пропуски</th>
-              <th className="py-2 text-right font-medium">Опоздания</th>
-              <th className="py-2 text-right font-medium">Процент</th>
+              <th className="py-2 font-medium">{t('attendance.student')}</th>
+              <th className="py-2 text-right font-medium">{t('attendance.absences')}</th>
+              <th className="py-2 text-right font-medium">{t('attendance.lates')}</th>
+              <th className="py-2 text-right font-medium">{t('attendance.percent')}</th>
             </tr>
           </thead>
           <tbody>

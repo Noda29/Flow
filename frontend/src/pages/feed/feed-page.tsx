@@ -25,26 +25,29 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { formatDayMonth, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
+import type { MessageKey } from '@/i18n/messages'
 
-const SCOPES: { id: FeedScope; label: string }[] = [
-  { id: 'ALL', label: 'Все' },
-  { id: 'FOLLOWING', label: 'Подписки' },
+const SCOPES: { id: FeedScope; label: MessageKey }[] = [
+  { id: 'ALL', label: 'feed.all' },
+  { id: 'FOLLOWING', label: 'feed.following' },
 ]
 
 /** docs/design/feed.jpg — «Лента»: text posts only (no media, polls or reposts in the Lite scope). */
 export function FeedPage() {
   const [scope, setScope] = useState<FeedScope>('ALL')
+  const { t } = useI18n()
   const query = useFeed({ scope, page: 0, size: 30 })
 
   return (
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] [&>*]:min-w-0">
       <div className="flex flex-col gap-4">
         <Card className="flex flex-col gap-3">
-          <h1 className="text-2xl font-bold">Лента</h1>
-          <div role="group" aria-label="Что показывать" className="flex gap-2">
+          <h1 className="text-2xl font-bold">{t('feed.title')}</h1>
+          <div role="group" aria-label={t('feed.scope')} className="flex gap-2">
             {SCOPES.map((s) => (
               <Button key={s.id} size="sm" variant={s.id === scope ? 'primary' : 'outline'} aria-pressed={s.id === scope} onClick={() => setScope(s.id)}>
-                {s.label}
+                {t(s.label)}
               </Button>
             ))}
           </div>
@@ -58,8 +61,8 @@ export function FeedPage() {
           empty={
             <Card>
               <EmptyState
-                title={scope === 'FOLLOWING' ? 'В подписках пока тихо' : 'Постов пока нет'}
-                description={scope === 'FOLLOWING' ? 'Подпишитесь на авторов справа или откройте «Все».' : 'Опубликуйте первый пост.'}
+                title={scope === 'FOLLOWING' ? t('feed.followingEmpty') : t('feed.empty')}
+                description={scope === 'FOLLOWING' ? t('feed.followingEmptyHint') : t('feed.emptyHint')}
               />
             </Card>
           }
@@ -82,6 +85,7 @@ export function FeedPage() {
 function PostComposer() {
   const queryClient = useQueryClient()
   const [body, setBody] = useState('')
+  const { t } = useI18n()
   const publish = usePublish({
     mutation: {
       onSuccess: async () => {
@@ -98,24 +102,24 @@ function PostComposer() {
 
   return (
     <Card>
-      <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Новый пост">
+      <form onSubmit={submit} className="flex flex-col gap-3" aria-label={t('feed.newPost')}>
         <textarea
-          aria-label="Текст поста"
+          aria-label={t('feed.postText')}
           className={CONTROL_CLASS}
           rows={3}
           maxLength={2000}
-          placeholder="Поделитесь новостью, проектом или идеей…"
+          placeholder={t('feed.postHint')}
           value={body}
           onChange={(e) => setBody(e.target.value)}
         />
         {publish.isError && (
           <p role="alert" className="text-sm text-danger">
-            Не удалось опубликовать пост
+            {t('feed.publishError')}
           </p>
         )}
         <div className="flex justify-end">
           <Button type="submit" disabled={publish.isPending || !body.trim()}>
-            Опубликовать
+            {t('feed.publish')}
           </Button>
         </div>
       </form>
@@ -125,6 +129,7 @@ function PostComposer() {
 
 function PostCard({ post }: { post: FeedPostResponse }) {
   const { user } = useAuth()
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: getFeedQueryKey() })
   const like = useLike({ mutation: { onSuccess: refresh } })
@@ -144,7 +149,7 @@ function PostCard({ post }: { post: FeedPostResponse }) {
             <p className="text-xs text-muted-foreground">{created}</p>
           </div>
           {post.authorId === user?.id && (
-            <Button variant="ghost" size="icon" aria-label="Удалить пост" disabled={remove.isPending} onClick={() => remove.mutate({ postId: post.id! })}>
+            <Button variant="ghost" size="icon" aria-label={t('feed.deletePost')} disabled={remove.isPending} onClick={() => remove.mutate({ postId: post.id! })}>
               <Trash2 className="size-4" />
             </Button>
           )}
@@ -155,7 +160,7 @@ function PostCard({ post }: { post: FeedPostResponse }) {
             variant="ghost"
             size="sm"
             aria-pressed={post.likedByMe}
-            aria-label={post.likedByMe ? 'Убрать лайк' : 'Поставить лайк'}
+            aria-label={post.likedByMe ? t('feed.unlike') : t('feed.like')}
             disabled={busy}
             onClick={() => (post.likedByMe ? unlike : like).mutate({ postId: post.id! })}
           >
@@ -166,7 +171,7 @@ function PostCard({ post }: { post: FeedPostResponse }) {
             variant="ghost"
             size="sm"
             aria-expanded={commentsOpen}
-            aria-label={`Комментарии: ${post.comments ?? 0}`}
+            aria-label={t('feed.commentsCount', { n: post.comments ?? 0 })}
             onClick={() => setCommentsOpen((v) => !v)}
           >
             <MessageCircle className="size-4" aria-hidden />
@@ -184,6 +189,7 @@ const COMMENTS_PARAMS = { page: 0, size: 50 }
 /** Flat comments under a post: loaded only when the panel is opened. Author of the comment or of the post may delete. */
 function Comments({ postId, postAuthorId }: { postId: number; postAuthorId?: number }) {
   const { user } = useAuth()
+  const { t } = useI18n()
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const query = useListComments(postId, COMMENTS_PARAMS)
@@ -207,11 +213,11 @@ function Comments({ postId, postAuthorId }: { postId: number; postAuthorId?: num
   }
 
   return (
-    <section aria-label="Комментарии" className="flex flex-col gap-3 border-t border-border pt-3">
+    <section aria-label={t('feed.comments')} className="flex flex-col gap-3 border-t border-border pt-3">
       <QueryState
         query={query}
         isEmpty={(page) => (page.items ?? []).length === 0}
-        empty={<EmptyState title="Комментариев пока нет" className="py-3" />}
+        empty={<EmptyState title={t('feed.noComments')} className="py-3" />}
       >
         {(page) => (
           <ul className="flex flex-col gap-2">
@@ -222,7 +228,7 @@ function Comments({ postId, postAuthorId }: { postId: number; postAuthorId?: num
                   <span className="font-semibold">{c.authorName}</span> {c.body}
                 </p>
                 {(c.authorId === user?.id || postAuthorId === user?.id) && (
-                  <Button variant="ghost" size="icon" className="size-7" aria-label="Удалить комментарий" disabled={remove.isPending} onClick={() => remove.mutate({ commentId: c.id! })}>
+                  <Button variant="ghost" size="icon" className="size-7" aria-label={t('feed.deleteComment')} disabled={remove.isPending} onClick={() => remove.mutate({ commentId: c.id! })}>
                     <Trash2 className="size-3.5" />
                   </Button>
                 )}
@@ -231,22 +237,22 @@ function Comments({ postId, postAuthorId }: { postId: number; postAuthorId?: num
           </ul>
         )}
       </QueryState>
-      <form onSubmit={submit} className="flex gap-2" aria-label="Новый комментарий">
+      <form onSubmit={submit} className="flex gap-2" aria-label={t('feed.newComment')}>
         <input
-          aria-label="Комментарий"
+          aria-label={t('feed.comment')}
           className={`${CONTROL_CLASS} h-9 min-w-0 flex-1 py-0`}
           maxLength={1000}
-          placeholder="Написать комментарий"
+          placeholder={t('feed.commentHint')}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
         <Button type="submit" size="sm" disabled={add.isPending || !text.trim()}>
-          Отправить
+          {t('action.send')}
         </Button>
       </form>
       {(add.isError || remove.isError) && (
         <p role="alert" className="text-xs text-danger">
-          Не удалось выполнить действие
+          {t('feed.actionError')}
         </p>
       )}
     </section>
@@ -255,14 +261,15 @@ function Comments({ postId, postAuthorId }: { postId: number; postAuthorId?: num
 
 function Recommendations() {
   const query = useRecommendations({ mode: 'SAME_GROUP', limit: 5 })
+  const { t } = useI18n()
   return (
     <aside>
       <Card>
-        <CardHeader title="Рекомендуемые авторы" />
+        <CardHeader title={t('feed.recommended')} />
         <QueryState
           query={query}
           isEmpty={(authors) => authors.length === 0}
-          empty={<EmptyState title="Пока нет рекомендаций" />}
+          empty={<EmptyState title={t('feed.noRecommended')} />}
         >
           {(authors) => (
             <ul className="flex flex-col gap-3">
@@ -279,6 +286,7 @@ function Recommendations() {
 
 function AuthorRow({ author }: { author: AuthorResponse }) {
   const queryClient = useQueryClient()
+  const { t } = useI18n()
   const follow = useFollow({
     mutation: {
       onSuccess: async () => {
@@ -293,7 +301,7 @@ function AuthorRow({ author }: { author: AuthorResponse }) {
       <Avatar name={author.fullName ?? '?'} />
       <span className="min-w-0 flex-1 text-sm font-medium break-words">{author.fullName}</span>
       <Button size="sm" variant="soft" disabled={follow.isPending} onClick={() => follow.mutate({ authorId: author.id! })}>
-        Подписаться
+        {t('feed.follow')}
       </Button>
     </li>
   )

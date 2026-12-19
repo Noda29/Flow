@@ -15,8 +15,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { FormError, TextField } from './admin-ui'
 import { ALL, confirmDelete, useInvalidate } from './admin-utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 export function GroupsSection() {
+  const { t } = useI18n()
   const query = useAdminGroups(ALL)
   const invalidate = useInvalidate()
   const refresh = () => invalidate(getAdminGroupsQueryKey())
@@ -25,11 +27,11 @@ export function GroupsSection() {
     <div className="flex flex-col gap-5">
       <CreateGroupForm onDone={refresh} />
       <Card>
-        <CardHeader title="Группы" />
+        <CardHeader title={t('admin.groups.title')} />
         <QueryState
           query={query}
           isEmpty={(d) => !d.items?.length}
-          empty={<EmptyState title="Групп пока нет" description="Создайте первую группу выше" />}
+          empty={<EmptyState title={t('admin.groups.empty')} description={t('admin.groups.emptyHint')} />}
         >
           {(d) => (
             <ul className="flex flex-col divide-y divide-border">
@@ -43,11 +45,12 @@ export function GroupsSection() {
 }
 
 function CreateGroupForm({ onDone }: { onDone: () => void }) {
+  const { t } = useI18n()
   const [code, setCode] = useState('')
   const create = useCreateGroup()
   return (
     <Card>
-      <CardHeader title="Новая группа" />
+      <CardHeader title={t('admin.groups.new')} />
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
@@ -63,10 +66,10 @@ function CreateGroupForm({ onDone }: { onDone: () => void }) {
           )
         }}
       >
-        <TextField label="Код группы" placeholder="D-23-2" value={code} onValueChange={setCode} required />
+        <TextField label={t('admin.groups.code')} placeholder="D-23-2" value={code} onValueChange={setCode} required />
         <FormError error={create.error} />
         <Button type="submit" disabled={create.isPending || !code.trim()} className="self-start">
-          Создать группу
+          {t('admin.groups.create')}
         </Button>
       </form>
     </Card>
@@ -74,6 +77,7 @@ function CreateGroupForm({ onDone }: { onDone: () => void }) {
 }
 
 function GroupRow({ group, onChanged }: { group: GroupResponse; onChanged: () => void }) {
+  const { t } = useI18n()
   const groupId = group.id!
   const [editing, setEditing] = useState(false)
   const [code, setCode] = useState(group.code ?? '')
@@ -103,25 +107,25 @@ function GroupRow({ group, onChanged }: { group: GroupResponse; onChanged: () =>
               )
             }}
           >
-            <TextField label="Код группы" value={code} onValueChange={setCode} className="flex-1" required />
+            <TextField label={t('admin.groups.code')} value={code} onValueChange={setCode} className="flex-1" required />
             <Button type="submit" size="sm" disabled={rename.isPending}>
-              Сохранить
+              {t('action.save')}
             </Button>
           </form>
         ) : (
           <>
             <span className="flex-1 font-semibold">{group.code}</span>
             <span className="text-sm text-muted-foreground">
-              {group.curatorId ? `Куратор: #${group.curatorId}` : 'Куратор не назначен'}
+              {group.curatorId ? t('admin.groups.curator', { id: group.curatorId }) : t('admin.groups.noCurator')}
             </span>
-            <Button variant="ghost" size="icon" aria-label={`Переименовать ${group.code}`} onClick={() => setEditing(true)}>
+            <Button variant="ghost" size="icon" aria-label={t('admin.groups.rename', { name: group.code ?? '' })} onClick={() => setEditing(true)}>
               <Pencil className="size-4" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              aria-label={`Удалить ${group.code}`}
-              onClick={() => confirmDelete(`группу ${group.code}`) && remove.mutate({ groupId }, { onSuccess: onChanged })}
+              aria-label={t('admin.groups.delete', { name: group.code ?? '' })}
+              onClick={() => confirmDelete(t('admin.groups.what', { name: group.code ?? '' })) && remove.mutate({ groupId }, { onSuccess: onChanged })}
             >
               <Trash2 className="size-4" />
             </Button>
@@ -144,7 +148,7 @@ function GroupRow({ group, onChanged }: { group: GroupResponse; onChanged: () =>
         }}
       >
         <TextField
-          label={`ID куратора для ${group.code}`}
+          label={t('admin.groups.curatorId', { name: group.code ?? '' })}
           type="number"
           min={1}
           value={curatorId}
@@ -152,7 +156,7 @@ function GroupRow({ group, onChanged }: { group: GroupResponse; onChanged: () =>
           className="w-48"
         />
         <Button type="submit" variant="soft" size="sm" disabled={!curatorId || assign.isPending} className="mb-2">
-          <UserPlus className="size-4" /> Назначить
+          <UserPlus className="size-4" /> {t('admin.groups.assign')}
         </Button>
         {group.curatorId && (
           <Button
@@ -162,7 +166,7 @@ function GroupRow({ group, onChanged }: { group: GroupResponse; onChanged: () =>
             disabled={unassign.isPending}
             onClick={() => unassign.mutate({ groupId }, { onSuccess: onChanged })}
           >
-            <UserMinus className="size-4" /> Снять куратора
+            <UserMinus className="size-4" /> {t('admin.groups.unassign')}
           </Button>
         )}
       </form>

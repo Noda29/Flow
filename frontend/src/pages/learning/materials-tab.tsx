@@ -17,19 +17,21 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatDayMonth } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** «Материалы»: pick a course, see its files and links; the course teacher can add and remove them. */
 export function MaterialsTab() {
   const courses = useMyCourses()
   const [selectedId, setSelectedId] = useState<number>()
+  const { t } = useI18n()
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Материалы</h1>
+      <h1 className="text-2xl font-bold">{t('materials.title')}</h1>
       <QueryState
         query={courses}
         isEmpty={(data) => data.length === 0}
-        empty={<EmptyState icon={<FolderOpen className="size-6" />} title="Курсов пока нет" />}
+        empty={<EmptyState icon={<FolderOpen className="size-6" />} title={t('materials.noCourses')} />}
       >
         {(list) => {
           const course = list.find((c) => c.id === selectedId) ?? list[0]
@@ -37,7 +39,7 @@ export function MaterialsTab() {
           const showGroup = new Set(list.map((c) => c.groupCode)).size > 1
           return (
             <>
-              <div role="tablist" aria-label="Курс" className="flex gap-2 overflow-x-auto pb-1">
+              <div role="tablist" aria-label={t('materials.course')} className="flex gap-2 overflow-x-auto pb-1">
                 {list.map((c) => (
                   <button
                     key={c.id}
@@ -68,6 +70,7 @@ function CourseMaterials({ course }: { course: CourseResponse }) {
   const courseId = course.id!
   const { user } = useAuth()
   const isTeacher = user?.id !== undefined && user.id === course.teacherId
+  const { t } = useI18n()
   const materials = useCourseMaterials(courseId)
 
   return (
@@ -79,8 +82,8 @@ function CourseMaterials({ course }: { course: CourseResponse }) {
         empty={
           <EmptyState
             icon={<FolderOpen className="size-6" />}
-            title="Материалов пока нет"
-            description={isTeacher ? 'Добавьте первую ссылку или файл для группы.' : 'Преподаватель ещё ничего не добавил.'}
+            title={t('materials.empty')}
+            description={isTeacher ? t('materials.emptyTeacher') : t('materials.emptyStudent')}
           />
         }
       >
@@ -102,6 +105,7 @@ function MaterialRow({ courseId, material, canDelete }: { courseId: number; mate
     mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: getCourseMaterialsQueryKey(courseId) }) },
   })
   const isFile = material.kind === 'FILE'
+  const { t } = useI18n()
   const Icon = isFile ? FileText : Link2
 
   return (
@@ -123,15 +127,15 @@ function MaterialRow({ courseId, material, canDelete }: { courseId: number; mate
           {[material.author, formatDayMonth(material.createdAt)].filter(Boolean).join(' · ')}
         </p>
       </div>
-      <Badge tone={isFile ? 'orange' : 'violet'}>{isFile ? 'Файл' : 'Ссылка'}</Badge>
+      <Badge tone={isFile ? 'orange' : 'violet'}>{isFile ? t('materials.file') : t('materials.link')}</Badge>
       {canDelete && (
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Удалить «${material.title}»`}
+          aria-label={t('materials.deleteAria', { title: material.title ?? '' })}
           disabled={remove.isPending}
           onClick={() => {
-            if (window.confirm(`Удалить «${material.title}»? Студенты больше не увидят этот материал.`)) {
+            if (window.confirm(t('materials.deleteConfirm', { title: material.title ?? '' }))) {
               remove.mutate({ courseId, materialId: material.id! })
             }
           }}
@@ -146,6 +150,7 @@ function MaterialRow({ courseId, material, canDelete }: { courseId: number; mate
 function AddMaterialForm({ courseId }: { courseId: number }) {
   const queryClient = useQueryClient()
   const [title, setTitle] = useState('')
+  const { t } = useI18n()
   const [url, setUrl] = useState('')
   const [kind, setKind] = useState<CreateMaterialRequestKind>(CreateMaterialRequestKind.LINK)
   const create = useCreateCourseMaterial({
@@ -164,17 +169,17 @@ function AddMaterialForm({ courseId }: { courseId: number }) {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label="Новый материал">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-card bg-surface-muted p-4" aria-label={t('materials.new')}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Input aria-label="Название" placeholder="Название" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
-        <Input aria-label="Ссылка" placeholder="https://…" type="url" required maxLength={2000} value={url} onChange={(e) => setUrl(e.target.value)} />
+        <Input aria-label={t('materials.name')} placeholder={t('materials.name')} required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+        <Input aria-label={t('materials.link')} placeholder="https://…" type="url" required maxLength={2000} value={url} onChange={(e) => setUrl(e.target.value)} />
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <fieldset className="flex gap-2">
-          <legend className="sr-only">Тип</legend>
+          <legend className="sr-only">{t('materials.type')}</legend>
           {[
-            { value: CreateMaterialRequestKind.LINK, label: 'Ссылка' },
-            { value: CreateMaterialRequestKind.FILE, label: 'Файл' },
+            { value: CreateMaterialRequestKind.LINK, label: t('materials.link') },
+            { value: CreateMaterialRequestKind.FILE, label: t('materials.file') },
           ].map((o) => (
             <label
               key={o.value}
@@ -189,12 +194,12 @@ function AddMaterialForm({ courseId }: { courseId: number }) {
           ))}
         </fieldset>
         <Button type="submit" className="ml-auto" disabled={create.isPending}>
-          <Plus className="size-4" /> Добавить
+          <Plus className="size-4" /> {t('action.add')}
         </Button>
       </div>
       {create.isError && (
         <p role="alert" className="text-sm text-danger">
-          {problemMessage(create.error, 'Не удалось добавить материал')}
+          {problemMessage(create.error, t('materials.addError'))}
         </p>
       )}
     </form>

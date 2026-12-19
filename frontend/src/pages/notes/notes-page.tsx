@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { formatDayMonth } from '@/lib/format'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** The editor shows either a new note or the note with this id. */
 type Editing = { id: number } | 'new' | null
@@ -28,11 +29,12 @@ export function NotesPage() {
   const [debounced, setDebounced] = useState('')
   const [editing, setEditing] = useState<Editing>(null)
   const [tag, setTag] = useState<string | null>(null)
+  const { t } = useI18n()
 
   // Wait for a pause in typing, so each keystroke does not become a request.
   useEffect(() => {
-    const t = setTimeout(() => setDebounced(search.trim()), 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setDebounced(search.trim()), 300)
+    return () => clearTimeout(timer)
   }, [search])
 
   const query = useNotes({ q: debounced || undefined, tag: tag ?? undefined, page: 0, size: 50 })
@@ -45,31 +47,31 @@ export function NotesPage() {
       <Card className="flex flex-col gap-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">Идеи и заметки</h1>
-            <p className="text-sm text-muted-foreground">Собирай мысли, черновики, идеи и полезные ссылки</p>
+            <h1 className="text-2xl font-bold">{t('notes.title')}</h1>
+            <p className="text-sm text-muted-foreground">{t('notes.subtitle')}</p>
           </div>
           <Button onClick={() => setEditing('new')}>
-            <Plus className="size-4" /> Новая заметка
+            <Plus className="size-4" /> {t('notes.new')}
           </Button>
         </div>
 
         <Input
           icon={<Search className="size-4" />}
           type="search"
-          aria-label="Поиск по заметкам"
-          placeholder="Поиск по заметкам"
+          aria-label={t('notes.search')}
+          placeholder={t('notes.search')}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
 
         {allTags.length > 0 && (
-          <div role="group" aria-label="Фильтр по тегу" className="flex gap-2 overflow-x-auto pb-1">
+          <div role="group" aria-label={t('notes.tagFilter')} className="flex gap-2 overflow-x-auto pb-1">
             <Button size="sm" variant={tag === null ? 'primary' : 'outline'} aria-pressed={tag === null} onClick={() => setTag(null)}>
-              Все
+              {t('notes.all')}
             </Button>
-            {allTags.map((t) => (
-              <Button key={t} size="sm" variant={tag === t ? 'primary' : 'outline'} aria-pressed={tag === t} onClick={() => setTag(t)}>
-                #{t}
+            {allTags.map((name) => (
+              <Button key={name} size="sm" variant={tag === name ? 'primary' : 'outline'} aria-pressed={tag === name} onClick={() => setTag(name)}>
+                #{name}
               </Button>
             ))}
           </div>
@@ -80,8 +82,8 @@ export function NotesPage() {
           isEmpty={(page) => (page.items ?? []).length === 0}
           empty={
             <EmptyState
-              title={debounced || tag ? 'Ничего не найдено' : 'Заметок пока нет'}
-              description={debounced || tag ? 'Попробуйте другой запрос или тег.' : 'Запишите первую мысль, пока не забыли.'}
+              title={debounced || tag ? t('notes.notFound') : t('notes.empty')}
+              description={debounced || tag ? t('notes.notFoundHint') : t('notes.emptyHint')}
             />
           }
         >
@@ -98,7 +100,7 @@ export function NotesPage() {
       <aside>
         <Card>
           {editing === null && (
-            <EmptyState title="Выберите заметку" description="Или создайте новую, чтобы записать мысль." />
+            <EmptyState title={t('notes.choose')} description={t('notes.chooseHint')} />
           )}
           {editing === 'new' && <NoteEditor key="new" onClose={() => setEditing(null)} />}
           {typeof editing === 'object' && editing !== null && (
@@ -111,6 +113,7 @@ export function NotesPage() {
 }
 
 function NoteCard({ note, active, onOpen }: { note: NoteSummaryResponse; active: boolean; onOpen: () => void }) {
+  const { t } = useI18n()
   return (
     <li>
       <button
@@ -121,7 +124,7 @@ function NoteCard({ note, active, onOpen }: { note: NoteSummaryResponse; active:
       >
         <span className="flex items-start justify-between gap-2">
           <span className="font-semibold break-words">
-            {note.pinned && <Pin aria-label="Закреплена" className="mr-1 inline size-4 text-primary" />}
+            {note.pinned && <Pin aria-label={t('notes.pinned')} className="mr-1 inline size-4 text-primary" />}
             {note.title}
           </span>
           <span className="shrink-0 text-xs text-muted-foreground">{formatDayMonth(note.updatedAt)}</span>
@@ -176,8 +179,9 @@ function NoteEditor({ noteId, initialTitle = '', initialContent = '', initialPin
   const [pinned, setPinned] = useState(initialPinned)
   const [tagsText, setTagsText] = useState(initialTags.join(', '))
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const { t } = useI18n()
   const parsedTags = parseTags(tagsText)
-  const tagsInvalid = parsedTags.length > 5 || parsedTags.some((t) => t.length > 30)
+  const tagsInvalid = parsedTags.length > 5 || parsedTags.some((name) => name.length > 30)
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: getNotesQueryKey() })
@@ -198,46 +202,46 @@ function NoteEditor({ noteId, initialTitle = '', initialContent = '', initialPin
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3" aria-label={noteId === undefined ? 'Новая заметка' : 'Редактирование заметки'}>
-      <h2 className="text-base font-semibold">{noteId === undefined ? 'Быстрая заметка' : 'Редактирование'}</h2>
-      <FormField label="Заголовок">
+    <form onSubmit={submit} className="flex flex-col gap-3" aria-label={noteId === undefined ? t('notes.new') : t('notes.editing')}>
+      <h2 className="text-base font-semibold">{noteId === undefined ? t('notes.quick') : t('notes.edit')}</h2>
+      <FormField label={t('notes.heading')}>
         <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} required />
       </FormField>
-      <FormField label="Текст">
-        <textarea className={CONTROL_CLASS} rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder="Запиши мысль, пока не забыл…" />
+      <FormField label={t('notes.text')}>
+        <textarea className={CONTROL_CLASS} rows={8} value={content} onChange={(e) => setContent(e.target.value)} placeholder={t('notes.textHint')} />
       </FormField>
-      <FormField label="Теги (через запятую, до 5)">
-        <Input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder="диплом, идеи" />
+      <FormField label={t('notes.tags')}>
+        <Input value={tagsText} onChange={(e) => setTagsText(e.target.value)} placeholder={t('notes.tagsHint')} />
       </FormField>
       {tagsInvalid && (
         <p role="alert" className="text-sm text-danger">
-          Не больше 5 тегов, каждый до 30 символов
+          {t('notes.tagsInvalid')}
         </p>
       )}
       <label className="flex cursor-pointer items-center gap-2 text-sm">
         <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
-        Закрепить заметку
+        {t('notes.pin')}
       </label>
       {failed && (
         <p role="alert" className="text-sm text-danger">
-          Не удалось сохранить заметку
+          {t('notes.saveError')}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || !title.trim() || tagsInvalid}>
-          Сохранить
+          {t('action.save')}
         </Button>
         <Button variant="ghost" onClick={onClose}>
-          Закрыть
+          {t('action.close')}
         </Button>
         {noteId !== undefined &&
           (confirmDelete ? (
             <Button variant="outline" className="text-danger" disabled={remove.isPending} onClick={() => remove.mutate({ noteId })}>
-              Точно удалить?
+              {t('notes.confirmDelete')}
             </Button>
           ) : (
-            <Button variant="outline" aria-label="Удалить заметку" onClick={() => setConfirmDelete(true)}>
-              <Trash2 className="size-4" /> Удалить
+            <Button variant="outline" aria-label={t('notes.delete')} onClick={() => setConfirmDelete(true)}>
+              <Trash2 className="size-4" /> {t('action.delete')}
             </Button>
           ))}
       </div>

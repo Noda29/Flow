@@ -3,23 +3,25 @@ import { useAuth } from '@/auth/use-auth'
 import { ROLE_LABELS } from '@/auth/roles'
 import { Avatar } from '@/components/ui/avatar'
 import { StudentIdCard } from './student-id-card'
+import { useI18n } from '@/i18n/use-i18n'
 
 /** «Личная карточка»: who I am in the college. Data from /api/users/me (already cached by auth). */
 export function ProfileTab() {
   const { user, role } = useAuth()
+  const { t } = useI18n()
   const courses = useMyCourses(undefined, { query: { enabled: role === 'STUDENT' } })
   const groupCode = courses.data?.[0]?.groupCode
 
   const rows: [string, string | undefined][] = [
-    ['ФИО', user?.fullName],
-    ['Email', user?.email],
-    ['Роль', role ? ROLE_LABELS[role] : undefined],
-    ...(role === 'STUDENT' ? [['Группа', groupCode ?? '—'] as [string, string]] : []),
+    [t('profile.fullName'), user?.fullName],
+    [t('profile.email'), user?.email],
+    [t('profile.role'), role ? ROLE_LABELS[role] : undefined],
+    ...(role === 'STUDENT' ? [[t('profile.group'), groupCode ?? '—'] as [string, string]] : []),
   ]
 
   return (
     <section className="flex flex-col gap-5">
-      <h1 className="text-2xl font-bold">Личная карточка</h1>
+      <h1 className="text-2xl font-bold">{t('profile.title')}</h1>
       <div className="flex items-center gap-4">
         <Avatar name={user?.fullName ?? ''} className="size-16 text-2xl" />
         <div>
