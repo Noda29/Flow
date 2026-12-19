@@ -7,6 +7,7 @@ import 'package:flow_mobile/core/auth/user.dart';
 import 'package:flow_mobile/features/tasks/data/models/authored_task.dart';
 import 'package:flow_mobile/features/tasks/data/models/new_personal_task.dart';
 import 'package:flow_mobile/features/tasks/data/models/student_task.dart';
+import 'package:flow_mobile/features/tasks/data/models/submission.dart';
 import 'package:flow_mobile/features/tasks/data/models/task_details.dart';
 import 'package:flow_mobile/features/tasks/data/models/task_kind.dart';
 import 'package:flow_mobile/features/tasks/data/models/task_person.dart';
@@ -113,6 +114,9 @@ class FakeTasksApi implements TasksApi {
   final List<int> authoredPages = [];
   final List<int> detailsCalls = [];
   final List<int> advanceCalls = [];
+
+  /// What each [advance] call handed in (empty for the other steps).
+  final List<Submission> submissions = [];
   final List<({int taskId, int studentId})> acceptCalls = [];
   final List<({int taskId, int studentId})> sendBackCalls = [];
   final List<({int taskId, int studentId, num score})> scoreCalls = [];
@@ -190,8 +194,12 @@ class FakeTasksApi implements TasksApi {
   }
 
   @override
-  Future<TaskDetails> advance(int taskId) async {
+  Future<TaskDetails> advance(
+    int taskId, {
+    Submission submission = const Submission(),
+  }) async {
     advanceCalls.add(taskId);
+    submissions.add(submission);
     if (advanceGate != null) await advanceGate!.future;
     if (advanceError != null) throw advanceError!;
     final task = mine.firstWhere((t) => t.taskId == taskId);

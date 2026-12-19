@@ -8,6 +8,8 @@ class TaskAssignment {
     required this.student,
     required this.status,
     this.score,
+    this.submissionLink,
+    this.submissionComment,
   });
 
   final TaskPerson student;
@@ -18,17 +20,26 @@ class TaskAssignment {
   /// The backend hides the scores of other students from a student.
   final double? score;
 
+  /// What the student handed in; the backend shows it only to the task's
+  /// author and to the student himself.
+  final String? submissionLink;
+  final String? submissionComment;
+
   factory TaskAssignment.fromJson(Map<String, dynamic> json) => TaskAssignment(
     student:
         parsePerson(json['student']) ?? const TaskPerson(id: 0, fullName: ''),
     status: json['status'] as String? ?? 'TODO',
     score: parseAmount(json['score']),
+    submissionLink: json['submissionLink'] as String?,
+    submissionComment: json['submissionComment'] as String?,
   );
 
   Map<String, dynamic> toJson() => {
     'student': student.toJson(),
     'status': status,
     'score': score,
+    'submissionLink': submissionLink,
+    'submissionComment': submissionComment,
   };
 }
 

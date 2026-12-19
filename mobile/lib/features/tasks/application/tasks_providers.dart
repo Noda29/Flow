@@ -5,6 +5,7 @@ import '../../../core/api/page_response.dart';
 import '../data/models/authored_task.dart';
 import '../data/models/new_personal_task.dart';
 import '../data/models/student_task.dart';
+import '../data/models/submission.dart';
 import '../data/models/task_details.dart';
 import '../data/models/task_kind.dart';
 import '../data/tasks_api.dart';
@@ -208,8 +209,12 @@ class TaskActions {
 
   TasksApi get _api => _ref.read(tasksApiProvider);
 
-  /// Student: take into work, then hand in (a personal task: finish).
-  Future<void> advance(int taskId) => _run(taskId, () => _api.advance(taskId));
+  /// Student: take into work, then hand in (a personal task: finish); a
+  /// [submission] goes with handing in.
+  Future<void> advance(
+    int taskId, {
+    Submission submission = const Submission(),
+  }) => _run(taskId, () => _api.advance(taskId, submission: submission));
 
   /// Teacher: accept a handed-in work.
   Future<void> accept(int taskId, int studentId) =>

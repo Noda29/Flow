@@ -6,6 +6,7 @@ import '../../../core/api/page_response.dart';
 import 'models/authored_task.dart';
 import 'models/new_personal_task.dart';
 import 'models/student_task.dart';
+import 'models/submission.dart';
 import 'models/task_details.dart';
 
 /// Tasks of the current user. Contract: frontend/src/api/generated/tasks/tasks.ts
@@ -63,9 +64,18 @@ class TasksApi {
       );
 
   /// `POST /api/tasks/{taskId}/advance` (student): take into work, then hand in
-  /// (a personal task: finish).
-  Future<TaskDetails> advance(int taskId) async => TaskDetails.fromJson(
-    _map(await _client.post('/api/tasks/$taskId/advance')),
+  /// (a personal task: finish). A [submission] (link, comment) may go only
+  /// with handing in; an empty one sends no body.
+  Future<TaskDetails> advance(
+    int taskId, {
+    Submission submission = const Submission(),
+  }) async => TaskDetails.fromJson(
+    _map(
+      await _client.post(
+        '/api/tasks/$taskId/advance',
+        body: submission.isEmpty ? null : submission.toJson(),
+      ),
+    ),
   );
 
   /// `POST /api/tasks/{taskId}/assignments/{studentId}/accept` (author).

@@ -61,3 +61,11 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump();
   await tester.pump();
 }
+
+/// Lets a bottom sheet finish sliding in or out (its animation is not over
+/// after [settle]'s three frames).
+Future<void> waitForSheet(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
+}

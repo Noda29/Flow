@@ -14,6 +14,7 @@ import '../data/models/task_details.dart';
 import '../data/models/task_kind.dart';
 import 'task_format.dart';
 import 'widgets/advance_button.dart';
+import 'widgets/submission_view.dart';
 import 'widgets/task_snack_bar.dart';
 
 /// A task as a card: description, deadline, author and the part of the
@@ -83,12 +84,21 @@ class TaskDetailsScreen extends ConsumerWidget {
                     ),
                 ],
               ),
+              if (mine.submissionLink != null ||
+                  mine.submissionComment != null) ...[
+                const SizedBox(height: 10),
+                SubmissionView(
+                  link: mine.submissionLink,
+                  comment: mine.submissionComment,
+                ),
+              ],
               if (advanceLabelFor(mine.status, task.kind) != null) ...[
                 const SizedBox(height: 12),
                 AdvanceButton(
                   taskId: task.taskId,
                   status: mine.status,
                   kind: task.kind,
+                  title: task.title,
                   expand: true,
                   size: FlowButtonSize.lg,
                 ),
@@ -374,6 +384,10 @@ class _AssignmentTileState extends ConsumerState<AssignmentTile> {
             FlowBadge.taskStatus(a.status),
           ],
         ),
+        if (a.submissionLink != null || a.submissionComment != null) ...[
+          const SizedBox(height: 8),
+          SubmissionView(link: a.submissionLink, comment: a.submissionComment),
+        ],
         if (a.status == TaskStatus.submitted) ...[
           const SizedBox(height: 10),
           Row(

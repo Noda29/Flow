@@ -5,17 +5,20 @@ import '../../../../core/api/api_exception.dart';
 import '../../../../core/widgets/flow_button.dart';
 import '../../application/tasks_providers.dart';
 import '../../data/models/task_kind.dart';
+import 'submit_work_sheet.dart';
 import 'task_snack_bar.dart';
 
 /// The student's status button: «Взять в работу» → «Сдать на проверку»
 /// (a personal task: «Завершить»). Shows nothing when there is nothing to do.
-/// The result, good or bad, comes back in a SnackBar.
+/// «Сдать на проверку» opens [SubmitWorkSheet] for a link and a comment; the
+/// other steps go at once. The result, good or bad, comes back in a SnackBar.
 class AdvanceButton extends ConsumerStatefulWidget {
   const AdvanceButton({
     super.key,
     required this.taskId,
     required this.status,
     required this.kind,
+    required this.title,
     this.expand = false,
     this.size = FlowButtonSize.sm,
   });
@@ -25,6 +28,9 @@ class AdvanceButton extends ConsumerStatefulWidget {
   final int taskId;
   final String status;
   final TaskKind? kind;
+
+  /// Shown at the top of the «Сдать на проверку» sheet.
+  final String title;
   final bool expand;
   final FlowButtonSize size;
 
@@ -35,7 +41,18 @@ class AdvanceButton extends ConsumerStatefulWidget {
 class _AdvanceButtonState extends ConsumerState<AdvanceButton> {
   bool _busy = false;
 
+  bool get _handsIn =>
+      widget.status == TaskStatus.inProgress &&
+      widget.kind != TaskKind.personal;
+
   Future<void> _advance() async {
+    if (_handsIn) {
+      return showSubmitWorkSheet(
+        context,
+        taskId: widget.taskId,
+        title: widget.title,
+      );
+    }
     final messenger = ScaffoldMessenger.of(context);
     final success = advanceSuccessMessage(widget.status, widget.kind);
     setState(() => _busy = true);
