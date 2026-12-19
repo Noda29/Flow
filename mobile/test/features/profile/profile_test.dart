@@ -10,6 +10,7 @@ import 'package:flow_mobile/core/widgets/async_state_view.dart';
 import 'package:flow_mobile/features/profile/data/models/profile.dart';
 import 'package:flow_mobile/features/profile/data/profile_api.dart';
 import 'package:flow_mobile/features/profile/presentation/profile_screen.dart';
+import 'package:flow_mobile/features/profile/presentation/widgets/student_id_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,7 +115,8 @@ void main() {
     await tester.pump();
 
     expect(api.calls, 2);
-    expect(find.text('D-23-2'), findsOneWidget);
+    // The group is in the «Группа» field and on the student ID card.
+    expect(find.text('D-23-2'), findsNWidgets(2));
   });
 
   testWidgets('should_show_card_of_student_without_overflow_when_loaded', (
@@ -122,10 +124,12 @@ void main() {
   ) async {
     await pump(tester, FakeProfileApi(_student));
 
-    expect(find.text('Кенешбекова Бегайым Кенешбековна'), findsNWidgets(2));
-    expect(find.text('Студент'), findsNWidgets(2));
-    expect(find.text('Группа'), findsOneWidget);
-    expect(find.text('D-23-2'), findsOneWidget);
+    // Header, student ID card and the «ФИО» field.
+    expect(find.text('Кенешбекова Бегайым Кенешбековна'), findsNWidgets(3));
+    expect(find.byType(StudentIdCard), findsOneWidget);
+    expect(find.text('FLOW-00001'), findsOneWidget);
+    expect(find.text('Группа'), findsNWidgets(2));
+    expect(find.text('D-23-2'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -144,10 +148,16 @@ void main() {
 
     expect(find.text('Преподаватель'), findsNWidgets(2));
     expect(find.text('Группа'), findsNothing);
+    expect(find.byType(StudentIdCard), findsNothing);
   });
 
   testWidgets('should_sign_out_only_when_logout_is_confirmed', (tester) async {
     await pump(tester, FakeProfileApi(_student));
+    // The student ID card pushes «Выйти» below the fold of a 740 px phone.
+    await tester.scrollUntilVisible(
+      find.byKey(ProfileScreen.logoutButton),
+      200,
+    );
 
     await tester.tap(find.byKey(ProfileScreen.logoutButton));
     await tester.pumpAndSettle();
