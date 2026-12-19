@@ -8,6 +8,7 @@ import 'package:flow_mobile/core/auth/user.dart';
 import 'package:flow_mobile/core/theme/app_colors.dart';
 import 'package:flow_mobile/core/theme/app_theme.dart';
 import 'package:flow_mobile/core/widgets/async_state_view.dart';
+import 'package:flow_mobile/features/learning/application/material_link_opener.dart';
 import 'package:flow_mobile/features/learning/data/learning_api.dart';
 import 'package:flow_mobile/features/learning/data/models/attendance_models.dart';
 import 'package:flow_mobile/features/learning/data/models/learning_models.dart';
@@ -16,6 +17,7 @@ import 'package:flow_mobile/features/learning/presentation/tabs/attendance_tab.d
 import 'package:flow_mobile/features/learning/presentation/tabs/payment_tab.dart';
 import 'package:flow_mobile/features/learning/presentation/tabs/schedule_tab.dart';
 import 'package:flow_mobile/features/learning/presentation/widgets/learning_widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -23,6 +25,17 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../fake_learning_api.dart';
+
+class _FakeOpener extends MaterialLinkOpener {
+  bool canOpen = true;
+  final opened = <String>[];
+
+  @override
+  Future<bool> open(String url) async {
+    opened.add(url);
+    return canOpen;
+  }
+}
 
 class _Student extends AuthNotifier {
   @override
@@ -198,7 +211,12 @@ void main() {
   });
   tearDownAll(() => Intl.defaultLocale = null);
 
-  setUp(() => api = FakeLearningApi());
+  late _FakeOpener opener;
+
+  setUp(() {
+    api = FakeLearningApi();
+    opener = _FakeOpener();
+  });
 
   /// Phone of 360×740 logical px: any overflow fails the test.
   Future<void> pump(
@@ -213,6 +231,7 @@ void main() {
       overrides: [
         learningApiProvider.overrideWithValue(api),
         authProvider.overrideWith(auth),
+        materialLinkOpenerProvider.overrideWithValue(opener),
       ],
     );
     await tester.pumpWidget(
@@ -439,6 +458,84 @@ void main() {
     expect(find.text('Ссылка'), findsOneWidget);
     expect(find.text('Файл'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  group('material tap', () {
+    const material = CourseMaterial(
+      id: 1,
+      title: 'Конспект лекции',
+      kind: 'LINK',
+      url: 'https://example.org/lecture-1',
+    );
+
+    List<String> mockClipboard(WidgetTester tester) {
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      return copied;
+    }
+
+    testWidgets('should_open_browser_when_material_tapped', (tester) async {
+      final copied = mockClipboard(tester);
+      api
+        ..coursesResult = _courses
+        ..materialsResult = const [material];
+      await pump(tester, const LearningScreen());
+      await openTab(tester, 'Материалы');
+
+      await tester.tap(find.text('Конспект лекции'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(opener.opened, ['https://example.org/lecture-1']);
+      expect(copied, isEmpty);
+      expect(find.byType(SnackBar), findsNothing);
+    });
+
+    testWidgets('should_copy_and_show_snackbar_when_link_cannot_be_opened', (
+      tester,
+    ) async {
+      final copied = mockClipboard(tester);
+      opener.canOpen = false;
+      api
+        ..coursesResult = _courses
+        ..materialsResult = const [material];
+      await pump(tester, const LearningScreen());
+      await openTab(tester, 'Материалы');
+
+      await tester.tap(find.text('Конспект лекции'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(opener.opened, hasLength(1));
+      expect(copied, ['https://example.org/lecture-1']);
+      expect(
+        find.text('Не удалось открыть ссылку, она скопирована'),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('MaterialLinkOpener', () {
+    test('should_refuse_when_link_is_not_http', () async {
+      const o = MaterialLinkOpener();
+      expect(await o.open('javascript:alert(1)'), isFalse);
+      expect(await o.open('file:///etc/passwd'), isFalse);
+      expect(await o.open('not a link'), isFalse);
+    });
   });
 
   testWidgets('should_show_balance_and_pay_part_of_debt_when_amount_is_valid', (

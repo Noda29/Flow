@@ -6,12 +6,13 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/flow_badge.dart';
 import '../../application/learning_providers.dart';
+import '../../application/material_link_opener.dart';
 import '../../data/models/learning_models.dart';
 import '../widgets/learning_widgets.dart';
 
 /// «Материалы»: links and files of a course, picked with chips.
-/// The app has no browser launcher (no new dependencies), so a tap copies the
-/// link; adding and deleting materials stays on the web.
+/// A tap opens the link in the browser (copies it when nothing can open it);
+/// adding and deleting materials stays on the web.
 class MaterialsTab extends ConsumerStatefulWidget {
   const MaterialsTab({super.key});
 
@@ -94,22 +95,27 @@ class _MaterialList extends ConsumerWidget {
   }
 }
 
-class _MaterialRow extends StatelessWidget {
+class _MaterialRow extends ConsumerWidget {
   const _MaterialRow({required this.material});
 
   final CourseMaterial material;
 
-  Future<void> _copy(BuildContext context) async {
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
+    if (await ref.read(materialLinkOpenerProvider).open(material.url)) return;
     await Clipboard.setData(ClipboardData(text: material.url));
-    messenger.showSnackBar(const SnackBar(content: Text('Ссылка скопирована')));
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Не удалось открыть ссылку, она скопирована'),
+      ),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     return LearningTile(
-      onTap: () => _copy(context),
+      onTap: () => _open(context, ref),
       child: Row(
         children: [
           Icon(
